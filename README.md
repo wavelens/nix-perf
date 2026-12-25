@@ -1,0 +1,21 @@
+# nix-perf
+
+Trustworthy, reproducible benchmarks for the Nix ecosystem: binary caches, evaluators, CI systems and more.
+
+> **Status:** planning. There are no benchmarks or results yet.
+
+## Goal
+
+The goal is a set of the most trustworthy benchmarks for Nix tools. Anyone can verify and reproduce every result.
+
+**Disclaimer:** Wavelens is the maintainer of this repository and the developer of [Gradient](https://github.com/wavelens/gradient), one of the tools under comparison. Results are published even when Gradient performs badly.
+
+## Principles
+
+- **Own benchmarks are biased.** We publish the methods, tool versions and configurations before each run. Maintainers of the compared tools can review them.
+- **Good benchmarks are hard.** The benchmarks cover edge cases and realistic scale.
+- **Benchmarks cover only a part of the problem.** The inputs change for each released version. Our Benchmarks won't produce an overall score. We also note in published results what our benchmark did **not** measure.
+
+## License
+
+[MIT](LICENSE)
