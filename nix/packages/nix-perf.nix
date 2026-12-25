@@ -11,6 +11,7 @@
   util-linux,
   openssh,
   nix,
+  qemu-utils,
   atkinson-hyperlegible-next,
 }:
 let
@@ -96,6 +97,7 @@ stdenvNoCC.mkDerivation {
           util-linux
           openssh
           nix
+          qemu-utils
         ]
       }
     runHook postInstall

@@ -155,8 +155,8 @@ def select_start_image(ec2: Any, choices: AwsRunChoices) -> dict[str, Any]:
     images: list[dict[str, Any]] = ec2.describe_images(Owners=[NIXOS_IMAGE_OWNER], Filters=filters)["Images"]
     if not images:
         raise ValueError(
-            f"AWS has no official NixOS image for {architecture} in {choices.region}. "
-            "Pass the ID of your own image with --aws-image."
+            f"AWS has no official NixOS image for {architecture} in {choices.region}. Copy one into your account with: "
+            f"nix run .#upload-aws-image -- --aws-region {choices.region} --aws-machine {choices.machine_type}"
         )
     return max(images, key=lambda image: str(image["CreationDate"]))
 

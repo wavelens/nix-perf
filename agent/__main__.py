@@ -12,10 +12,12 @@ import sys
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
+from subprocess import CalledProcessError
 from typing import Self
 
 from botocore.exceptions import BotoCoreError, ClientError, WaiterError
 
+from agent.aws_ami_upload import get_or_upload_nixos_image
 from agent.aws_run import MACHINE_TYPES, REGIONS, AwsRunChoices, run_benchmarks_on_rented_machines
 from agent.benchmark_definition import BenchmarkTest
 from agent.local_run import RunChoices, current_time, new_run_name, run_benchmark
@@ -92,6 +94,14 @@ def create_parser() -> argparse.ArgumentParser:
     copy = commands.add_parser("copy-results", help="Copy the results of a run into the folders of the tools.")
     copy.add_argument("folder", type=Path)
     copy.add_argument("benchmark_directory", type=Path, nargs="?", default=Path("benchmark"))
+
+    upload = commands.add_parser(
+        "upload-aws-image", prog="upload-aws-image", help="Copy the newest NixOS image into your AWS account."
+    )
+    upload.add_argument("--aws-region", choices=REGIONS, required=True, help="AWS region to receive the image.")
+    upload.add_argument(
+        "--aws-machine", choices=sorted(MACHINE_TYPES), default="c6gd.metal", help="Machine type the image has to fit."
+    )
 
     website = commands.add_parser("website", help="Build the website from the results of all tools.")
     website.add_argument("benchmark_types", type=Path, help="JSON file with all tools and tests, written by Nix.")
@@ -210,10 +220,13 @@ def main() -> None:
                     load_run_folder(arguments.folder), arguments.benchmark_directory
                 ):
                     print(folder)
+            case "upload-aws-image":
+                image = get_or_upload_nixos_image(arguments.aws_machine, arguments.aws_region)
+                print(f"Pass this image to a benchmark with --aws-region {arguments.aws_region} --aws-image {image}")
             case "website":
                 benchmark_types = load_benchmark_types(arguments.benchmark_types)
                 build_website(benchmark_types, arguments.benchmark_directory, arguments.output, arguments.preview)
-    except* (ValueError, OSError, RuntimeError, BotoCoreError, ClientError, WaiterError) as group:
+    except* (ValueError, OSError, RuntimeError, CalledProcessError, BotoCoreError, ClientError, WaiterError) as group:
         for error in group.exceptions:
             print(f"error: {error}", file=sys.stderr)
         sys.exit(1)

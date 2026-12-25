@@ -64,6 +64,15 @@
             ) (lib.filterAttrs (_: kind: kind == "directory") (builtins.readDir ./benchmark))
             // exampleApps
             // {
+              upload-aws-image = {
+                type = "app";
+                meta.description = "Copy the newest NixOS image into your AWS account";
+                program = toString (
+                  pkgs.writeShellScript "upload-aws-image" ''
+                    exec ${lib.getExe nix-perf} upload-aws-image "$@"
+                  ''
+                );
+              };
               website = {
                 type = "app";
                 meta.description = "Build the website";
