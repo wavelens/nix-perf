@@ -58,11 +58,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798166231,
-        "narHash": "sha256-UeBwab2T+xLL4jC92MCvKW4NxPl325H3pEL+p6z4Gh4=",
+        "lastModified": 1798202346,
+        "narHash": "sha256-tqE32lLerwLRUfdE/LSoxjJ85TGYnEtL+g2Ujujk+lI=",
         "owner": "wavelens",
         "repo": "gradient",
-        "rev": "fc48d7577b8fd2fb9109d7cfa500e94515847f65",
+        "rev": "8fc58a5d0d2e1aa049c7ccad6a2c78add09caf7f",
         "type": "github"
       },
       "original": {
