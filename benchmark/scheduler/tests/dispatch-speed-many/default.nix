@@ -63,7 +63,7 @@ in
     "The measured time includes loading the dependency graph for Nix. Hydra and Gradient load it before."
     "Hydra looks for free builders every second, not every 120 seconds. Otherwise Hydra can miss a builder that connected recently and wait up to 120 seconds."
     "The packages do no work, so the results say nothing about real builds."
-    "Gradient runs PostgreSQL 19 with settings from its NixOS module, plus memory limits and connection counts that its developers use, sized for this server. Hydra runs the default PostgreSQL version and settings of NixOS, without extra tuning."
+    "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."
   ];
 }

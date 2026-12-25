@@ -21,6 +21,7 @@ in
       imports = [
         inputs.niks3.nixosModules.niks3
         ../../test_signing_key.nix
+        ../../../../nix/machines/postgres_vm_settings.nix
         (storage.serviceAfterBucket "niks3")
       ];
 

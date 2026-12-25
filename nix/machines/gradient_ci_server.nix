@@ -3,7 +3,6 @@
 
 inputs:
 {
-  config,
   pkgs,
   secretsDir,
   ...
@@ -12,7 +11,10 @@ let
   packages = inputs.gradient.packages.${pkgs.stdenv.hostPlatform.system};
 in
 {
-  imports = [ inputs.gradient.nixosModules.gradient ];
+  imports = [
+    inputs.gradient.nixosModules.gradient
+    ./postgres_vm_settings.nix
+  ];
 
   _module.args.secretsDir = "/var/lib/gradient-test-secrets";
 
@@ -53,10 +55,10 @@ in
     reverseProxy.nginx.enable = true;
     postgres = {
       enable = true;
-      sharedBuffers = "${toString (config.virtualisation.memorySize / 4)}MB";
-      effectiveCacheSize = "${toString (config.virtualisation.memorySize * 3 / 4)}MB";
-      workMem = "64MB";
-      maintenanceWorkMem = "1GB";
+      sharedBuffers = null;
+      effectiveCacheSize = null;
+      workMem = null;
+      maintenanceWorkMem = null;
     };
     database = {
       maxConnections = 64;

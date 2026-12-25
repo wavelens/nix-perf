@@ -55,7 +55,7 @@ in
     "nix-s3-direct has no cache server. It shows how fast Nix itself can download from the S3 storage."
     "The S3 storage is Garage on one machine. Results with AWS S3 can differ. The developers of Gradient test with Garage, the developers of niks3 test with RustFS."
     "Every tool compresses packages with its own default settings, so the download sizes differ. nix-s3-direct uses zstd like Gradient and niks3, because the default of Nix is the slower xz."
-    "Gradient runs PostgreSQL 19 with settings from its NixOS module, plus memory limits and connection counts that its developers use. niks3 runs the default PostgreSQL version and settings of NixOS, without extra tuning."
+    "Gradient and niks3 share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the niks3 developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. niks3 uses the default PostgreSQL version of NixOS."
     "The benchmark doesn't measure uploads. Before the download, the cache software, its database and the S3 storage restart and the file caches inside the virtual machines are emptied. Real caches can respond faster for popular packages."
     "The computer that runs the virtual machines can keep their disks in its memory. Reads from disk are then faster than on a real server, for every tool."
     "One client downloads alone. The results say nothing about many clients at the same time."

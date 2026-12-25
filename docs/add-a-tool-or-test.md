@@ -25,6 +25,8 @@ Each binary cache defines these functions.
 - `get_binary_cache_url()`: address that Nix clients use as `substituters`
 - `nix_signing_public_key()`: key that Nix clients use to check the signatures of the packages
 
+Tools with a PostgreSQL database import `nix/machines/postgres_vm_settings.nix`, so they all get the same settings.
+
 See `benchmark/scheduler/tools/hydra/` for a complete example.
 
 ## Test

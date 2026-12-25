@@ -7,6 +7,8 @@
 
   machines = {
     server = { config, timeoutSeconds, ... }: {
+      imports = [ ../../../../nix/machines/postgres_vm_settings.nix ];
+
       services.hydra = {
         enable = true;
         hydraURL = "http://server:3000";
