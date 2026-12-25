@@ -13,6 +13,7 @@ from typing import Any
 
 import boto3
 import pytest
+from botocore.exceptions import ClientError
 from moto import mock_aws
 from moto.ec2.models import ec2_backends
 
@@ -27,19 +28,24 @@ SECONDS = {"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0}
 CHOICES = AwsRunChoices("c6gd.metal", 20.0, "/nix/store/source")
 
 
+def register_arm_image(ec2: Any, name: str) -> str:
+    image: str = ec2.register_image(Name=name)["ImageId"]
+    ec2_backends["123456789012"][ec2.meta.region_name].amis[image].architecture = "arm64"
+    return image
+
+
 @pytest.fixture
 def ec2(monkeypatch: pytest.MonkeyPatch) -> Generator[Any]:
     for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
         monkeypatch.setenv(name, "testing")
     monkeypatch.setattr(aws_run, "NIXOS_IMAGE_OWNER", "123456789012")
     monkeypatch.setattr(aws_run, "read_own_ip_address", lambda: "192.0.2.1")
-    monkeypatch.setattr(aws_run, "check_cpu_core_quota", lambda quotas, needed: None)
+    monkeypatch.setattr(aws_run, "check_cpu_core_quota", lambda quotas, needed, region: None)
     monkeypatch.setattr(aws_run, "SECONDS_BETWEEN_CHECKS", 0)
     with mock_aws():
-        client = boto3.client("ec2", region_name=aws_run.REGION)
+        client = boto3.client("ec2", region_name=CHOICES.region)
         for version in ("26.05", "26.11"):
-            image = client.register_image(Name=f"nixos/{version}")["ImageId"]
-            ec2_backends["123456789012"][aws_run.REGION].amis[image].architecture = "arm64"
+            register_arm_image(client, f"nixos/{version}")
         yield client
 
 
@@ -152,10 +158,34 @@ def test_start_script_is_valid_and_gives_nixos_the_host_key(tmp_path: Path) -> N
 
 
 def test_price_limit() -> None:
-    machine = aws_run.MACHINE_TYPES["c6gd.metal"]
-    assert aws_run.max_hours_per_machine(machine, 5, 20, 20.0) * 5 * machine.dollars_per_hour == pytest.approx(20.0)
+    price = aws_run.get_hourly_price("c6gd.metal", "us-east-1")
+    assert aws_run.max_hours_per_machine(price, 5, 20, 20.0) * 5 * price == pytest.approx(20.0)
     with pytest.raises(ValueError, match="price limit of at least"):
-        aws_run.max_hours_per_machine(machine, 5, 75, 20.0)
+        aws_run.max_hours_per_machine(price, 5, 75, 20.0)
+    assert aws_run.get_hourly_price("c6gd.metal", "us-gov-west-1") > price
+    with pytest.raises(ValueError, match="does not offer m6id.metal in us-gov-east-1"):
+        aws_run.get_hourly_price("m6id.metal", "us-gov-east-1")
+
+
+def test_govcloud_run_needs_own_image(ec2: Any, tmp_path: Path) -> None:
+    govcloud = boto3.client("ec2", region_name="us-gov-west-1")
+    choices = replace(CHOICES, region="us-gov-west-1")
+    with pytest.raises(ValueError, match="no official NixOS image for arm64 in us-gov-west-1"):
+        aws_run.select_start_image(govcloud, choices)
+    image = register_arm_image(govcloud, "own-image")
+    own = replace(choices, image_id=image)
+    aws_run.create_ssh_keys(tmp_path)
+    with aws_run.temporary_machines(govcloud, "run", own, 1, 45, tmp_path):
+        reservations = govcloud.describe_instances()["Reservations"]
+        assert reservations[0]["Instances"][0]["ImageId"] == image
+        assert states_of_machines(ec2) == []
+    with pytest.raises(ValueError, match="can only use x86_64"):
+        aws_run.select_start_image(govcloud, replace(own, machine_type="m6id.metal"))
+    with pytest.raises(ClientError):
+        aws_run.select_start_image(ec2, own)
+    ec2_backends["123456789012"]["us-gov-west-1"].amis[image].state = "failed"
+    with pytest.raises(ValueError, match="not available in us-gov-west-1"):
+        aws_run.select_start_image(govcloud, own)
 
 
 @pytest.mark.parametrize(
@@ -201,7 +231,7 @@ def test_low_cpu_quota_is_rejected() -> None:
             return {"Quota": {"Value": 32.0}}
 
     with pytest.raises(ValueError, match="needs 64 vCPUs"):
-        aws_run.check_cpu_core_quota(Quotas(), 64)
+        aws_run.check_cpu_core_quota(Quotas(), 64, "us-east-1")
 
 
 def test_short_connection_loss_does_not_stop_the_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

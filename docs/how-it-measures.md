@@ -22,7 +22,9 @@ A tool is better only if the whole interval is outside a difference with no prac
 `nix run .#scheduler-all-build-chain -- --aws` rents one computer per machine set, runs the benchmark there, copies the results back and terminates the computers. The normal AWS login from the AWS command line or environment variables is enough.
 
 - `--max-cost 20`: Price cap in dollars. All computers terminate themselves before the cap, even if they lose the connection. `build-chain` with two tools and the size `full` needs about $25 on `c6gd.metal` and $76 on `m6id.metal`. `scheduler-all-dispatch-speed-chain` with the size `small` needs about $65 on `c6gd.metal`.
-- `--aws-machine`: `c6gd.metal` (Arm, $2.46 per hour) or `m6id.metal` (x86, $7.59 per hour)
+- `--aws-machine`: `c6gd.metal` (Arm, $2.46 per hour) or `m6id.metal` (x86, $7.59 per hour). In AWS GovCloud they cost $2.97 and $9.61.
+- `--aws-region`: `us-east-1` (default), or the `us-gov-west-1` and `us-gov-east-1` regions of AWS GovCloud. GovCloud needs its own AWS login. The region needs a default VPC, which some GovCloud accounts don't have. `us-gov-east-1` doesn't offer `m6id.metal`.
+- `--aws-image ami-…`: Your own NixOS image instead of the newest official one. AWS GovCloud probably needs this option, because we know of no official NixOS images there. Build the image from the NixOS module `amazon-image.nix` and import it into the region. `--official-results` doesn't accept your own image.
 - `--official-results`: Accept only committed code, all tools, the size `full` and the random value that follows from the commit
 
 If a computer fails or the time runs out, the run keeps all finished measurements and is marked as stopped early. Such a run can't be published.

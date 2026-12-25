@@ -20,7 +20,7 @@ import boto3
 from agent.benchmark_definition import BenchmarkTest
 from agent.result_folders import LoadedRun, RunDescription, combine_run_results, load_run_folder
 
-REGION = "us-east-1"
+REGIONS = ("us-east-1", "us-gov-east-1", "us-gov-west-1")
 NIXOS_IMAGE_OWNER = "427812963091"
 CPU_QUOTA_CODE = "L-1216C47A"
 BOOT_RESERVE_MINUTES = 15
@@ -35,14 +35,16 @@ WORK_DIRECTORY = "/mnt/benchmark"
 class MachineType:
     nix_system: str
     image_architecture: str
-    dollars_per_hour: float
+    hourly_price_by_region: dict[str, float]
     virtual_cpus: int
     physical_cores: int
 
 
 MACHINE_TYPES = {
-    "c6gd.metal": MachineType("aarch64-linux", "arm64", 2.4576, 64, 64),
-    "m6id.metal": MachineType("x86_64-linux", "x86_64", 7.5936, 128, 64),
+    "c6gd.metal": MachineType(
+        "aarch64-linux", "arm64", {"us-east-1": 2.4576, "us-gov-east-1": 2.9696, "us-gov-west-1": 2.9696}, 64, 64
+    ),
+    "m6id.metal": MachineType("x86_64-linux", "x86_64", {"us-east-1": 7.5936, "us-gov-west-1": 9.6128}, 128, 64),
 }
 
 
@@ -51,6 +53,8 @@ class AwsRunChoices:
     machine_type: str
     max_cost_dollars: float
     source_path: str
+    region: str = REGIONS[0]
+    image_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -99,31 +103,50 @@ async def run_program(*command: str, **environment: str) -> str:
     return output.decode()
 
 
-def minimum_price_limit(machine_type: MachineType, machine_count: int, minutes_per_machine: int) -> float:
+def get_hourly_price(machine_type: str, region: str) -> float:
+    price = MACHINE_TYPES[machine_type].hourly_price_by_region.get(region)
+    if price is None:
+        raise ValueError(f"AWS does not offer {machine_type} in {region}. Choose another --aws-machine or --aws-region.")
+    return price
+
+
+def minimum_price_limit(hourly_price: float, machine_count: int, minutes_per_machine: int) -> float:
     reserve = BOOT_RESERVE_MINUTES + BUILD_RESERVE_MINUTES + COPY_BEFORE_SHUTDOWN_MINUTES
-    return (reserve + minutes_per_machine) / 60 * machine_type.dollars_per_hour * machine_count
+    return (reserve + minutes_per_machine) / 60 * hourly_price * machine_count
 
 
 def max_hours_per_machine(
-    machine_type: MachineType, machine_count: int, minutes_per_machine: int, max_cost_dollars: float
+    hourly_price: float, machine_count: int, minutes_per_machine: int, max_cost_dollars: float
 ) -> float:
-    needed = minimum_price_limit(machine_type, machine_count, minutes_per_machine)
+    needed = minimum_price_limit(hourly_price, machine_count, minutes_per_machine)
     if max_cost_dollars < needed:
         raise ValueError(f"The run needs a price limit of at least ${needed:.2f}, but --max-cost is ${max_cost_dollars:.2f}.")
-    return max_cost_dollars / (machine_type.dollars_per_hour * machine_count)
+    return max_cost_dollars / (hourly_price * machine_count)
 
 
-def check_cpu_core_quota(quotas: Any, needed: int) -> None:
+def check_cpu_core_quota(quotas: Any, needed: int, region: str) -> None:
     reply = quotas.get_service_quota(ServiceCode="ec2", QuotaCode=CPU_QUOTA_CODE)
     allowed = reply["Quota"]["Value"]
     if allowed < needed:
         raise ValueError(
             f"The run needs {needed} vCPUs, but the AWS account may only use {allowed:.0f}. "
-            f"Request a higher limit for the quota {CPU_QUOTA_CODE} in {REGION}."
+            f"Request a higher limit for the quota {CPU_QUOTA_CODE} in {region}."
         )
 
 
-def find_latest_nixos_image(ec2: Any, architecture: str) -> dict[str, Any]:
+def select_start_image(ec2: Any, choices: AwsRunChoices) -> dict[str, Any]:
+    architecture = MACHINE_TYPES[choices.machine_type].image_architecture
+    if choices.image_id:
+        found: list[dict[str, Any]] = ec2.describe_images(ImageIds=[choices.image_id])["Images"]
+        image = next((image for image in found if image["State"] == "available"), None)
+        if image is None:
+            raise ValueError(f"Image {choices.image_id} is not available in {choices.region}.")
+        if image["Architecture"] != architecture:
+            raise ValueError(
+                f"Image {choices.image_id} is for {image['Architecture']}, "
+                f"but {choices.machine_type} can only use {architecture}."
+            )
+        return image
     filters = [
         {"Name": "name", "Values": ["nixos/*"]},
         {"Name": "architecture", "Values": [architecture]},
@@ -131,7 +154,10 @@ def find_latest_nixos_image(ec2: Any, architecture: str) -> dict[str, Any]:
     ]
     images: list[dict[str, Any]] = ec2.describe_images(Owners=[NIXOS_IMAGE_OWNER], Filters=filters)["Images"]
     if not images:
-        raise ValueError(f"AWS has no NixOS image for {architecture} in {REGION}.")
+        raise ValueError(
+            f"AWS has no official NixOS image for {architecture} in {choices.region}. "
+            "Pass the ID of your own image with --aws-image."
+        )
     return max(images, key=lambda image: str(image["CreationDate"]))
 
 
@@ -170,7 +196,7 @@ def remove_machines(ec2: Any, run_name: str, created: Sequence[str]) -> None:
 def temporary_machines(
     ec2: Any, run_name: str, choices: AwsRunChoices, count: int, minutes: int, key_directory: Path
 ) -> Generator[list[SshMachine]]:
-    image = find_latest_nixos_image(ec2, MACHINE_TYPES[choices.machine_type].image_architecture)
+    image = select_start_image(ec2, choices)
     tags = [{"Key": "Name", "Value": run_name}, {"Key": "Project", "Value": "nix-perf"}]
     created: list[str] = []
     group = None
@@ -333,16 +359,17 @@ def run_benchmarks_on_rented_machines(
     benchmark: BenchmarkTest, description: RunDescription, choices: AwsRunChoices, folder: Path
 ) -> LoadedRun:
     machine_type = MACHINE_TYPES[choices.machine_type]
+    hourly_price = get_hourly_price(choices.machine_type, choices.region)
     size = benchmark.size_with_name(description.size)
     count = size.machine_sets
     measurements = len(benchmark.tool_labels) * size.inputs_per_machine_set * size.repetitions
     if sum(machine.cpu_cores * len(machine.vm_names) for machine in benchmark.machines.values()) >= machine_type.physical_cores:
         raise ValueError(f"The virtual machines of {benchmark.test} need more CPU cores than {choices.machine_type} has.")
     expected_minutes = measurements * benchmark.expected_measurement_minutes
-    hours = max_hours_per_machine(machine_type, count, expected_minutes, choices.max_cost_dollars)
+    hours = max_hours_per_machine(hourly_price, count, expected_minutes, choices.max_cost_dollars)
     minutes = int(hours * 60) - BOOT_RESERVE_MINUTES
-    session = boto3.Session(region_name=REGION)
-    check_cpu_core_quota(session.client("service-quotas"), count * machine_type.virtual_cpus)
+    session = boto3.Session(region_name=choices.region)
+    check_cpu_core_quota(session.client("service-quotas"), count * machine_type.virtual_cpus, choices.region)
 
     with tempfile.TemporaryDirectory(prefix="nix-perf-aws-") as name:
         directory = Path(name)

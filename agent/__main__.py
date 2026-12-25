@@ -16,7 +16,7 @@ from typing import Self
 
 from botocore.exceptions import BotoCoreError, ClientError, WaiterError
 
-from agent.aws_run import MACHINE_TYPES, AwsRunChoices, run_benchmarks_on_rented_machines
+from agent.aws_run import MACHINE_TYPES, REGIONS, AwsRunChoices, run_benchmarks_on_rented_machines
 from agent.benchmark_definition import BenchmarkTest
 from agent.local_run import RunChoices, current_time, new_run_name, run_benchmark
 from agent.official_run_rules import check_official_run_rules
@@ -77,6 +77,12 @@ def create_parser() -> argparse.ArgumentParser:
     aws = run.add_argument_group("AWS")
     aws.add_argument("--aws", action="store_true", help="Rent machines on AWS, run there and terminate them.")
     aws.add_argument("--aws-machine", choices=sorted(MACHINE_TYPES), default="c6gd.metal", help="Machine type to rent.")
+    aws.add_argument("--aws-region", choices=REGIONS, default=REGIONS[0], help="AWS region in which to rent the machines.")
+    aws.add_argument(
+        "--aws-image",
+        metavar="ID",
+        help="ID of the NixOS image for the machines. The default is the newest official image.",
+    )
     aws.add_argument("--max-cost", type=float, default=20.0, metavar="DOLLARS", help="Price limit for the whole run.")
     aws.add_argument("--official-results", action="store_true", help="Follow all rules for results on the website.")
 
@@ -132,6 +138,8 @@ def run_command(arguments: argparse.Namespace) -> None:
         return
     if arguments.official_results and not arguments.aws:
         raise ValueError("Official results need --aws.")
+    if arguments.official_results and arguments.aws_image:
+        raise ValueError("Official results require an official NixOS image. Remove --aws-image.")
     if arguments.official_results and arguments.random_value:
         raise ValueError("Official results always use the random round that follows from the commit time.")
     if arguments.aws and (arguments.parallel > 1 or arguments.machine_set is not None):
@@ -154,7 +162,9 @@ def run_command(arguments: argparse.Namespace) -> None:
         )
         if arguments.official_results:
             description = add_official_random_value(description, benchmark, app)
-        aws_choices = AwsRunChoices(arguments.aws_machine, arguments.max_cost, app.source_path)
+        aws_choices = AwsRunChoices(
+            arguments.aws_machine, arguments.max_cost, app.source_path, arguments.aws_region, arguments.aws_image
+        )
         run = run_benchmarks_on_rented_machines(benchmark, description, aws_choices, folder)
     else:
         choices = RunChoices(
