@@ -5,12 +5,13 @@
   pkgs,
   lib,
   lib-perf,
+  packageCount ? 10000,
   ...
 }:
 let
   graph = {
     breadth = 1;
-    depth = 9999;
+    depth = packageCount - 1;
   };
 in
 {
