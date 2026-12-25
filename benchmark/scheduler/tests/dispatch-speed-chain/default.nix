@@ -15,7 +15,7 @@ let
   };
 in
 {
-  name = "Dispatch speed: chain";
+  name = "Dispatch Speed Chain Test";
   description = "Build 10,000 packages that finish immediately, each with a dependency on the previous package.";
   steps = ../../test_steps.py;
   build = lib-perf.mkGraphRoot (graph // { inherit (pkgs.stdenv.hostPlatform) system; });
@@ -34,7 +34,7 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
-  metrics.seconds = { };
+  metrics.milliseconds_per_build.unit = "ms/build";
   timeoutSeconds = 3 * 24 * 3600;
   expectedMeasurementMinutes = 2 * 60;
   sizes = {

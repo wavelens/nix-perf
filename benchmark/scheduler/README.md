@@ -19,6 +19,8 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 
 All tests evaluate every flake first. The time starts with the release of the 16 builders and ends with the completion of the last package. For Hydra it includes the start of the builder service, for Nix the loading of the dependency graph.
 
+The result is the total time divided by the number of packages, in milliseconds per build. Packages shared across multiple flakes count once.
+
 All tests use a server and 16 builders with 2 CPU cores each. One measurement needs about 100 GiB of memory. The tests assume 2 hours per measurement for `dispatch-speed-chain`, 8 hours for `dispatch-speed-wide` and 3 hours for `dispatch-speed-many`. These figures are estimates. Only `dispatch-speed-chain-300` has been measured: `--size single` with all tools took 12 minutes. Hydra needs at least 1.4 hours for the chain. It waits at least 0.5 seconds between two rounds of starting builds and each round can start only one package of the chain.
 
 All tests use `test_steps.py` and set the graph size. The packages come from `nix/lib/dependency_graph.nix`.

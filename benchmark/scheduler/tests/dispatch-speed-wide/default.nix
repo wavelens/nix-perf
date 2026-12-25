@@ -14,7 +14,7 @@ let
   };
 in
 {
-  name = "Dispatch speed: wide";
+  name = "Dispatch Speed Wide Test";
   description = "Build 500,000 packages that finish immediately, in 5000 layers with 100 packages each. Packages of the same layer can build at the same time.";
   steps = ../../test_steps.py;
   build = lib-perf.mkGraphRoot (graph // { inherit (pkgs.stdenv.hostPlatform) system; });
@@ -33,7 +33,7 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
-  metrics.seconds = { };
+  metrics.milliseconds_per_build.unit = "ms/build";
   timeoutSeconds = 3 * 24 * 3600;
   expectedMeasurementMinutes = 8 * 60;
   sizes = {

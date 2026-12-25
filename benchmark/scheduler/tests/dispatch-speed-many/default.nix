@@ -16,7 +16,7 @@ let
   repositoryCount = 32;
 in
 {
-  name = "Dispatch speed: many";
+  name = "Dispatch Speed Many Test";
   description = "Build 32 separate flakes at the same time. Each one has 10,000 packages that finish immediately, in 100 layers with 100 packages each. The 50 lowest layers are the same in all flakes, so every flake shares half of its packages with the others.";
   steps = ../../test_steps.py;
   build = lib-perf.mkGraphRoots (
@@ -42,7 +42,7 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
-  metrics.seconds = { };
+  metrics.milliseconds_per_build.unit = "ms/build";
   timeoutSeconds = 3 * 24 * 3600;
   expectedMeasurementMinutes = 3 * 60;
   sizes = {
