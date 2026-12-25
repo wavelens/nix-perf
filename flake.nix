@@ -30,6 +30,14 @@
           inherit (pkgs) lib;
         };
         formatter = pkgs.nixfmt;
+
+        # Not under `packages`, so that `nix flake check` does not evaluate it.
+        # 100 x 1000 = 100,000 nodes, plus the root.
+        legacyPackages.graph-100k = self.lib.mkGraphRoot {
+          inherit system;
+          breadth = 100;
+          depth = 1000;
+        };
       }
     )
     // {
