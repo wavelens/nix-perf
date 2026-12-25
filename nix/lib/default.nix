@@ -1,60 +1,257 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-{ lib }:
+{ lib, inputs }:
 let
-  mkBasicDrv =
-    {
-      name,
-      system,
-      salt,
-      deps,
-    }:
-    derivation {
-      inherit name system salt;
-      builder = "/bin/sh";
-      args = [
-        "-c"
-        (lib.concatStringsSep "\n" ((map (dep: "echo ${dep}") deps) ++ [ "echo > $out" ]))
-      ];
-    };
-in
-rec {
-  mkGraph =
-    {
-      breadth ? 1,
-      depth ? 1,
-      system ? builtins.currentSystem,
-      salt ? "",
-    }:
-    let
-      mkLayer =
-        deps: d:
-        let
-          layer = lib.genList (
-            i:
-            mkBasicDrv {
-              name = "node-${toString d}-${toString (i + 1)}";
-              inherit system salt deps;
-            }
-          ) breadth;
-        in
-        # Force each layer as it is made, so that a deep graph does not
-        # overflow the evaluator's stack.
-        builtins.deepSeq (map (drv: drv.drvPath) layer) layer;
-    in
-    if depth <= 0 then [ ] else lib.foldl' mkLayer [ ] (lib.range 1 depth);
+  duplicateSuffix = "-duplicate";
 
-  mkGraphRoot =
+  listDirectoryNames =
+    path:
+    lib.optionals (builtins.pathExists path) (
+      lib.attrNames (lib.filterAttrs (_: kind: kind == "directory") (builtins.readDir path))
+    );
+
+  isConfigured = path: lib.trim (builtins.readFile (path + "/default.nix")) != "";
+
+  evaluateOptions =
     {
-      breadth ? 1,
-      depth ? 1,
-      system ? builtins.currentSystem,
-      salt ? "",
-    }@args:
-    mkBasicDrv {
-      name = "graph-${toString breadth}x${toString depth}";
-      inherit system salt;
-      deps = mkGraph args;
+      optionsModule,
+      path,
+      arguments,
+    }:
+    (lib.evalModules {
+      modules = [
+        optionsModule
+        (lib.setDefaultModuleLocation path { config = import path arguments; })
+      ];
+    }).config;
+
+  vmNames =
+    machineName: machine:
+    if machine.machineCount == 1 then
+      [ machineName ]
+    else
+      lib.genList (index: "${machineName}${toString (index + 1)}") machine.machineCount;
+
+  makeArguments = pkgs: {
+    inherit
+      pkgs
+      lib
+      lib-perf
+      inputs
+      ;
+  };
+
+  readTestOptions =
+    pkgs: path:
+    evaluateOptions {
+      optionsModule = ./test_options.nix;
+      inherit path;
+      arguments = makeArguments pkgs;
     };
-}
+
+  lib-perf = {
+    inherit (import ./dependency_graph.nix) mkGraph mkGraphRoot mkGraphRoots;
+
+    writeBenchmarkGraphRepo =
+      {
+        pkgs,
+        breadth,
+        depth,
+      }:
+      pkgs.runCommand "graph-${toString breadth}x${toString depth}-flake" { } ''
+        mkdir $out
+        cp ${./derivation_graph_flake/flake.nix} $out/flake.nix
+        cp ${./dependency_graph.nix} $out/dependency_graph.nix
+        echo ${lib.escapeShellArg (builtins.toJSON { inherit breadth depth; })} > $out/graph_size.json
+      '';
+
+    writeBenchmarkDefinition =
+      {
+        pkgs,
+        type,
+        testPath,
+        toolPaths,
+      }:
+      let
+        testName = baseNameOf testPath;
+        test = readTestOptions pkgs testPath;
+        tools = lib.mapAttrs (
+          _: path:
+          evaluateOptions {
+            optionsModule = ./tool_options.nix;
+            inherit path;
+            arguments = makeArguments pkgs;
+          }
+        ) toolPaths;
+
+        duplicateTool =
+          if tools ? ${toString test.duplicateTool} then
+            test.duplicateTool
+          else
+            lib.head (lib.attrNames tools);
+
+        checkTool =
+          name: tool:
+          let
+            unknownMachines = lib.subtractLists (lib.attrNames test.machines) (lib.attrNames tool.machines);
+          in
+          lib.throwIf (name == "all" || lib.hasSuffix duplicateSuffix name)
+            "${type}: a tool can't have the name ${name}."
+            lib.throwIf
+            (unknownMachines != [ ])
+            "${type}/${name}: the test ${testName} doesn't have the machines ${toString unknownMachines}."
+            tool;
+
+        definition = {
+          schema_version = 1;
+          inherit type;
+          test = testName;
+          inherit (test) name description;
+          machines = lib.mapAttrs (machineName: machine: {
+            vm_names = vmNames machineName machine;
+            cpu_cores = machine.cpuCores;
+            memory_mib = machine.memoryMiB;
+            disk_mib = machine.diskMiB;
+          }) test.machines;
+          tools = lib.mapAttrs (name: tool: {
+            inherit (tool) version;
+            start_program = lib.getExe (
+              import ./virtual_machines.nix {
+                inherit
+                  pkgs
+                  lib
+                  test
+                  vmNames
+                  ;
+                tool = checkTool name tool;
+                name = "${type}-${name}-${testName}";
+              }
+            );
+          }) tools;
+          duplicate_tool = duplicateTool;
+          possible_inputs = test.possibleInputs;
+          timeout_seconds = test.timeoutSeconds;
+          metrics = lib.mapAttrs (_: metric: {
+            inherit (metric) unit better;
+            smallest_relevant_difference = metric.smallestRelevantDifference;
+          }) test.metrics;
+          sizes = lib.mapAttrs (_: size: {
+            machine_sets = size.machineSets;
+            inputs_per_machine_set = size.inputsPerMachineSet;
+            repetitions = size.repetitions;
+          }) test.sizes;
+          known_limits = test.knownLimits;
+        };
+      in
+      pkgs.writeText "${type}-${testName}.json" (builtins.toJSON definition);
+
+    writeBenchmarkTypesJson =
+      { pkgs, directory }:
+      pkgs.writeText "benchmark-types.json" (
+        builtins.toJSON (
+          lib.genAttrs (listDirectoryNames directory) (type: {
+            tools = listDirectoryNames (directory + "/${type}/tools");
+            tests = lib.genAttrs (listDirectoryNames (directory + "/${type}/tests")) (test: {
+              inherit (readTestOptions pkgs (directory + "/${type}/tests/${test}")) name description;
+            });
+          })
+        )
+      );
+
+    benchmarkBuilds =
+      { pkgs, directory }:
+      lib.foldl' lib.attrsets.unionOfDisjoint { } (
+        map (
+          type:
+          let
+            testsDir = directory + "/${type}/tests";
+            builds = lib.genAttrs (listDirectoryNames testsDir) (
+              test: (readTestOptions pkgs (testsDir + "/${test}")).build
+            );
+          in
+          lib.filterAttrs (_: build: build != null) builds
+        ) (listDirectoryNames directory)
+      );
+
+    makeFlakeApps =
+      {
+        pkgs,
+        agent,
+        source,
+        type,
+        toolsDir,
+        testsDir,
+      }:
+      let
+        toolPaths = lib.filterAttrs (_: isConfigured) (
+          lib.genAttrs (listDirectoryNames toolsDir) (name: toolsDir + "/${name}")
+        );
+
+        app =
+          {
+            name,
+            testPath,
+            toolPaths,
+          }:
+          lib.nameValuePair name {
+            type = "app";
+            meta = {
+              description = "Run the ${baseNameOf testPath} test for ${lib.concatStringsSep ", " (lib.attrNames toolPaths)}";
+              gradient = {
+                dependsOn = null;
+                cpus = 64;
+                memoryMb = 128 * 1024;
+                timeout = 10 * 3600;
+              };
+            };
+
+            program = toString (
+              pkgs.writeShellScript name ''
+                export NIX_PERF_APP=${name} NIX_PERF_SOURCE=${source}
+                export NIX_PERF_REVISION=${source.rev or source.dirtyRev or "unknown"} NIX_PERF_COMMIT_TIME=${
+                  toString (source.lastModified or 0)
+                }
+                exec ${lib.getExe agent} run ${
+                  lib-perf.writeBenchmarkDefinition {
+                    inherit
+                      pkgs
+                      type
+                      testPath
+                      toolPaths
+                      ;
+                  }
+                } "$@"
+              ''
+            );
+          };
+
+        apps = lib.concatMap (
+          testName:
+          let
+            testPath = testsDir + "/${testName}";
+          in
+          [
+            (app {
+              name = "${type}-all-${testName}";
+              inherit testPath toolPaths;
+            })
+          ]
+          ++ lib.mapAttrsToList (
+            tool: path:
+            app {
+              name = "${type}-${tool}-${testName}";
+              inherit testPath;
+              toolPaths.${tool} = path;
+            }
+          ) toolPaths
+        ) (listDirectoryNames testsDir);
+
+        names = map (entry: entry.name) apps;
+      in
+      lib.throwIfNot (lib.allUnique names)
+        "${type}: two tools and tests have the same combined name: ${toString names}"
+        (lib.listToAttrs apps);
+  };
+in
+lib-perf

@@ -10,6 +10,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
+    gradient.url = "github:wavelens/gradient/v2.1.2";
   };
 
   outputs =
@@ -18,41 +19,120 @@
       nixpkgs,
       flake-utils,
       ...
-    }:
-    flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ] (
-      system:
-      let
-        pkgs = import nixpkgs { inherit system; };
-      in
-      {
-        checks.reuse = import ./nix/tests/reuse.nix {
-          inherit pkgs;
+    }@inputs:
+    let
+      lib-perf = import ./nix/lib {
+        inherit (nixpkgs) lib;
+        inherit inputs;
+      };
+      linuxOutputs = flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" ] (
+        system:
+        let
+          pkgs = import nixpkgs { inherit system; };
           inherit (pkgs) lib;
-        };
-        formatter = pkgs.nixfmt;
 
-        # Not under `packages`, so that `nix flake check` does not evaluate it.
-        # Each graph is 100 nodes wide, plus the root: only the depth differs.
-        legacyPackages = {
-          graph-1k = self.lib.mkGraphRoot {
-            inherit system;
-            breadth = 100;
-            depth = 10;
+          nix-perf = pkgs.callPackage ./nix/packages/nix-perf.nix { };
+
+          makeApps =
+            type: toolsDir: testsDir:
+            lib-perf.makeFlakeApps {
+              inherit
+                pkgs
+                type
+                toolsDir
+                testsDir
+                ;
+              agent = nix-perf;
+              source = self;
+            };
+          exampleApps =
+            makeApps "scheduler" ./benchmark/scheduler/tools ./nix/tests/examples/scheduler
+            //
+              makeApps "known-sleep-benchmark" ./nix/tests/examples/known-sleep-benchmark/tools
+                ./nix/tests/examples/known-sleep-benchmark/tests;
+        in
+        {
+          packages = {
+            inherit nix-perf;
+            default = nix-perf;
+            website = pkgs.runCommand "nix-perf-website" { } "${self.apps.${system}.website.program} $out";
           };
-          graph-10k = self.lib.mkGraphRoot {
-            inherit system;
-            breadth = 100;
-            depth = 100;
+
+          apps =
+            lib.concatMapAttrs (
+              type: _: makeApps type (./benchmark + "/${type}/tools") (./benchmark + "/${type}/tests")
+            ) (lib.filterAttrs (_: kind: kind == "directory") (builtins.readDir ./benchmark))
+            // exampleApps
+            // {
+              website = {
+                type = "app";
+                meta.description = "Build the website";
+                program = toString (
+                  pkgs.writeShellScript "website" ''
+                    exec ${lib.getExe nix-perf} website ${
+                      lib-perf.writeBenchmarkTypesJson {
+                        inherit pkgs;
+                        directory = ./benchmark;
+                      }
+                    } ${./benchmark} "$@"
+                  ''
+                );
+              };
+            };
+
+          checks = {
+            inherit nix-perf;
+            inherit (self.packages.${system}) website;
+          }
+          //
+            lib.mapAttrs
+              (
+                name: app:
+                pkgs.runCommand name {
+                  requiredSystemFeatures = [
+                    "kvm"
+                    "nixos-test"
+                  ];
+                } "${app.program} --size single --output $out"
+              )
+              {
+                inherit (exampleApps)
+                  scheduler-hydra-build-chain
+                  scheduler-gradient-build-chain
+                  known-sleep-benchmark-all-sleep
+                  ;
+              };
+
+          devShells.default = pkgs.mkShell {
+            packages = [ nix-perf.pythonForTests ];
+            NIX_PERF_WEBSITE_FILES = nix-perf.websiteFiles;
           };
-          graph-100k = self.lib.mkGraphRoot {
-            inherit system;
-            breadth = 100;
-            depth = 1000;
+        }
+      );
+    in
+    nixpkgs.lib.recursiveUpdate linuxOutputs (
+      flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ] (
+        system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+          inherit (pkgs) lib;
+        in
+        {
+          checks = {
+            reuse = import ./nix/tests/reuse.nix { inherit pkgs lib; };
+            formatting = import ./nix/tests/formatting.nix { inherit pkgs lib; };
           };
-        };
-      }
+          formatter = pkgs.nixfmt;
+
+          # Not under `packages`, so that `nix flake check` does not evaluate it.
+          legacyPackages = lib-perf.benchmarkBuilds {
+            inherit pkgs;
+            directory = ./benchmark;
+          };
+        }
+      )
     )
     // {
-      lib = import ./nix/lib { inherit (nixpkgs) lib; };
+      lib = lib-perf;
     };
 }
