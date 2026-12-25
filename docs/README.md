@@ -1,7 +1,6 @@
 # Documentation
 
-Documentation pages don't exist yet. Only planned topics appear below.
+- [How nix-perf measures](./how-it-measures.md): measurement, comparison, runs on AWS and known gaps
+- [Add a tool or a test](./add-a-tool-or-test.md)
 
-- How the benchmarks measure and compare tools
-- How to add a tool or a test
-- How to dispute a result
+A page about disputing a result is still missing.

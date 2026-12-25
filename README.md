@@ -6,10 +6,15 @@ Trustworthy, reproducible benchmarks for the Nix ecosystem: binary caches, evalu
 
 ## Benchmarks
 
-Build or scheduling overhead:
-- `nix build github:wavelens/nix-perf\#graph-1k --offline`
-- `nix build github:wavelens/nix-perf\#graph-10k --offline`
-- `nix build github:wavelens/nix-perf\#graph-100k --offline`
+Compare all schedulers. This needs Linux, Nix and KVM.
+- `nix run github:wavelens/nix-perf\#scheduler-all-dispatch-speed-chain`
+- `nix run github:wavelens/nix-perf\#scheduler-all-dispatch-speed-wide`
+- `nix run github:wavelens/nix-perf\#scheduler-all-dispatch-speed-many`
+
+Build the same packages with your own Nix, to see its build or scheduling overhead.
+- `nix build github:wavelens/nix-perf\#dispatch-speed-chain --offline`
+- `nix build github:wavelens/nix-perf\#dispatch-speed-wide --offline`
+- `nix build github:wavelens/nix-perf\#dispatch-speed-many --offline`
 
 ## Goal
 

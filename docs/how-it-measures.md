@@ -1,0 +1,42 @@
+# How nix-perf Measures
+
+## Measurement
+
+- All measurements start new virtual machines, so files and caches from earlier measurements don't carry over.
+- Each virtual machine uses dedicated physical CPU cores if enough are available. The report states when they were shared. Every measurement checks this at the end and fails if a virtual machine used other cores.
+- A random value selects the inputs and the order of the measurements. Official runs use the public random value from drand for the first round with a start time at least 24 hours after the commit. Nobody can choose that value.
+- The run measures one tool twice under two names. If the two results differ too much, the run draws no conclusions about any tool.
+- Failed measurements stay in the results. Comparisons skip any tool with a failed measurement.
+
+## Comparison
+
+1. The median of all repetitions for each tool, input and machine set
+2. The ratio between the two tools for each input
+3. The geometric mean of these ratios for each machine set
+4. A 95% t-interval of the logarithms across all machine sets
+
+A tool is better only if the whole interval is outside a difference with no practical impact. A machine set is one computer on AWS or one repetition of the whole measurement on a local computer.
+
+## Runs on AWS
+
+`nix run .#scheduler-all-build-chain -- --aws` rents one computer per machine set, runs the benchmark there, copies the results back and terminates the computers. The normal AWS login from the AWS command line or environment variables is enough.
+
+- `--max-cost 20`: Price cap in dollars. All computers terminate themselves before the cap, even if they lose the connection. The size `full` with two tools needs a price limit of about $25 on `c6gd.metal` and $76 on `m6id.metal`.
+- `--aws-machine`: `c6gd.metal` (Arm, $2.46 per hour) or `m6id.metal` (x86, $7.59 per hour)
+- `--official-results`: Accept only committed code, all tools, the size `full` and the random value that follows from the commit
+
+If a computer fails or the time runs out, the run keeps all finished measurements and is marked as stopped early. Such a run can't be published.
+
+**Status:** Nobody has run this on AWS yet. All testing so far used a simulated AWS.
+
+## Publish Results
+
+1. `nix run . -- copy-results <folder>` copies the results to `benchmark/<type>/tools/<tool>/results/`.
+2. `nix build .#website` builds the website. It rejects runs without `--official-results`.
+
+## Known Gaps
+
+- Commit timestamps come from the committer, so they prove 24 hours only together with the push time to GitHub.
+- The website can check the commit time and the random value that a run stores. It can't check whether the results are real. Repeat the run to verify the results.
+- No external log records runs. Unwanted results can therefore get dropped.
+- Virtual machines run a little slower than real hardware.
