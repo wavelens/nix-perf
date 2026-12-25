@@ -120,7 +120,7 @@ in
 
     timeoutSeconds = positiveOption 600 "Time limit in seconds for each of the functions prepare, measure and check.";
 
-    expectedMeasurementMinutes = positiveOption 1 "Typical duration of one measurement in minutes. The minimum price of an AWS run and the time limit of the Gradient app derive from this value.";
+    expectedMeasurementMinutes = positiveOption 1 "The typical duration of one measurement, in minutes. The minimum time limit that an AWS run accepts and the time limit of the Gradient app derive from this value.";
 
     duplicateTool = mkOption {
       type = types.nullOr types.nonEmptyStr;
