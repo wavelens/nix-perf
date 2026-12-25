@@ -2,6 +2,8 @@
 
 Trustworthy, reproducible benchmarks for the Nix ecosystem: binary caches, evaluators, CI systems and more.
 
+Results appear at https://wavelens.github.io/nix-perf/.
+
 > **Status:** early active development.
 
 ## Usage
