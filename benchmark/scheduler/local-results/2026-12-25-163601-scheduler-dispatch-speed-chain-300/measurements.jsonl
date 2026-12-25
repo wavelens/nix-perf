@@ -1,0 +1,4 @@
+{"failure": null, "input": "salt-6", "machine_set": 0, "metrics": {"seconds": 76.53240847191773}, "position": 0, "repetition": 0, "tool": "nix"}
+{"failure": null, "input": "salt-6", "machine_set": 0, "metrics": {"seconds": 52.720623828005046}, "position": 1, "repetition": 0, "tool": "gradient"}
+{"failure": null, "input": "salt-6", "machine_set": 0, "metrics": {"seconds": 61.40053098020144}, "position": 2, "repetition": 0, "tool": "gradient-duplicate"}
+{"failure": null, "input": "salt-6", "machine_set": 0, "metrics": {"seconds": 153.4169851129409}, "position": 3, "repetition": 0, "tool": "hydra"}

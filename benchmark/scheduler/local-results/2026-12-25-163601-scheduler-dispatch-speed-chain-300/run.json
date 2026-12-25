@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-25-163601-scheduler-dispatch-speed-chain-300",
+  "source": "local",
+  "size": "single",
+  "random_value": "5cfc19a4bf9afba3e2a9957d6f541a47a777e958bcfec564d553ee93f8b65d65",
+  "revision": "3aba17799be4ddf25aa879c87acfdd6514b37f82",
+  "commit_time": 1798216407,
+  "app": "scheduler-all-dispatch-speed-chain-300",
+  "started": "2026-12-25T16:36:01Z",
+  "finished": "2026-12-25T16:47:28Z",
+  "random_round": null,
+  "random_signature_hex": null
+}
