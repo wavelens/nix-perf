@@ -2,7 +2,14 @@
 
 Trustworthy, reproducible benchmarks for the Nix ecosystem: binary caches, evaluators, CI systems and more.
 
-> **Status:** planning. There are no benchmarks or results yet.
+> **Status:** early active development.
+
+## Benchmarks
+
+Build or scheduling overhead:
+- `nix build github:wavelens/nix-perf\#graph-1k --offline`
+- `nix build github:wavelens/nix-perf\#graph-10k --offline`
+- `nix build github:wavelens/nix-perf\#graph-100k --offline`
 
 ## Goal
 
