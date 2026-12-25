@@ -8,7 +8,7 @@ Trustworthy, reproducible benchmarks for the Nix ecosystem: binary caches, evalu
 
 The goal is a set of the most trustworthy benchmarks for Nix tools. Anyone can verify and reproduce every result.
 
-**Disclaimer:** Wavelens is the maintainer of this repository and the developer of [Gradient](https://github.com/wavelens/gradient), one of the tools under comparison. Results are published even when Gradient performs badly.
+**Disclaimer:** Wavelens and Lisanna are the maintainers of this repository and the developers of [Gradient](https://github.com/wavelens/gradient) and [grey-havens](https://discourse.nixos.org/t/grey-havens-can-do-10x-the-work-of-hydra/81221), which are some of the tools under comparison. Results are published even when Gradient or grey-havens perform badly.
 
 ## Principles
 
