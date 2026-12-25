@@ -72,6 +72,24 @@
         "type": "github"
       }
     },
+    "niks3": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1798197876,
+        "narHash": "sha256-q7DzX4DZJ1eLeQtbwEEmY1Uj4vzB3DxHcdF08jG8GjY=",
+        "owner": "Mic92",
+        "repo": "niks3",
+        "rev": "fad8dfbf435a7f2519c101122e61c8731efb3066",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "niks3",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796840808,
@@ -89,6 +107,19 @@
       }
     },
     "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1797900593,
+        "narHash": "sha256-1uDr8fHKGMhqTYU1phRAVrpZVCwOsaj9l1MA8HP4M94=",
+        "rev": "41313869bff02ea15daf55894dbfa311bb6af095",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable-small/nixos-27.05pre1147353.41313869bff0/nixexprs.tar.zst"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable-small/nixexprs.tar.zst"
+      }
+    },
+    "nixpkgs_3": {
       "locked": {
         "lastModified": 1797460341,
         "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
@@ -108,7 +139,8 @@
       "inputs": {
         "flake-utils": "flake-utils",
         "gradient": "gradient",
-        "nixpkgs": "nixpkgs_2"
+        "niks3": "niks3",
+        "nixpkgs": "nixpkgs_3"
       }
     },
     "systems": {

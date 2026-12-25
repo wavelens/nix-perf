@@ -17,6 +17,14 @@ Tools of the same type define the same functions, so a single test works with al
 - `build_evaluated_flakes()`: let all builders start at the same time, then return after completion of all builds
 - `count_successful_builds()`: count of successful builds in the last evaluation of every flake
 
+Each binary cache defines these functions.
+
+- `wait_until_cache_accepts_uploads()`: return as soon as the cache accepts uploads
+- `publish_store_path(store_path)`: upload the package with all its dependencies from the machine `server`. Return as soon as clients can download it.
+- `restart_cache_and_database()`: restart the cache software and its database to clear anything that the upload left in memory
+- `get_binary_cache_url()`: address that Nix clients use as `substituters`
+- `nix_signing_public_key()`: key that Nix clients use to check the signatures of the packages
+
 See `benchmark/scheduler/tools/hydra/` for a complete example.
 
 ## Test

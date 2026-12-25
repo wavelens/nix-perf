@@ -11,6 +11,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     gradient.url = "github:wavelens/gradient/main";
+    niks3.url = "github:Mic92/niks3";
   };
 
   outputs =
