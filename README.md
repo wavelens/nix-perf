@@ -18,4 +18,4 @@ The goal is a set of the most trustworthy benchmarks for Nix tools. Anyone can v
 
 ## License
 
-[MIT](LICENSE)
+[MIT](./LICENSE), with license notices following the [REUSE guidelines](https://reuse.software/). Developed by [Wavelens GmbH](https://wavelens.io).
