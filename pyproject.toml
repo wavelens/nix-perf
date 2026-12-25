@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+[tool.mypy]
+strict = true
+packages = ["agent", "website"]
+
+[[tool.mypy.overrides]]
+module = "py_ecc.*"
+implicit_reexport = true
+
+[tool.pytest.ini_options]
+testpaths = ["nix/tests/unit"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120

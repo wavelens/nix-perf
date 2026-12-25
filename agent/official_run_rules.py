@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+import re
+
+from agent.benchmark_definition import BenchmarkTest
+from agent.public_random_value import first_round_one_day_after_commit, verify_round_signature
+from agent.result_folders import LoadedRun, RunDescription
+
+
+def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTest) -> None:
+    if not re.fullmatch("[0-9a-f]{40}", description.revision):
+        raise ValueError("Official results need committed code.")
+    if description.app != f"{benchmark.type}-all-{benchmark.test}":
+        raise ValueError(f"Official results need all tools. Run {benchmark.type}-all-{benchmark.test} instead.")
+    if description.size != "full":
+        raise ValueError("Official results need --size full.")
+
+
+def check_run_for_official_results(run: LoadedRun) -> None:
+    benchmark, description = run.benchmark, run.description
+    check_official_run_rules(description, benchmark)
+    random_round = first_round_one_day_after_commit(description.commit_time)
+    random_value = verify_round_signature(random_round, bytes.fromhex(description.random_signature_hex or ""))
+    if (description.random_round, description.random_value) != (random_round, random_value.hex()):
+        raise ValueError(
+            f"The random value for {description.name} does not come from the first public random round one day after the commit."
+        )
+
+    machine_sets = {str(number) for number in range(benchmark.size_with_name(description.size).machine_sets)}
+    if set(run.environment) != machine_sets or not run.matches_planned_measurements:
+        raise ValueError(f"{description.name} does not contain exactly the planned measurements.")
+    if not all(facts["separate_cpu_cores"] and facts["parallel_measurements"] == 1 for facts in run.environment.values()):
+        raise ValueError(
+            f"In {description.name}, virtual machines shared CPU cores or multiple measurements ran at the same time."
+        )

@@ -1,0 +1,94 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal, Self
+
+SCHEMA_VERSION = 1
+DUPLICATE_SUFFIX = "-duplicate"
+
+
+@dataclass(frozen=True)
+class Metric:
+    unit: str
+    better: Literal["lower", "higher"]
+    smallest_relevant_difference: float
+
+
+@dataclass(frozen=True)
+class MeasurementSize:
+    machine_sets: int
+    inputs_per_machine_set: int
+    repetitions: int
+
+
+@dataclass(frozen=True)
+class MachineResources:
+    vm_names: Sequence[str]
+    cpu_cores: int
+    memory_mib: int
+    disk_mib: int
+
+
+@dataclass(frozen=True)
+class Tool:
+    version: str
+    start_program: str
+
+
+@dataclass(frozen=True)
+class DuplicateToolLabels:
+    tool: str
+    duplicate: str
+
+
+@dataclass(frozen=True)
+class BenchmarkTest:
+    type: str
+    test: str
+    name: str
+    description: str
+    machines: Mapping[str, MachineResources]
+    tools: Mapping[str, Tool]
+    duplicate_tool: str
+    possible_inputs: tuple[str, ...]
+    timeout_seconds: int
+    metrics: Mapping[str, Metric]
+    sizes: Mapping[str, MeasurementSize]
+    known_limits: tuple[str, ...]
+
+    @classmethod
+    def load(cls, path: Path) -> Self:
+        return cls.parse(path.read_text())
+
+    @classmethod
+    def parse(cls, text: str) -> Self:
+        data = json.loads(text)
+        version = data.pop("schema_version", None)
+        if version != SCHEMA_VERSION:
+            raise ValueError(f"The benchmark definition has the schema_version {version}, but this agent needs {SCHEMA_VERSION}.")
+        nested = {"machines": MachineResources, "tools": Tool, "metrics": Metric, "sizes": MeasurementSize}
+        for field, value_class in nested.items():
+            data[field] = {name: value_class(**value) for name, value in data[field].items()}
+        for field in ("possible_inputs", "known_limits"):
+            data[field] = tuple(data[field])
+        return cls(**data)
+
+    @property
+    def duplicate_labels(self) -> DuplicateToolLabels:
+        return DuplicateToolLabels(self.duplicate_tool, self.duplicate_tool + DUPLICATE_SUFFIX)
+
+    @property
+    def tool_labels(self) -> list[str]:
+        return sorted([*self.tools, self.duplicate_labels.duplicate])
+
+    def size_with_name(self, name: str) -> MeasurementSize:
+        if name not in self.sizes:
+            raise ValueError(f"Unknown size {name}. Known sizes: {', '.join(sorted(self.sizes))}")
+        return self.sizes[name]
+
+    def tool_with_label(self, label: str) -> Tool:
+        return self.tools[self.duplicate_tool if label == self.duplicate_labels.duplicate else label]
