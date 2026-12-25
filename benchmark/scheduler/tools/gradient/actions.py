@@ -28,11 +28,11 @@ def wait_for_ci_and_builder() -> None:
 
 def queue_all_builds() -> None:
     for worker in call_gradient("/admin/workers"):
-        if worker["live"] and worker["live"]["capabilities"]["build"]:
+        if worker.get("live") and worker["live"]["capabilities"]["build"]:
             call_gradient(f"/admin/workers/{worker['worker_id']}", "PATCH", {"draining": True})
 
     def has_drained_all_builders() -> bool:
-        live = [worker["live"] for worker in call_gradient("/admin/workers") if worker["live"]]
+        live = [worker["live"] for worker in call_gradient("/admin/workers") if worker.get("live")]
         return all(worker["draining"] for worker in live if worker["capabilities"]["build"])
 
     wait_for_condition(has_drained_all_builders)

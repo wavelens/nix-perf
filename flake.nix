@@ -10,7 +10,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
-    gradient.url = "github:wavelens/gradient/v2.1.2";
+    gradient.url = "github:wavelens/gradient/main";
   };
 
   outputs =

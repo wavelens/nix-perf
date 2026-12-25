@@ -25,18 +25,19 @@ let
       imports = [ inputs.gradient.nixosModules.gradient ];
 
       nix.package = packages.gradient-nix;
+      environment.etc.gradient-worker-peers.text = "*:${workerToken}\n";
 
       services.gradient.worker = {
         enable = true;
         packages.gradient = packages.gradient;
         serverUrl = "ws://server/proto";
         id = workerUuidFromVmName config.networking.hostName;
-        peersFile = "${pkgs.writeText "worker-peers" "*:${workerToken}\n"}";
+        peersFile = "/etc/gradient-worker-peers";
       };
     };
 in
 {
-  inherit (packages.gradient) version;
+  version = "main ${inputs.gradient.shortRev}";
   actions = ./actions.py;
 
   machines = {
@@ -70,6 +71,8 @@ in
           printf %s ${workerToken} > worker-token
         '';
       };
+
+      services.postgresql.package = pkgs.postgresql_19;
 
       services.gradient = {
         enable = true;
