@@ -132,6 +132,7 @@ let
           duplicate_tool = duplicateTool;
           possible_inputs = test.possibleInputs;
           timeout_seconds = test.timeoutSeconds;
+          expected_measurement_minutes = test.expectedMeasurementMinutes;
           metrics = lib.mapAttrs (_: metric: {
             inherit (metric) unit better;
             smallest_relevant_difference = metric.smallestRelevantDifference;
@@ -194,6 +195,12 @@ let
             testPath,
             toolPaths,
           }:
+          let
+            test = readTestOptions pkgs testPath;
+            size = test.sizes.small;
+            toolsWithDuplicate = lib.length (lib.attrNames toolPaths) + 1;
+            measurements = toolsWithDuplicate * size.machineSets * size.inputsPerMachineSet * size.repetitions;
+          in
           lib.nameValuePair name {
             type = "app";
             meta = {
@@ -202,7 +209,7 @@ let
                 dependsOn = null;
                 cpus = 64;
                 memoryMb = 128 * 1024;
-                timeout = 10 * 3600;
+                timeout = 10 * 3600 + measurements * test.expectedMeasurementMinutes * 60;
               };
             };
 

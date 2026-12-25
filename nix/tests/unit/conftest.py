@@ -25,6 +25,7 @@ DEFINITION: dict[str, Any] = {
     "duplicate_tool": "gradient",
     "possible_inputs": [f"input-{number}" for number in range(8)],
     "timeout_seconds": 5,
+    "expected_measurement_minutes": 1,
     "metrics": {"seconds": {"unit": "seconds", "better": "lower", "smallest_relevant_difference": 0.05}},
     "sizes": {
         "single": {"machine_sets": 1, "inputs_per_machine_set": 1, "repetitions": 1},

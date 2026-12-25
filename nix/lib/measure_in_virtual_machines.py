@@ -36,7 +36,7 @@ def wait_for_condition[T](condition: Callable[[], T | None]) -> T:
     start = time.monotonic()
     while not (value := condition()):
         # Increasing pauses keep errors below 1% and stay within the Gradient limit of 5 requests per second.
-        time.sleep(max(0.1, 0.01 * (time.monotonic() - start)))
+        time.sleep(min(10, max(0.1, 0.01 * (time.monotonic() - start))))
     return value
 
 

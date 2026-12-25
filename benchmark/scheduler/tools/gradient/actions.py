@@ -15,9 +15,15 @@ def call_gradient(path: str, method: str = "GET", body: Any = None) -> Any:
 def wait_for_ci_and_builder() -> None:
     server.wait_for_unit("gradient-server.service")
     server.wait_for_open_port(80)
-    login = {"loginname": "admin", "password": "admin_password"}
+    login = {"loginname": "admin", "password": "admin_password", "remember_me": True}
     gradient_session["token"] = call_gradient("/auth/basic/login", "POST", login)
-    wait_for_condition(lambda: all(worker.get("live") for worker in call_gradient("/projects/benchmark/workers")))
+    expected_workers = 1 + len(running_vms_for_machine_name("builder"))
+
+    def has_all_workers() -> bool:
+        workers = call_gradient("/projects/benchmark/workers")
+        return sum(bool(worker.get("live")) for worker in workers) == expected_workers
+
+    wait_for_condition(has_all_workers)
 
 
 def build_flake_jobs() -> None:

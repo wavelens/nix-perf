@@ -56,6 +56,7 @@ class BenchmarkTest:
     duplicate_tool: str
     possible_inputs: tuple[str, ...]
     timeout_seconds: int
+    expected_measurement_minutes: int
     metrics: Mapping[str, Metric]
     sizes: Mapping[str, MeasurementSize]
     known_limits: tuple[str, ...]

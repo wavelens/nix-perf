@@ -21,7 +21,7 @@ A tool is better only if the whole interval is outside a difference with no prac
 
 `nix run .#scheduler-all-build-chain -- --aws` rents one computer per machine set, runs the benchmark there, copies the results back and terminates the computers. The normal AWS login from the AWS command line or environment variables is enough.
 
-- `--max-cost 20`: Price cap in dollars. All computers terminate themselves before the cap, even if they lose the connection. The size `full` with two tools needs a price limit of about $25 on `c6gd.metal` and $76 on `m6id.metal`.
+- `--max-cost 20`: Price cap in dollars. All computers terminate themselves before the cap, even if they lose the connection. `build-chain` with two tools and the size `full` needs about $25 on `c6gd.metal` and $76 on `m6id.metal`. `scheduler-all-dispatch-speed-chain` with the size `small` needs about $715 on `c6gd.metal`.
 - `--aws-machine`: `c6gd.metal` (Arm, $2.46 per hour) or `m6id.metal` (x86, $7.59 per hour)
 - `--official-results`: Accept only committed code, all tools, the size `full` and the random value that follows from the commit
 

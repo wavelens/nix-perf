@@ -6,12 +6,13 @@
   actions = ./actions.py;
 
   machines = {
-    server = { config, ... }: {
+    server = { config, timeoutSeconds, ... }: {
       services.hydra = {
         enable = true;
         hydraURL = "http://server:3000";
         notificationSender = "hydra@localhost";
         queueRunner.grpc.address = "[::]";
+        evaluatorSettings.eval_timeout = timeoutSeconds;
       };
 
       systemd.services.hydra-admin-user = {

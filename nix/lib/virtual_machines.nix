@@ -31,7 +31,10 @@ let
   };
 
   sharedConfiguration = {
-    _module.args = { inherit repositoryNames; };
+    _module.args = {
+      inherit repositoryNames;
+      inherit (test) timeoutSeconds;
+    };
     documentation.enable = false;
     networking.firewall.enable = false;
     nix = {

@@ -19,6 +19,7 @@ from moto.ec2.models import ec2_backends
 from agent import aws_run
 from agent.__main__ import NixAppEnv, add_official_random_value
 from agent.aws_run import AwsRunChoices, SshMachine, run_benchmarks_on_rented_machines
+from agent.benchmark_definition import MachineResources
 from agent.result_folders import LoadedRun, RunSource
 from conftest import SIGNATURE, MakeRun
 
@@ -155,6 +156,21 @@ def test_price_limit() -> None:
     assert aws_run.max_hours_per_machine(machine, 5, 20, 20.0) * 5 * machine.dollars_per_hour == pytest.approx(20.0)
     with pytest.raises(ValueError, match="price limit of at least"):
         aws_run.max_hours_per_machine(machine, 5, 75, 20.0)
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"expected_measurement_minutes": 24 * 60}, "price limit of at least"),
+        ({"machines": {"builder": MachineResources([f"builder{n}" for n in range(32)], 2, 3072, 8192)}}, "more CPU cores"),
+    ],
+)
+def test_too_large_benchmark_is_rejected(
+    changes: dict[str, Any], message: str, make_run: MakeRun, tmp_path: Path
+) -> None:
+    run = make_run(SECONDS)
+    with pytest.raises(ValueError, match=message):
+        run_benchmarks_on_rented_machines(replace(run.benchmark, **changes), run.description, CHOICES, tmp_path / "run")
 
 
 def test_machine_without_automatic_shutdown_is_rejected(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

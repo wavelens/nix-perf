@@ -35,6 +35,7 @@ in
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics.seconds = { };
   timeoutSeconds = 3 * 24 * 3600;
+  expectedMeasurementMinutes = 24 * 60;
   sizes = {
     small = {
       machineSets = 3;

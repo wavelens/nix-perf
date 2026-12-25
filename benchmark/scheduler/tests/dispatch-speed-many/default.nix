@@ -43,6 +43,7 @@ in
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics.seconds = { };
   timeoutSeconds = 3 * 24 * 3600;
+  expectedMeasurementMinutes = 24 * 60;
   sizes = {
     small = {
       machineSets = 3;
@@ -56,6 +57,7 @@ in
     };
   };
   knownLimits = [
+    "Hydra evaluates up to 4 flakes at once, Gradient 1 and Nix all 32. Hydra and Gradient use their default settings."
     "The time includes fetching and evaluating the flake."
     "The packages do no work, so the results say nothing about real builds."
     "Hydra and Gradient run with PostgreSQL settings from their own NixOS modules. Gradient's module tunes PostgreSQL, Hydra's module doesn't."

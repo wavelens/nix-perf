@@ -14,6 +14,6 @@ A comparison of how fast CI systems for Nix schedule builds.
 - `dispatch-speed-wide`: 500,000 packages that complete instantly, with 5000 layers of 100 packages each
 - `dispatch-speed-many`: 32 flakes at the same time, each with 10,000 packages that complete instantly. Hydra gets one jobset per flake, Gradient one evaluation and Nix one `nix build`.
 
-All tests use a server and 16 builders with 2 CPU cores each. One measurement can take more than a day and needs about 100 GiB of memory.
+All tests use a server and 16 builders with 2 CPU cores each. One measurement needs about 100 GiB of memory. The tests assume 24 hours per measurement. That figure is an estimate. Nobody has measured it yet.
 
 All tests use `test_steps.py` and set the graph size. The packages come from `nix/lib/dependency_graph.nix`.

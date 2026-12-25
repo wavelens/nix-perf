@@ -26,7 +26,6 @@ CPU_QUOTA_CODE = "L-1216C47A"
 BOOT_RESERVE_MINUTES = 15
 BUILD_RESERVE_MINUTES = 20
 COPY_BEFORE_SHUTDOWN_MINUTES = 5
-EXPECTED_MEASUREMENT_MINUTES = 1
 SECONDS_BETWEEN_CHECKS = 30
 ALLOWED_FAILED_CHECKS = 20
 WORK_DIRECTORY = "/mnt/benchmark"
@@ -100,16 +99,15 @@ async def run_program(*command: str, **environment: str) -> str:
     return output.decode()
 
 
-def minimum_price_limit(machine_type: MachineType, machine_count: int, measurements_per_machine: int) -> float:
+def minimum_price_limit(machine_type: MachineType, machine_count: int, minutes_per_machine: int) -> float:
     reserve = BOOT_RESERVE_MINUTES + BUILD_RESERVE_MINUTES + COPY_BEFORE_SHUTDOWN_MINUTES
-    minutes = reserve + measurements_per_machine * EXPECTED_MEASUREMENT_MINUTES
-    return minutes / 60 * machine_type.dollars_per_hour * machine_count
+    return (reserve + minutes_per_machine) / 60 * machine_type.dollars_per_hour * machine_count
 
 
 def max_hours_per_machine(
-    machine_type: MachineType, machine_count: int, measurements_per_machine: int, max_cost_dollars: float
+    machine_type: MachineType, machine_count: int, minutes_per_machine: int, max_cost_dollars: float
 ) -> float:
-    needed = minimum_price_limit(machine_type, machine_count, measurements_per_machine)
+    needed = minimum_price_limit(machine_type, machine_count, minutes_per_machine)
     if max_cost_dollars < needed:
         raise ValueError(f"The run needs a price limit of at least ${needed:.2f}, but --max-cost is ${max_cost_dollars:.2f}.")
     return max_cost_dollars / (machine_type.dollars_per_hour * machine_count)
@@ -338,9 +336,10 @@ def run_benchmarks_on_rented_machines(
     size = benchmark.size_with_name(description.size)
     count = size.machine_sets
     measurements = len(benchmark.tool_labels) * size.inputs_per_machine_set * size.repetitions
-    if sum(machine.cpu_cores for machine in benchmark.machines.values()) >= machine_type.physical_cores:
+    if sum(machine.cpu_cores * len(machine.vm_names) for machine in benchmark.machines.values()) >= machine_type.physical_cores:
         raise ValueError(f"The virtual machines of {benchmark.test} need more CPU cores than {choices.machine_type} has.")
-    hours = max_hours_per_machine(machine_type, count, measurements, choices.max_cost_dollars)
+    expected_minutes = measurements * benchmark.expected_measurement_minutes
+    hours = max_hours_per_machine(machine_type, count, expected_minutes, choices.max_cost_dollars)
     minutes = int(hours * 60) - BOOT_RESERVE_MINUTES
     session = boto3.Session(region_name=REGION)
     check_cpu_core_quota(session.client("service-quotas"), count * machine_type.virtual_cpus)
