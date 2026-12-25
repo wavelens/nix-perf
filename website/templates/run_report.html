@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ benchmark.name }} - nix-perf{% endblock %}
+{% block description %}{{ benchmark.description }}{% endblock %}
+{% block content %}
+{% set test_heading = "h1" %}
+{% include "tool_selection_and_test_section.html" %}
+
+{% if failures %}
+<section class="panel">
+<h2>Failed measurements</h2>
+{% for failure in failures %}
+<details><summary>{{ failure.tool }}, input {{ failure.input }}</summary><pre>{{ failure.failure }}</pre></details>
+{% endfor %}
+</section>
+{% endif %}
+
+<div class="columns">
+<section class="panel">
+<h2>Limits</h2>
+<ul>
+{% for limit in benchmark.known_limits %}
+<li>{{ limit }}</li>
+{% endfor %}
+</ul>
+</section>
+<section class="panel">
+<h2>Repeat this run</h2>
+{% if repeat_command %}
+<pre>{{ repeat_command }}</pre>
+<button type="button" data-copy="{{ repeat_command }}">Copy</button>
+<script src="{{ page_files }}/copy_repeat_run_command.js"></script>
+{% else %}
+<p>The code of this run was not committed, so nobody can repeat it.</p>
+{% endif %}
+<ul class="files">
+{% for file in raw_files %}
+<li><a href="{{ file }}" download>{{ file }}</a></li>
+{% endfor %}
+</ul>
+</section>
+</div>
+
+<details class="panel">
+<summary>Machines and random value</summary>
+<dl>
+<dt>Run</dt><dd>{{ run.started[:10] }}, {{ measurement_count }} measurements: {{ size.machine_sets }} machine set{{ "s" if size.machine_sets != 1 }}, {{ size.inputs_per_machine_set }} input{{ "s" if size.inputs_per_machine_set != 1 }} each, {{ size.repetitions }} repetition{{ "s" if size.repetitions != 1 }}</dd>
+{% for facts, sets in environment.items() | groupby("1.cpu_model") %}
+<dt>Computer</dt><dd>{{ facts }}, {{ sets[0][1].cpu_threads }} CPU threads, {{ sets[0][1].memory_gib }} GiB memory</dd>
+{% endfor %}
+<dt>CPU cores</dt><dd>{{ "Unknown" if not environment else "Separate for each virtual machine" if environment.values() | selectattr("separate_cpu_cores") | list | length == environment | length else "Shared between virtual machines" }}</dd>
+<dt>At the same time</dt><dd>{{ environment.values() | map(attribute="parallel_measurements") | max if environment else 1 }}</dd>
+{% for name, machine in benchmark.machines | dictsort %}
+<dt>{{ name }}</dt><dd>{{ machine.vm_names | length ~ " × " if machine.vm_names | length > 1 }}{{ machine.cpu_cores }} CPU core{{ "s" if machine.cpu_cores != 1 }}, {{ machine.memory_mib }} MiB memory, {{ machine.disk_mib }} MiB disk</dd>
+{% endfor %}
+<dt>Random value</dt><dd>{{ run.random_value }}</dd>
+<dt>Chosen by</dt><dd>{% if run.random_round %}drand quicknet, round {{ run.random_round }}{% else %}the person who started the run{% endif %}</dd>
+</dl>
+</details>
+{% endblock %}

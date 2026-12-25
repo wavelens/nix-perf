@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% set page = "method" %}
+{% block title %}Method - nix-perf{% endblock %}
+{% block content %}
+<h1>Method</h1>
+<div class="columns">
+<section class="panel">
+<h2>How tools are compared</h2>
+<p>The ratio of two tools gets a 95% interval over all machine sets. A machine set is one computer on AWS or one repetition of the whole measurement on a local computer. A tool is only better if the whole interval lies outside the range that is too small to matter.</p>
+<p><a href="https://github.com/wavelens/nix-perf/blob/main/docs/how-it-measures.md">Full description</a></p>
+</section>
+<section class="panel">
+<h2>Known gaps</h2>
+<ul>
+<li>Only reproduction runs by someone else prove the results.</li>
+<li>No outside log records the runs, so a run could be hidden.</li>
+<li>Virtual machines are a little slower than real hardware.</li>
+<li>One test shows one situation. There is no overall score.</li>
+</ul>
+</section>
+</div>
+{% endblock %}
