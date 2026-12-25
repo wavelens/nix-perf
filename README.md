@@ -4,17 +4,35 @@ Trustworthy, reproducible benchmarks for the Nix ecosystem: binary caches, evalu
 
 > **Status:** early active development.
 
-## Benchmarks
+## Usage
 
-Compare all schedulers. This needs Linux, Nix and KVM.
-- `nix run github:wavelens/nix-perf\#scheduler-all-dispatch-speed-chain`
-- `nix run github:wavelens/nix-perf\#scheduler-all-dispatch-speed-wide`
-- `nix run github:wavelens/nix-perf\#scheduler-all-dispatch-speed-many`
+Run these commands in a clone of this repository, or replace `.#` with `github:wavelens/nix-perf\#`.
 
-Build the same packages with your own Nix, to see its build or scheduling overhead.
-- `nix build github:wavelens/nix-perf\#dispatch-speed-chain --offline`
-- `nix build github:wavelens/nix-perf\#dispatch-speed-wide --offline`
-- `nix build github:wavelens/nix-perf\#dispatch-speed-many --offline`
+### Run a benchmark
+
+Measure one tool or all tools in virtual machines. This needs Linux, Nix and KVM. Names have the type, the tool (or `all`) and the test.
+
+```sh
+nix run .#scheduler-all-dispatch-speed-chain
+nix run .#scheduler-hydra-dispatch-speed-wide
+nix run .#scheduler-gradient-dispatch-speed-many
+```
+
+- `-- --size single`: one measurement per tool. The default is `small` and `full` measures the most.
+- `-- --interactive hydra`: start the machines of this tool and control them from a Python shell.
+- `-- --help`: show all options.
+
+The report and all measurements are in a new folder in `local-results`.
+
+### Test the packages of a test
+
+Build the packages directly with your own Nix, without virtual machines. This shows whether they evaluate and build and the build overhead of your Nix. It doesn't write benchmark results.
+
+```sh
+nix build .#dispatch-speed-chain --offline
+nix build .#dispatch-speed-wide --offline
+nix build .#dispatch-speed-many --offline
+```
 
 ## Goal
 
