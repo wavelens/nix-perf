@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-{ pkgs, lib }: pkgs.runCommand "lint-reuse-metadata" {} ''
-    set -euo pipefail
+{ pkgs, lib }:
+pkgs.runCommand "lint-reuse-metadata" { } ''
+  set -euo pipefail
 
-    cd "${../..}"
-    ${lib.getExe pkgs.reuse} lint
-    touch "$out"
+  cd "${../..}"
+  ${lib.getExe pkgs.reuse} lint
+  touch "$out"
 ''
