@@ -5,13 +5,13 @@ from collections.abc import Collection, Sequence
 from statistics import median
 from typing import Any
 
-from agent.benchmark_definition import DUPLICATE_SUFFIX, Metric
+from agent.benchmark_definition import Metric
 from agent.comparison import ComparisonStatement, ToolComparison
 from agent.measurements import Measurement
 from agent.result_folders import LoadedRun, RunSource
 
 SOURCE_LABELS = {
-    RunSource.LOCAL: "Local example, not a result",
+    RunSource.LOCAL: "Incomplete Benchmark",
     RunSource.AWS_TRIAL: "Trial on AWS, not a result",
     RunSource.AWS_PUBLISHED: "Published",
 }
@@ -101,35 +101,30 @@ def tool_metric_summary(
     }
 
 
-def run_to_json_dict(run: LoadedRun, type_tools: Collection[str], runs_folder: str | None) -> dict[str, Any]:
+def run_to_page_json(run: LoadedRun, type_tools: Collection[str]) -> dict[str, Any]:
     benchmark = run.benchmark
     positions = {tool: number for number, tool in enumerate(sorted({*type_tools, *benchmark.tools}), start=1)}
     comparisons = run.compare_tools()
-    noisy_metrics = {
-        item.metric
-        for item in comparisons
-        if item.second_tool.endswith(DUPLICATE_SUFFIX) and item.statement != ComparisonStatement.NO_RELEVANT_DIFFERENCE
+    duplicate_comparisons = {
+        item.metric: item for item in comparisons if item.second_tool == benchmark.duplicate_labels.duplicate
+    }
+    passed_metrics = {
+        name
+        for name, item in duplicate_comparisons.items()
+        if item.statement == ComparisonStatement.NO_RELEVANT_DIFFERENCE
     }
     own_measurements = {
         tool: [measurement for measurement in run.measurements if measurement.tool == tool]
-        for tool in benchmark.tool_labels
+        for tool in sorted(benchmark.tools)
     }
     return {
-        "date": run.description.started[:10],
-        "isPublished": run.description.source == RunSource.AWS_PUBLISHED,
-        "source": SOURCE_LABELS[run.description.source],
-        "isFinished": run.description.finished is not None,
-        "measurementCount": len(run.measurements),
-        "link": None if runs_folder is None else f"{runs_folder}{run.description.name}/index.html",
         "tools": [
             {
-                "id": label,
-                "name": label.replace(DUPLICATE_SUFFIX, " again"),
-                "version": benchmark.tool_with_label(label).version,
-                "color": positions[label.removesuffix(DUPLICATE_SUFFIX)],
-                "isNoiseCheck": label.endswith(DUPLICATE_SUFFIX),
+                "name": name,
+                "version": tool.version,
+                "color": positions[name],
             }
-            for label in benchmark.tool_labels
+            for name, tool in sorted(benchmark.tools.items())
         ],
         "metrics": {
             name: {
@@ -137,8 +132,12 @@ def run_to_json_dict(run: LoadedRun, type_tools: Collection[str], runs_folder: s
                 "better": metric.better,
                 "smallestRelevantDifference": metric.smallest_relevant_difference,
                 "tools": {
-                    tool: tool_metric_summary(tool, own, name, metric, name in noisy_metrics)
+                    tool: tool_metric_summary(tool, own, name, metric, name not in passed_metrics)
                     for tool, own in own_measurements.items()
+                },
+                "repeatToolNoiseCheck": {
+                    "sentence": write_noise_sentence(duplicate_comparisons[name], metric),
+                    "passed": name in passed_metrics,
                 },
                 "comparisons": [
                     {
@@ -146,31 +145,12 @@ def run_to_json_dict(run: LoadedRun, type_tools: Collection[str], runs_folder: s
                         "ratio": item.ratio,
                         "interval": None if item.lower is None else [item.lower, item.upper],
                         "statement": item.statement,
-                        "isNoiseCheck": item.second_tool.endswith(DUPLICATE_SUFFIX),
-                        "sentence": write_noise_sentence(item, metric)
-                        if item.second_tool.endswith(DUPLICATE_SUFFIX)
-                        else write_tool_comparison_sentence(item, metric),
+                        "sentence": write_tool_comparison_sentence(item, metric),
                     }
                     for item in comparisons
-                    if item.metric == name
+                    if item.metric == name and item != duplicate_comparisons[name]
                 ],
             }
             for name, metric in sorted(benchmark.metrics.items())
         },
-    }
-
-
-def test_to_json_dict(
-    test: str,
-    name: str,
-    description: str,
-    run: LoadedRun | None,
-    type_tools: Collection[str] = (),
-    runs_folder: str | None = None,
-) -> dict[str, Any]:
-    return {
-        "test": test,
-        "name": name,
-        "description": description,
-        "run": None if run is None else run_to_json_dict(run, type_tools, runs_folder),
     }

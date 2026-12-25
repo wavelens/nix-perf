@@ -31,20 +31,21 @@ def write_report(run: LoadedRun, folder: Path) -> str:
     return (folder / "index.html").read_text()
 
 
-def page_data(page: str) -> list[dict[str, Any]]:
-    data = re.search(r'id="page-data">(.*?)</script>', page, re.DOTALL)
-    assert data is not None
-    types: list[dict[str, Any]] = json.loads(data[1])["types"]
-    return types
-
-
 def report_data(run: LoadedRun, folder: Path) -> dict[str, Any]:
-    data: dict[str, Any] = page_data(write_report(run, folder))[0]["tests"][0]["run"]
+    found = re.search(r'id="page-data">(.*?)</script>', write_report(run, folder), re.DOTALL)
+    assert found is not None
+    data: dict[str, Any] = json.loads(found[1])
     return data
 
 
+def linked_pages(page: Path) -> list[Path]:
+    links = re.findall(r'<a href="([^"#:]+)"', page.read_text())
+    return [(page.parent / link).resolve() for link in links]
+
+
 def sentences(run: dict[str, Any]) -> list[str]:
-    return [comparison["sentence"] for comparison in run["metrics"]["seconds"]["comparisons"]]
+    metric = run["metrics"]["seconds"]
+    return [item["sentence"] for item in (metric["repeatToolNoiseCheck"], *metric["comparisons"])]
 
 
 def create_tool_folders(folder: Path) -> Path:
@@ -108,12 +109,15 @@ def test_report_data_has_every_measurement_and_comparison(tmp_path: Path, make_r
     run = make_run(SECONDS)
     data = report_data(run, tmp_path)
     tools = data["metrics"]["seconds"]["tools"]
-    assert sum(len(tool["measurements"]) for tool in tools.values()) == len(run.measurements)
-    assert sorted(sentences(data)) == [
+    shown = [item for item in run.measurements if item.tool != "gradient-duplicate"]
+    assert sum(len(tool["measurements"]) for tool in tools.values()) == len(shown)
+    assert sentences(data) == [
         "Noise check passed: gradient differs from itself by less than 5%.",
         "gradient needs 50% fewer seconds than hydra",
     ]
-    assert data["source"] == "Local example, not a result" and not data["isPublished"]
+    page = (tmp_path / "index.html").read_text()
+    assert f"{len(shown)} measurements" in page and "gradient-duplicate" not in page
+    assert "Incomplete Benchmark" in page and "Stopped early" not in page
 
 
 def test_report_escapes_failures(tmp_path: Path, make_run: MakeRun) -> None:
@@ -151,9 +155,14 @@ def test_report_says_why_tools_are_not_compared(
 def test_noisy_report_shows_no_tool_ratio(tmp_path: Path, make_run: MakeRun) -> None:
     data = report_data(make_run({**SECONDS, "gradient-duplicate": 1.3}), tmp_path)
     comparisons = data["metrics"]["seconds"]["comparisons"]
-    assert [item["ratio"] for item in comparisons if not item["isNoiseCheck"]] == [None]
+    assert [item["ratio"] for item in comparisons] == [None]
     assert data["metrics"]["seconds"]["tools"]["gradient"]["sentence"] == "gradient needs 1.00 seconds"
     assert "Too noisy to compare gradient and hydra" in sentences(data)
+
+
+def test_report_shows_why_the_noise_check_failed(tmp_path: Path, make_run: MakeRun) -> None:
+    page = write_report(make_run(SECONDS, failed_tool="gradient-duplicate"), tmp_path)
+    assert "gradient (noise check), input" in page and "broken" in page
 
 
 def test_report_with_every_measurement_failed(tmp_path: Path, make_run: MakeRun) -> None:
@@ -167,7 +176,7 @@ def test_report_of_one_tool_and_uncommitted_code(tmp_path: Path, make_run: MakeR
     run = make_run(SECONDS, changes={"tools": {"gradient": {"version": "1.0", "start_program": "/bin/start"}}})
     changed = replace(run, description=replace(run.description, revision="abc-dirty"))
     assert "was not committed" in write_report(changed, tmp_path)
-    assert all(item["isNoiseCheck"] for item in report_data(changed, tmp_path)["metrics"]["seconds"]["comparisons"])
+    assert report_data(changed, tmp_path)["metrics"]["seconds"]["comparisons"] == []
 
 
 def test_website_accepts_only_official_runs(tmp_path: Path, make_run: MakeRun) -> None:
@@ -220,7 +229,7 @@ def test_report_of_a_stopped_run(tmp_path: Path, make_run: MakeRun) -> None:
     run = make_run(SECONDS)
     stopped = replace(run, description=replace(run.description, finished=None), measurements=run.measurements[:5])
     data = report_data(stopped, tmp_path)
-    assert not data["isFinished"]
+    assert "Stopped early" in (tmp_path / "index.html").read_text()
     assert "Missing measurements for gradient and hydra" in sentences(data)
 
 
@@ -235,12 +244,27 @@ def test_website_links_every_run(tmp_path: Path, make_run: MakeRun) -> None:
     copy_results_to_tool_folders(make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED), benchmark)
     make_run(SECONDS, name="other").write(tmp_path / "other")
     build_website(TYPES, benchmark, tmp_path / "site", [tmp_path / "other"])
-    index = (tmp_path / "site/index.html").read_text()
-    links = re.findall(r'href="(runs/[^"]+)"', index)
-    assert len(links) == 2
-    assert all((tmp_path / "site" / link).is_file() for link in links)
-    assert "Published" in index and "Local example, not a result" in index
-    assert len(page_data(index)[0]["tests"]) == 1
+    site = (tmp_path / "site").resolve()
+    page = site / "scheduler/chain/index.html"
+    assert page in linked_pages(site / "index.html")
+    official = site / "runs/2026-12-25-scheduler-chain"
+    assert {official / "index.html", official / "run.json", site / "runs/other/run.json"} & set(linked_pages(page)) == {
+        official / "index.html",
+        site / "runs/other/run.json",
+    }
+    assert page in linked_pages(official / "index.html")
+    for path in site.rglob("*.html"):
+        assert all(link.is_file() for link in linked_pages(path))
+
+
+def test_website_prefers_larger_local_runs(tmp_path: Path, make_run: MakeRun) -> None:
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    for name, size, started in (("larger", "small", "2030-01-01T10:20:00Z"), ("newer", "single", "2030-01-02T11:30:00Z")):
+        run = make_run(SECONDS, name=name, size=size)
+        copy_run_to_local_results(replace(run, description=replace(run.description, started=started)), benchmark)
+    build_website(TYPES, benchmark, tmp_path / "site")
+    page = (tmp_path / "site/scheduler/chain/index.html").read_text()
+    assert "2030-01-02 11:30 UTC, size single" in page and "2030-01-01 10:20 UTC" not in page
 
 
 def test_website_prefers_official_runs_over_newer_local_ones(tmp_path: Path, make_run: MakeRun) -> None:
@@ -251,10 +275,10 @@ def test_website_prefers_official_runs_over_newer_local_ones(tmp_path: Path, mak
     copy_results_to_tool_folders(make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED), benchmark)
     build_website(TYPES, benchmark, tmp_path / "site-both")
     shown = [
-        page_data((tmp_path / site / "index.html").read_text())[0]["tests"][0]["run"]["source"]
+        re.findall(r'<small class="badge[^>]*>([^<]*)<', (tmp_path / site / "index.html").read_text())
         for site in ("site-local", "site-both")
     ]
-    assert shown == ["Local example, not a result", "Published"]
+    assert shown == [["Incomplete Benchmark"], ["Published"]]
     with pytest.raises(ValueError, match="already exists"):
         copy_run_to_local_results(local, benchmark)
 
@@ -279,32 +303,32 @@ def test_local_results_reject_unsuitable_runs(
         build_website(TYPES, tmp_path, tmp_path / "site")
 
 
-def test_website_graphs_show_previews_before_official_runs(tmp_path: Path, make_run: MakeRun) -> None:
-    benchmark = create_tool_folders(tmp_path / "benchmark")
-    copy_results_to_tool_folders(make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED), benchmark)
-    make_run(SECONDS, name="other").write(tmp_path / "other")
-    build_website(TYPES, benchmark, tmp_path / "site", [tmp_path / "other"])
-    test = page_data((tmp_path / "site/index.html").read_text())[0]["tests"][0]
-    assert test["run"]["source"] == "Local example, not a result"
-
-
-def test_website_names_measured_tests_from_their_run(tmp_path: Path, make_run: MakeRun) -> None:
+def test_website_lists_tests_by_category(tmp_path: Path, make_run: MakeRun) -> None:
     run = make_run(SECONDS)
     run.write(tmp_path / "run")
     names = {test: {"name": f"New {test}", "description": "Changed."} for test in ("chain", "wide")}
     types = {
-        "scheduler": {"tools": ["gradient", "grey-havens", "hydra"], "tests": names},
-        "cache": {"tools": ["harmonia"], "tests": {}},
+        "scheduler": {"tools": ["gradient", "hydra"], "tests": names},
+        "cache": {"tools": ["harmonia"], "tests": {"download": {"name": "Download", "description": "Files."}}},
+        "evaluator": {"tools": ["nix"], "tests": {}},
     }
     (tmp_path / "types.json").write_text(json.dumps(types))
     loaded = load_benchmark_types(tmp_path / "types.json")
     build_website(loaded, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
-    scheduler, cache = page_data((tmp_path / "site/index.html").read_text())
-    assert scheduler["tools"] == ["gradient", "grey-havens", "hydra"]
-    chain, wide = scheduler["tests"]
-    assert (chain["name"], wide["name"], wide["description"]) == (run.benchmark.name, "New wide", "Changed.")
-    assert chain["run"] and wide["run"] is None
-    assert cache == {"name": "cache", "tools": ["harmonia"], "tests": []}
+    index = (tmp_path / "site/index.html").read_text()
+    entries = re.findall(r'<h2>(.*?)</h2>|<li><a href="(.*?)">(.*)', index)
+    assert ["".join(entry) for entry in entries] == [
+        "Scheduler",
+        "scheduler/chain/index.htmlNew chain",
+        "scheduler/wide/index.htmlNew wide",
+        "Binary Cache",
+        "cache/download/index.htmlDownload",
+    ]
+    assert index.count("No results yet") == 2
+    measured = (tmp_path / "site/scheduler/chain/index.html").read_text()
+    assert "<h1>New chain</h1>" in measured and run.benchmark.description in measured and "Changed." not in measured
+    missing = (tmp_path / "site/scheduler/wide/index.html").read_text()
+    assert "Changed." in missing and "nix run github:wavelens/nix-perf#scheduler-all-wide" in missing
 
 
 def test_website_is_not_built_into_an_existing_folder(tmp_path: Path) -> None:
@@ -315,7 +339,7 @@ def test_website_is_not_built_into_an_existing_folder(tmp_path: Path) -> None:
 def test_empty_website_says_so(tmp_path: Path) -> None:
     (tmp_path / "benchmark").mkdir()
     build_website({}, tmp_path / "benchmark", tmp_path / "site")
-    assert "No measurements yet" in (tmp_path / "site/index.html").read_text()
+    assert "No tests yet" in (tmp_path / "site/index.html").read_text()
 
 
 def test_pages_load_only_their_own_files(tmp_path: Path, make_run: MakeRun) -> None:

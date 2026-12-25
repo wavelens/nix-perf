@@ -1,24 +1,22 @@
 {% extends "base.html" %}
-{% set page = "results" %}
 {% block content %}
-{% set test_heading = "h2" %}
-<h1 class="lead">Compare Nix CI schedulers, binary caches and evaluators.</h1>
-{% if page_data.types %}
-{% include "tool_selection_and_test_section.html" %}
+<h1>Nix benchmarks</h1>
+{% for type in types %}
+<section id="{{ type.name }}">
+<h2>{{ type.heading }}</h2>
+<ul class="panel tests">
+{% for test in type.tests %}
+<li><a href="{{ type.name }}/{{ test.folder }}/index.html">{{ test.name }}
+{% if test.source %}
+<small class="badge{{ " example" if test.source != "aws-published" }}">{{ source_labels[test.source] }}</small>
 {% else %}
-<p>No measurements yet.</p>
+<small>No results yet</small>
 {% endif %}
-{% if runs %}
-<h2>All runs</h2>
-<div class="panel scroll">
-<table>
-<thead><tr><th>Test</th><th>Date</th><th class="number">Measurements</th><th>Kind</th></tr></thead>
-<tbody>
-{% for run in runs %}
-<tr><td><a href="runs/{{ run.description.name }}/index.html">{{ run.benchmark.type }}: {{ run.benchmark.name }}</a></td><td>{{ run.description.started[:10] }}</td><td class="number">{{ run.measurements | length }}</td><td>{{ source_labels[run.description.source] }}</td></tr>
+</a></li>
 {% endfor %}
-</tbody>
-</table>
-</div>
-{% endif %}
+</ul>
+</section>
+{% else %}
+<p>No tests yet.</p>
+{% endfor %}
 {% endblock %}

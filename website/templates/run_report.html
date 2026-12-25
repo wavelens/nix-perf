@@ -1,15 +1,53 @@
 {% extends "base.html" %}
-{% block title %}{{ benchmark.name }} - nix-perf{% endblock %}
+{% block title %}{{ name }} - nix-perf{% endblock %}
 {% block description %}{{ benchmark.description }}{% endblock %}
 {% block content %}
-{% set test_heading = "h1" %}
-{% include "tool_selection_and_test_section.html" %}
+<h1>{{ name }}</h1>
+<p class="description">{{ benchmark.description }}</p>
+<p class="facts">
+<span class="badge{{ " example" if run.source != "aws-published" }}">{{ source_labels[run.source] }}</span>
+{% if not run.finished %}
+<span class="badge example">Stopped early</span>
+{% endif %}
+<span>{{ measurement_count }} measurements, {{ run.started[:10] }}</span>
+</p>
+
+<div class="controls">
+<fieldset data-place="tools" aria-label="Tools"></fieldset>
+<label>Metric<select data-place="metric"></select></label>
+</div>
+<p class="comparison" data-place="comparison" aria-live="polite"></p>
+<p class="check" data-place="noise"></p>
+<div data-place="result" hidden>
+<figure class="panel" data-place="measurements-figure">
+<figcaption><span data-place="measurements-caption"></span><small data-place="measurements-note">Each dot is one measurement</small></figcaption>
+<div data-place="measurements" role="img"></div>
+</figure>
+<figure class="panel" data-place="ratio-figure">
+<figcaption>Average ratio of all machine sets, with 95% interval</figcaption>
+<div data-place="ratios" role="img"></div>
+</figure>
+<figure class="panel" data-place="machine-set-figure">
+<figcaption data-place="machine-set-caption"></figcaption>
+<div data-place="machine-sets" role="img"></div>
+</figure>
+<div class="panel scroll">
+<table>
+<thead><tr><th>Tool</th><th class="number">Median <span data-place="unit"></span></th><th class="number">Range</th><th class="number">Failed</th><th>Version</th></tr></thead>
+<tbody data-place="table"></tbody>
+</table>
+</div>
+</div>
+<noscript><p>The graphs need JavaScript. The raw data is also readable without it.</p></noscript>
+<script type="application/json" id="page-data">{{ page_data | tojson }}</script>
+<script src="{{ page_files }}/plotly-basic.min.js"></script>
+<script src="{{ page_files }}/results_graphs.js"></script>
 
 {% if failures %}
 <section class="panel">
 <h2>Failed measurements</h2>
 {% for failure in failures %}
-<details><summary>{{ failure.tool }}, input {{ failure.input }}</summary><pre>{{ failure.failure }}</pre></details>
+<details><summary>{{ failure.tool if failure.tool in benchmark.tools else benchmark.duplicate_tool ~ " (noise check)" }}, input {{ failure.input }}</summary><pre>{{ failure.failure }}</pre></details>
 {% endfor %}
 </section>
 {% endif %}
@@ -34,7 +72,7 @@
 {% endif %}
 <ul class="files">
 {% for file in raw_files %}
-<li><a href="{{ file }}" download>{{ file }}</a></li>
+<li><a href="{{ raw_files_folder }}{{ file }}" download>{{ file }}</a></li>
 {% endfor %}
 </ul>
 </section>
@@ -56,4 +94,17 @@
 <dt>Chosen by</dt><dd>{% if run.random_round %}drand quicknet, round {{ run.random_round }}{% else %}the person who started the run{% endif %}</dd>
 </dl>
 </details>
+
+{% if other_runs %}
+<h2>Other runs</h2>
+<ul class="panel tests">
+{% for other in other_runs %}
+<li><a href="{{ site_root }}runs/{{ other.name }}/index.html">{{ other.started[:10] }} {{ other.started[11:16] }} UTC, size {{ other.size }}
+{% if not other.finished %}
+<small class="badge example">Stopped early</small>
+{% endif %}
+<small class="badge{{ " example" if other.source != "aws-published" }}">{{ source_labels[other.source] }}</small></a></li>
+{% endfor %}
+</ul>
+{% endif %}
 {% endblock %}

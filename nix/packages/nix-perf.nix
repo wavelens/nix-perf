@@ -12,7 +12,7 @@
   openssh,
   nix,
   qemu-utils,
-  atkinson-hyperlegible-next,
+  inter,
 }:
 let
   dependencies = ps: [
@@ -48,7 +48,7 @@ let
       ''
         mkdir $out
         tar --extract --file=${plotly} --strip-components=1 --directory=$out package/plotly-basic.min.js
-        pyftsubset "${atkinson-hyperlegible-next}/share/fonts/truetype/AtkinsonHyperlegibleNext[wght].ttf" --unicodes=U+0020-017F,U+2010-2026,U+00D7,U+2212 \
+        pyftsubset "${inter}/share/fonts/truetype/InterVariable.ttf" --unicodes=U+0020-017F,U+2010-2026,U+00D7,U+2212 \
           --layout-features='*' --flavor=woff2 --output-file=$out/website.woff2
       '';
 in

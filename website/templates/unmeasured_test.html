@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} - nix-perf{% endblock %}
+{% block description %}{{ test_description }}{% endblock %}
+{% block content %}
+<h1>{{ name }}</h1>
+<p class="description">{{ test_description }}</p>
+<h2>No results yet</h2>
+<section class="panel">
+<p>Run this test:</p>
+<pre>{{ command }}</pre>
+<button type="button" data-copy="{{ command }}">Copy</button>
+<script src="{{ page_files }}/copy_repeat_run_command.js"></script>
+</section>
+{% endblock %}

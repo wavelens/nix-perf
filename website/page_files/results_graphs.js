@@ -1,43 +1,32 @@
 /* SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io> */
 /* SPDX-License-Identifier: MIT */
 
-const { types } = JSON.parse(document.getElementById("page-data").textContent);
-const place = (name, root = document) => root.querySelector(`[data-place="${name}"]`);
-const selection = { type: null, tools: null, metrics: new Map() };
+const run = JSON.parse(document.getElementById("page-data").textContent);
+const place = (name) => document.querySelector(`[data-place="${name}"]`);
 const comparisonBlockingStatements = ["failed_measurements", "invalid", "noise_measurements_unavailable", "single_machine_set"];
-let sections = [];
+const metricNames = Object.keys(run.metrics);
+const toolNames = run.tools.map((tool) => tool.name);
 
-const currentType = () => types.find((type) => type.name === selection.type);
-const selectedTools = (section) => section.run.tools.filter((tool) => selection.tools.has(tool.id));
-const comparedTools = (section) => selectedTools(section).filter((tool) => !tool.isNoiseCheck);
-const measuredTools = () => [...new Map(currentType().tests.flatMap(({ run }) => run?.tools ?? []).map((tool) => [tool.id, tool])).values()];
+const link = new URLSearchParams(location.search);
+const linkedTools = (link.get("tools") ?? "").split(",").filter((name) => toolNames.includes(name));
+const selectedNames = new Set(linkedTools.length ? linkedTools : toolNames);
+let metricName = metricNames.includes(link.get("metric")) ? link.get("metric") : metricNames[0];
 
-function readSelectionFromLink() {
-  const link = new URLSearchParams(location.search);
-  selection.type = link.get("type");
-  selection.tools = link.has("tools") ? new Set(link.get("tools").split(",").filter(Boolean)) : null;
-  for (const [name, value] of link) if (name.startsWith("metric-")) selection.metrics.set(name.slice(7), value);
-}
+const selectedTools = () => run.tools.filter((tool) => selectedNames.has(tool.name));
 
-function correctSelection() {
-  if (!currentType()) selection.type = (types.find((type) => type.tests.some((test) => test.run)) ?? types[0]).name;
-  const measured = measuredTools();
-  if (!selection.tools || (selection.tools.size && !measured.some((tool) => selection.tools.has(tool.id)))) {
-    selection.tools = new Set(measured.filter((tool) => !tool.isNoiseCheck).map((tool) => tool.id));
-  }
+function selectedToolsByMedian(metric) {
+  const rank = ({ name }) => (metric.better === "lower" ? 1 : -1) * (metric.tools[name].median ?? NaN);
+  const isMissing = (tool) => Number.isNaN(rank(tool));
+  return selectedTools().sort((first, second) => isMissing(first) - isMissing(second) || rank(first) - rank(second));
 }
 
 function writeSelectionToLink() {
-  const link = new URL(location);
-  link.search = "";
-  if (!document.getElementById(decodeURIComponent(link.hash.slice(1)))) link.hash = "";
-  link.searchParams.set("type", selection.type);
-  const measured = measuredTools();
-  if (measured.length) link.searchParams.set("tools", measured.map((tool) => tool.id).filter((id) => selection.tools.has(id)).join(","));
-  for (const { test, run, metricName } of sections) {
-    if (run && metricName !== Object.keys(run.metrics)[0]) link.searchParams.set(`metric-${test}`, metricName);
-  }
-  history.replaceState(null, "", link.href.replaceAll("%2C", ","));
+  const address = new URL(location);
+  address.search = "";
+  const tools = selectedTools().map((tool) => tool.name);
+  if (tools.length !== toolNames.length) address.searchParams.set("tools", tools.join());
+  if (metricName !== metricNames[0]) address.searchParams.set("metric", metricName);
+  history.replaceState(null, "", address.href.replaceAll("%2C", ","));
 }
 
 function element(name, attributes = {}, ...children) {
@@ -47,74 +36,60 @@ function element(name, attributes = {}, ...children) {
 }
 
 function markerElement(tool) {
-  const marker = element("i", { className: tool.isNoiseCheck ? "marker hollow" : "marker" });
+  const marker = element("i", { className: "marker" });
   marker.style.setProperty("--marker", `var(--tool-${tool.color})`);
   return marker;
 }
 
-function showTypeButtons() {
-  place("types").hidden = types.length < 2;
-  place("types").replaceChildren(
-    ...types.map((type) => {
-      const button = element("button", { type: "button", textContent: type.name });
-      button.setAttribute("aria-pressed", type.name === selection.type);
-      button.addEventListener("click", () => {
-        selection.type = type.name;
-        update();
-        place("types").querySelector("[aria-pressed=true]").focus();
-      });
-      return button;
-    }),
-  );
-}
-
-function showToolButtons() {
-  const measured = measuredTools();
-  const names = new Set(measured.map((tool) => tool.id));
-  const missing = currentType().tools.filter((name) => !names.has(name));
-  const buttons = measured.map((tool) => {
-    const input = element("input", { type: "checkbox", checked: selection.tools.has(tool.id) });
+function createControls() {
+  for (const tool of run.tools) {
+    const input = element("input", { type: "checkbox", checked: selectedNames.has(tool.name) });
     input.addEventListener("change", () => {
-      selection.tools[input.checked ? "add" : "delete"](tool.id);
+      selectedNames[input.checked ? "add" : "delete"](tool.name);
+      writeSelectionToLink();
       update();
-      place("tools").querySelector(`[data-tool="${CSS.escape(tool.id)}"] input`).focus();
     });
-    const label = element("label", { className: "tool" }, input, markerElement(tool), tool.name);
-    label.dataset.tool = tool.id;
-    if (tool.isNoiseCheck) label.append(element("small", { textContent: "noise check" }));
-    return label;
+    place("tools").append(element("label", { className: "tool" }, input, markerElement(tool), tool.name));
+  }
+  const select = place("metric");
+  select.closest("label").hidden = metricNames.length < 2;
+  select.append(...metricNames.map((name) => new Option(name, name, false, name === metricName)));
+  select.addEventListener("change", () => {
+    metricName = select.value;
+    writeSelectionToLink();
+    update();
   });
-  const disabled = missing.map((name) =>
-    element("label", { className: "tool missing" }, element("input", { type: "checkbox", disabled: true }), name, element("small", { textContent: "no data yet" })),
-  );
-  place("tools").replaceChildren(...buttons, ...disabled);
 }
 
-function pairsOfSelectedTools(section) {
-  const chosen = new Set(comparedTools(section).map((tool) => tool.id));
-  return section.metric.comparisons.filter((item) => !item.isNoiseCheck && item.tools.every((tool) => chosen.has(tool)));
+function pairsOfSelectedTools(metric) {
+  return metric.comparisons.filter((item) => item.tools.every((name) => selectedNames.has(name)));
 }
 
-function showComparisonSentence(section) {
-  const { metric } = section;
-  const tools = comparedTools(section);
-  const failing = tools.filter((tool) => metric.tools[tool.id].failed);
-  const pairs = pairsOfSelectedTools(section);
+function showComparisonSentence(metric) {
+  const tools = selectedTools();
+  const failing = tools.filter((tool) => metric.tools[tool.name].failed);
+  const pairs = pairsOfSelectedTools(metric);
   const blocked = pairs.find((pair) => comparisonBlockingStatements.includes(pair.statement));
   const best = tools.find((tool) =>
     pairs
-      .filter((pair) => pair.tools.includes(tool.id))
-      .every((pair) => pair.statement === (pair.tools[0] === tool.id ? "better" : "worse")),
+      .filter((pair) => pair.tools.includes(tool.name))
+      .every((pair) => pair.statement === (pair.tools[0] === tool.name ? "better" : "worse")),
   );
   const mostText = metric.better === "lower" ? "needs the fewest" : "reaches the most";
   let sentence = best ? `${best.name} ${mostText} ${metric.unit} of ${tools.length} tools` : `No clear best of ${tools.length} tools`;
   if (blocked) sentence = blocked.sentence.replace(blocked.tools.join(" and "), `these ${tools.length} tools`);
   if (pairs.length === 1) sentence = pairs[0].sentence;
   if (failing.length) sentence = `${failing.map((tool) => tool.name).join(" and ")} failed measurements`;
-  if (failing.length === 1) sentence = metric.tools[failing[0].id].sentence;
-  if (!tools.length) sentence = selection.tools.size ? "No measurements of the selected tools" : "Select a tool";
-  if (tools.length === 1) sentence = metric.tools[tools[0].id].sentence;
-  section.place("comparison").textContent = `${sentence}.`;
+  if (failing.length === 1) sentence = metric.tools[failing[0].name].sentence;
+  if (!tools.length) sentence = "Select a tool";
+  if (tools.length === 1) sentence = metric.tools[tools[0].name].sentence;
+  place("comparison").textContent = `${sentence}.`;
+}
+
+function showNoiseCheck(metric) {
+  const { sentence, passed } = metric.repeatToolNoiseCheck;
+  place("noise").textContent = sentence;
+  place("noise").classList.toggle("failed", !passed);
 }
 
 function pageColor(name) {
@@ -133,7 +108,7 @@ function drawGraph(target, traces, layout, height, label) {
     traces,
     {
       height,
-      margin: { l: 4, r: 4, t: 8, b: 44 },
+      margin: { l: 4, r: 4, t: 8, b: 32 },
       paper_bgcolor: pageColor("panel"),
       plot_bgcolor: pageColor("panel"),
       font: { family: getComputedStyle(document.body).fontFamily, size: 14, color: pageColor("text") },
@@ -150,52 +125,51 @@ function drawGraph(target, traces, layout, height, label) {
 }
 
 const axisTitle = (text) => ({ text, font: { color: pageColor("quiet"), size: 14 } });
-
-function rowTexts(rows) {
-  const text = (row, x, xanchor, value) => ({
-    x, y: row, xref: "paper", yref: "y", xanchor, yanchor: "bottom", yshift: 24, text: value, showarrow: false, font: { size: 16, weight: 700 }, bgcolor: pageColor("panel"),
-  });
-  return rows.flatMap(({ name, value }, row) => [text(row, 0, "left", name), ...(value ? [text(row, 1, "right", value)] : [])]);
-}
+const rowAxis = (names) => ({
+  range: [names.length - 0.45, -0.55], tickvals: names.map((_, row) => row), ticktext: names, tickfont: { color: pageColor("text"), size: 15 }, ticklabelstandoff: 10, showgrid: false,
+});
 
 function toolMarker(tool, size) {
   const color = pageColor(`tool-${tool.color}`);
-  return { size, color: tool.isNoiseCheck ? pageColor("panel") : color, line: { color, width: 1.6 } };
+  return { size, color, line: { color, width: 2 } };
 }
 
-function drawMeasurements(section) {
-  const { metric } = section;
-  const tools = selectedTools(section).filter((tool) => metric.tools[tool.id].successful);
-  section.place("measurements-figure").hidden = !tools.length;
+function drawToolMeasurements(metric) {
+  const tools = selectedToolsByMedian(metric).filter((tool) => metric.tools[tool.name].successful);
+  place("measurements-figure").hidden = !tools.length;
   if (!tools.length) return;
-  const machineSets = Math.max(...tools.flatMap((tool) => metric.tools[tool.id].machineSets.map(([number]) => number)));
-  const highest = Math.max(...tools.map((tool) => metric.tools[tool.id].highest));
-  const traces = tools.flatMap((tool, row) => {
-    const summary = metric.tools[tool.id];
-    const isDense = summary.successful > 40;
-    return [
-      {
-        type: "scatter", mode: "markers", opacity: isDense ? 0.55 : 0.85, marker: toolMarker(tool, isDense ? 6 : 9), cliponaxis: false,
-        x: summary.measurements.map(([value]) => value),
-        y: summary.measurements.map(([, number], index) => row - 0.16 + (0.44 * (number - 0.5 + (isDense ? ((index % 5) - 2) * 0.17 : 0))) / machineSets),
-        customdata: summary.measurements.map(([, number, input]) => [number, input]),
-        hovertemplate: `<b>%{x:.4g} ${metric.unit}</b><br>${tool.name}<br>machine set %{customdata[0]}, input %{customdata[1]}<extra></extra>`,
-      },
-      {
-        type: "scatter", mode: "lines", line: { color: pageColor("text"), width: 2.5 },
-        x: [summary.median, summary.median], y: [row - 0.2, row + 0.32],
-        hovertemplate: `<b>${summary.text.median} ${metric.unit}</b><br>median of ${tool.name}<extra></extra>`,
-      },
-    ];
-  });
+  const summaries = tools.map((tool) => metric.tools[tool.name]);
+  const hasSeveral = summaries.some((summary) => summary.successful > 1);
+  const caption = `Median, ${metric.better} is better`;
+  place("measurements-caption").textContent = caption;
+  place("measurements-note").hidden = !hasSeveral;
+  const machineSets = Math.max(...summaries.flatMap((summary) => summary.machineSets.map(([number]) => number)));
+  const colors = tools.map((tool) => toolMarker(tool));
+  const bars = {
+    type: "bar", orientation: "h", width: 0.62,
+    marker: { color: colors.map((item) => item.color), line: { color: colors.map((item) => item.line.color), width: 2 }, cornerradius: 4 },
+    x: summaries.map((summary) => summary.median), y: tools.map((_, row) => row),
+    customdata: tools.map((tool) => tool.name), hovertemplate: `<b>%{x:.4g} ${metric.unit}</b><br>median of %{customdata}<extra></extra>`,
+  };
+  const dots = summaries.flatMap(({ successful, measurements }, row) =>
+    successful < 2 ? [] : [{
+      type: "scatter", mode: "markers", cliponaxis: false, opacity: successful > 40 ? 0.6 : 0.9,
+      marker: { size: successful > 40 ? 5 : 7, color: pageColor("text"), line: { color: pageColor("panel"), width: 1 } },
+      x: measurements.map(([value]) => value),
+      y: measurements.map(([, number], index) => row - 0.24 + (0.48 * (number - 0.5 + ((index % 5) - 2) * 0.12)) / machineSets),
+      customdata: measurements.map(([, number, input]) => [number, input]),
+      hovertemplate: `<b>%{x:.4g} ${metric.unit}</b><br>${tools[row].name}<br>machine set %{customdata[0]}, input %{customdata[1]}<extra></extra>`,
+    }],
+  );
   drawGraph(
-    section.place("measurements"), traces,
+    place("measurements"), [bars, ...dots],
     {
-      annotations: rowTexts(tools.map((tool) => ({ name: `${tool.name}, median ${metric.tools[tool.id].text.median}` }))),
-      xaxis: { range: [-highest * 0.01, highest * 1.04], title: axisTitle(`${metric.unit}, ${metric.better} is better`) },
-      yaxis: { range: [tools.length - 0.6, -0.62], showticklabels: false, showgrid: false },
+      annotations: summaries.map(({ text, highest }, row) => ({ x: highest, y: row, xanchor: "left", xshift: 8, text: `<b>${text.median}</b>`, showarrow: false, font: { size: 15 } })),
+      margin: { l: 4, r: 64, t: 8, b: 52 },
+      xaxis: { title: axisTitle(metric.unit), range: [0, Math.max(...summaries.map((summary) => summary.highest))], nticks: 7 },
+      yaxis: rowAxis(tools.map((tool) => tool.name)),
     },
-    60 + 104 * tools.length, `Every measurement in ${metric.unit}. ${tools.map((tool) => `${tool.name}: median ${metric.tools[tool.id].text.median}`).join(", ")}`,
+    64 + 58 * tools.length, `${caption}. ${tools.map((tool, row) => `${tool.name}: ${summaries[row].text.median} ${metric.unit}`).join(", ")}`,
   );
 }
 
@@ -203,175 +177,103 @@ function formatToolRatio(ratio) {
   return `${ratio < 0.1 ? ratio.toPrecision(2) : ratio.toFixed(ratio < 100 ? 2 : 0)}×`;
 }
 
-function intervalText({ ratio, interval }, row, range) {
-  const position = Math.log10(ratio) / range;
-  const xanchor = position > 0.7 ? "right" : position < -0.7 ? "left" : "center";
-  return {
-    x: Math.log10(ratio), y: row, xref: "x", yref: "y", xanchor, yanchor: "top", yshift: -11, showarrow: false,
-    text: interval ? interval.map(formatToolRatio).join(" to ") : "no interval", font: { size: 14, color: pageColor("quiet") }, bgcolor: pageColor("panel"),
-  };
-}
-
-function drawRatios(section) {
-  const { metric } = section;
-  const names = Object.fromEntries(section.run.tools.map((tool) => [tool.id, tool.name]));
-  const shown = [...pairsOfSelectedTools(section), ...metric.comparisons.filter((item) => item.isNoiseCheck)].filter((item) => item.ratio);
-  section.place("ratio-figure").hidden = !shown.length;
+function drawRatios(metric) {
+  const shown = pairsOfSelectedTools(metric).filter((item) => item.interval);
+  place("ratio-figure").hidden = !shown.length;
   if (!shown.length) return;
-  const caption = shown.some((item) => item.interval) ? "Average ratio of all machine sets, with 95% interval" : "Ratio in one machine set";
-  section.place("ratio-caption").textContent = caption;
   const limit = 1 + metric.smallestRelevantDifference;
-  const furthest = Math.max(limit ** 3, ...shown.flatMap((item) => [item.ratio, ...(item.interval ?? [])]).map((value) => Math.max(value, 1 / value)));
+  const furthest = Math.max(limit ** 3, ...shown.flatMap((item) => [item.ratio, ...item.interval]).map((value) => Math.max(value, 1 / value)));
   const range = Math.log10(furthest) * 1.12;
   const ticks = [1];
   for (const value of [1e6, 1e4, 1000, 100, 30, 10, 5, 3, 2, 1.5, 1.2, 1.1, 1.05, 1e-6, 1e-4, 0.001, 0.01, 0.03, 0.1, 0.2, 0.3, 0.5, 0.7, 0.8, 0.9, 0.95]) {
     const position = Math.log10(value);
     if (Math.abs(position) < range * 0.93 && ticks.every((tick) => Math.abs(Math.log10(tick) - position) > range * 0.3)) ticks.push(value);
   }
-  const traces = shown.flatMap((item, row) => {
-    const color = pageColor(item.isNoiseCheck ? "quiet" : "text");
-    const interval = item.interval ? `95% interval ${item.interval.map(formatToolRatio).join(" to ")}` : "no interval";
-    const text = `<b>${formatToolRatio(item.ratio)}</b><br>${interval}<extra></extra>`;
-    return [
-      { type: "scatter", mode: "lines", x: item.interval ?? [], y: item.interval ? [row, row] : [], line: { color, width: 3 }, hovertemplate: text },
-      { type: "scatter", mode: "markers", x: [item.ratio], y: [row], marker: { size: 13, color: item.isNoiseCheck ? pageColor("panel") : color, line: { color, width: 2.5 } }, hovertemplate: text },
-    ];
+  const color = pageColor("text");
+  const traces = shown.map(({ ratio, interval }, row) => {
+    return {
+      type: "scatter", mode: "lines+markers", x: [interval[0], ratio, interval[1]], y: [row, row, row], line: { color, width: 3 },
+      marker: { size: [0, 12, 0], opacity: 1, color, line: { color, width: 2.5 } },
+      hovertemplate: `<b>${formatToolRatio(ratio)}</b><br>95% interval ${interval.map(formatToolRatio).join(" to ")}<extra></extra>`,
+    };
   });
-  const height = Math.max(220, 60 + 96 * shown.length);
-  const halfRowHeight = (9 * (shown.length + 0.1)) / (height - 52);
+  const rows = shown.map((item) => item.tools.join(" / "));
+  const isNarrow = place("ratios").clientWidth < 500;
   drawGraph(
-    section.place("ratios"), traces,
+    place("ratios"), traces,
     {
-      annotations: [
-        ...rowTexts(shown.map((item) => ({ name: item.tools.map((tool) => names[tool]).join(" / "), value: formatToolRatio(item.ratio) }))).map((text) => ({ ...text, yshift: 12 })),
-        ...shown.map((item, row) => intervalText(item, row, range)),
-      ],
+      annotations: shown.flatMap(({ ratio, interval }, row) => {
+        const label = { xref: "paper", y: row, yanchor: "bottom", yshift: 9, showarrow: false, bgcolor: pageColor("panel") };
+        const intervalText = isNarrow ? "" : ` (${interval.map(formatToolRatio).join(" to ")})`;
+        return [
+          { ...label, x: 0, xanchor: "left", text: rows[row] },
+          { ...label, x: 1, xanchor: "right", text: `<b>${formatToolRatio(ratio)}</b>${intervalText}` },
+        ];
+      }),
       shapes: [
-        ...shown.map((_, row) => ({ type: "rect", xref: "x", yref: "y", x0: 1 / limit, x1: limit, y0: row - halfRowHeight, y1: row + halfRowHeight, fillcolor: pageColor("band"), line: { width: 0 }, layer: "below" })),
+        { type: "rect", xref: "x", yref: "paper", x0: 1 / limit, x1: limit, y0: 0, y1: 1, fillcolor: pageColor("band"), line: { width: 0 }, layer: "below" },
         { type: "line", xref: "x", yref: "paper", x0: 1, x1: 1, y0: 0, y1: 1, line: { color: pageColor("quiet"), width: 1.5 }, layer: "below" },
       ],
+      margin: { l: 4, r: 4, t: 8, b: 48 },
       xaxis: { type: "log", range: [-range, range], tickvals: ticks, ticktext: ticks.map(formatToolRatio), title: axisTitle("shaded: too small to matter") },
-      yaxis: { range: [shown.length - 0.6, -0.7], showticklabels: false, showgrid: false },
+      yaxis: { range: [shown.length - 0.6, -0.75], showticklabels: false, showgrid: false },
     },
-    height, `${caption}. ${shown.map((item) => `${item.tools.map((tool) => names[tool]).join(" / ")}: ${formatToolRatio(item.ratio)}`).join(", ")}`,
+    64 + 64 * shown.length, `Ratios with 95% interval. ${shown.map((item, row) => `${rows[row]}: ${formatToolRatio(item.ratio)}`).join(", ")}`,
   );
 }
 
-function drawMachineSets(section) {
-  const { metric } = section;
-  const tools = selectedTools(section);
-  section.place("machine-set-caption").textContent = `Median ${metric.unit} per machine set`;
+function drawMachineSets(metric) {
+  const tools = selectedTools();
+  const hasSeveral = tools.some((tool) => metric.tools[tool.name].machineSets.length > 1);
+  place("machine-set-figure").hidden = !hasSeveral;
+  if (!hasSeveral) return;
+  const caption = "Median per machine set";
+  place("machine-set-caption").textContent = caption;
   const traces = tools.map((tool, position) => {
-    const points = metric.tools[tool.id].machineSets;
+    const points = metric.tools[tool.name].machineSets;
     const shift = (position - (tools.length - 1) / 2) * 0.12;
     return {
       type: "scatter", mode: "markers", x: points.map(([number]) => number + shift), customdata: points.map(([number]) => number), y: points.map(([, value]) => value), cliponaxis: false,
-      marker: toolMarker(tool, 11),
+      marker: toolMarker(tool, 10),
       hovertemplate: `<b>%{y:.4g} ${metric.unit}</b><br>${tool.name}<br>machine set %{customdata}<extra></extra>`,
     };
   });
   const highest = Math.max(...traces.flatMap((trace) => trace.y));
   const last = Math.max(...traces.flatMap((trace) => trace.customdata));
-  const isBesideRatios = section.place("machine-set-figure").offsetTop === section.place("ratio-figure").offsetTop;
   drawGraph(
-    section.place("machine-sets"), traces,
+    place("machine-sets"), traces,
     {
+      margin: { l: 4, r: 4, t: 8, b: 48 },
       xaxis: { range: [0.5, last + 0.5], tick0: 1, dtick: Math.ceil(last / 12), showgrid: false, title: axisTitle("machine set (one full repetition)") },
-      yaxis: { range: [-highest * 0.01, highest * 1.08], nticks: 6 },
+      yaxis: { title: axisTitle(metric.unit), range: [-highest * 0.01, highest * 1.08], nticks: 6 },
     },
-    isBesideRatios ? Math.max(220, section.place("ratios").offsetHeight) : 260, `Median ${metric.unit} per machine set`,
+    300, caption,
   );
 }
 
-function showTable(section) {
-  const { metric } = section;
-  section.place("table").replaceChildren(
-    ...selectedTools(section).map((tool) => {
-      const { text, successful, failed } = metric.tools[tool.id];
+function showTable(metric) {
+  place("unit").textContent = `(${metric.unit})`;
+  place("table").replaceChildren(
+    ...selectedToolsByMedian(metric).map((tool) => {
+      const { text, successful, failed } = metric.tools[tool.name];
       const numbers = [text.median, successful ? `${text.lowest} to ${text.highest}` : "-", `${failed} of ${successful + failed}`].map((value) => element("td", { className: "number", textContent: value }));
       return element("tr", {}, element("td", {}, markerElement(tool), tool.name), ...numbers, element("td", { textContent: tool.version }));
     }),
   );
 }
 
-function showRunFacts(section) {
-  const { run } = section;
-  const facts = [element("span", { className: run.isPublished ? "kind" : "kind preview", textContent: run.source })];
-  facts.push(element("span", { textContent: `${run.measurementCount} measurements, ${run.date}` }));
-  if (!run.isFinished) facts.push(element("span", { className: "kind preview", textContent: "Stopped early" }));
-  if (run.link) facts.push(element("a", { href: run.link, textContent: "Limits and raw data" }));
-  section.place("facts").replaceChildren(...facts);
-}
-
-function drawGraphs(section) {
-  drawMeasurements(section);
-  const hasSeveralMachineSets = selectedTools(section).some((tool) => section.metric.tools[tool.id].machineSets.length > 1);
-  section.place("machine-set-figure").hidden = !hasSeveralMachineSets;
-  drawRatios(section);
-  if (hasSeveralMachineSets) drawMachineSets(section);
-}
-
-function renderTestSection(section) {
-  const isCompared = comparedTools(section).length > 0;
-  section.metric = section.run.metrics[section.metricName];
-  section.place("result").hidden = !isCompared;
-  showRunFacts(section);
-  const noise = section.metric.comparisons.find((item) => item.isNoiseCheck);
-  section.place("noise").textContent = noise.sentence;
-  section.place("noise").classList.toggle("failed", noise.statement !== "no_relevant_difference");
-  showComparisonSentence(section);
-  if (!isCompared) return;
-  showTable(section);
-  drawGraphs(section);
-}
-
-function appendTestSection({ test, name, description, run }) {
-  const root = place("test-template").content.firstElementChild.cloneNode(true);
-  root.id = `test-${test}`;
-  place("tests").append(root);
-  const section = { test, run, place: (name) => place(name, root) };
-  section.place("name").textContent = name;
-  section.place("description").textContent = description;
-  const metrics = Object.keys(run?.metrics ?? {});
-  const wanted = selection.metrics.get(test);
-  section.metricName = metrics.includes(wanted) ? wanted : metrics[0];
-  const select = section.place("metric");
-  select.closest("label").hidden = metrics.length < 2;
-  select.replaceChildren(...metrics.map((metric) => new Option(metric, metric, false, metric === section.metricName)));
-  select.addEventListener("change", () => {
-    section.metricName = select.value;
-    selection.metrics.set(test, select.value);
-    update();
-  });
-  if (!run) {
-    section.place("comparison").textContent = "No measurements yet.";
-    for (const name of ["noise", "facts"]) section.place(name).hidden = true;
-  }
-  return section;
-}
-
-function showTestsOfType() {
-  const { name, tests } = currentType();
-  place("tests").replaceChildren();
-  place("tests").dataset.type = name;
-  sections = tests.map(appendTestSection);
-  if (!tests.length) place("tests").append(element("p", { textContent: `No ${name} tests yet.` }));
-  place("test-links").hidden = tests.length < 2;
-  place("test-links").replaceChildren(...tests.map(({ test, name }) => element("a", { href: `#test-${test}`, textContent: name })));
-}
-
 function update() {
-  correctSelection();
-  if (place("tests").dataset.type !== selection.type) showTestsOfType();
-  writeSelectionToLink();
-  showTypeButtons();
-  showToolButtons();
-  sections.filter((section) => section.run).forEach(renderTestSection);
+  const metric = run.metrics[metricName];
+  showComparisonSentence(metric);
+  showNoiseCheck(metric);
+  place("result").hidden = !selectedNames.size;
+  if (!selectedNames.size) return;
+  showTable(metric);
+  drawToolMeasurements(metric);
+  drawRatios(metric);
+  drawMachineSets(metric);
 }
 
+createControls();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
-readSelectionFromLink();
-document.fonts.load("16px 'Atkinson Hyperlegible Next'").finally(() => {
-  update();
-  document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
-});
+document.fonts.load("16px Inter").finally(update);

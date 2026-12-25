@@ -1,4 +1,3 @@
-{% set page = page | default(none) %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,24 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>{% block title %}nix-perf{% endblock %}</title>
-<meta name="description" content="{% block description %}Benchmarks for Nix tools with every measurement shown.{% endblock %}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23257de0'%3E%3Ccircle cx='6' cy='16' r='4'/%3E%3Ccircle cx='15' cy='16' r='4'/%3E%3C/g%3E%3Ccircle cx='27' cy='16' r='4' fill='%23f47230'/%3E%3Cpath d='M20 5v22' stroke='%238894a8' stroke-width='3'/%3E%3C/svg%3E">
+<meta name="description" content="{% block description %}Benchmarks for Nix tools.{% endblock %}">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="{{ page_files }}/style.css">
 </head>
 <body>
 <header>
+<div class="header-content">
 {% if site_root is not none %}
-<a class="logo" href="{{ site_root }}index.html"><i class="marker" style="--marker: var(--tool-1)"></i><i class="marker" style="--marker: var(--tool-1)"></i><b></b><i class="marker" style="--marker: var(--tool-2)"></i>nix-perf</a>
-<nav>
-<a href="{{ site_root }}index.html"{% if page == "results" %} aria-current="page"{% endif %}>Results</a>
-<a href="{{ site_root }}benchmark-method.html"{% if page == "method" %} aria-current="page"{% endif %}>Method</a>
-<a href="https://github.com/wavelens/nix-perf">Source</a>
-</nav>
+<a href="{{ site_root }}index.html">nix-perf</a>
+<a href="https://github.com/wavelens/nix-perf">GitHub</a>
 {% else %}
-<span class="logo">nix-perf</span>
+<span>nix-perf</span>
 {% endif %}
+</div>
 </header>
 <main>
+{% if breadcrumbs | default([]) %}
+<nav class="breadcrumbs" aria-label="Breadcrumbs">
+{% for label, link in breadcrumbs %}
+<a href="{{ site_root }}{{ link }}">{{ label }}</a>
+{% endfor %}
+</nav>
+{% endif %}
 {% block content %}{% endblock %}
 </main>
 </body>
