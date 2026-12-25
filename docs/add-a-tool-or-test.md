@@ -13,7 +13,8 @@ Benchmark types are folders inside `benchmark/`, such as `benchmark/scheduler/`.
 Tools of the same type define the same functions, so a single test works with all of them. Each scheduler defines these functions.
 
 - `wait_for_ci_and_builder()`: return as soon as the CI system accepts work and knows the flake
-- `build_flake_jobs()`: evaluate and build the `hydraJobs` of every flake, then return after completion of all work
+- `queue_all_builds()`: evaluate the `hydraJobs` of every flake while no builder can start a build. Return as soon as the builds only wait for a builder.
+- `build_evaluated_flakes()`: let all builders start at the same time, then return after completion of all builds
 - `count_successful_builds()`: count of successful builds in the last evaluation of every flake
 
 See `benchmark/scheduler/tools/hydra/` for a complete example.

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-{ pkgs, ... }: {
+{ pkgs, lib, ... }: {
   inherit (pkgs.hydra) version;
   actions = ./actions.py;
 
@@ -11,7 +11,10 @@
         enable = true;
         hydraURL = "http://server:3000";
         notificationSender = "hydra@localhost";
-        queueRunner.grpc.address = "[::]";
+        queueRunner = {
+          grpc.address = "[::]";
+          settings.maxUnsupportedTimeInS = timeoutSeconds;
+        };
         evaluatorSettings.eval_timeout = timeoutSeconds;
       };
 
@@ -37,6 +40,7 @@
         queueRunnerAddr = "http://server:50051";
         settings.maxJobs = config.virtualisation.cores;
       };
+      systemd.services.hydra-builder.wantedBy = lib.mkForce [ ];
     };
   };
 }

@@ -10,12 +10,12 @@
 let
   graph = {
     breadth = 1;
-    depth = 99999;
+    depth = 9999;
   };
 in
 {
   name = "Dispatch speed: chain";
-  description = "Build 100,000 packages that finish immediately, each with a dependency on the previous package.";
+  description = "Build 10,000 packages that finish immediately, each with a dependency on the previous package.";
   steps = ../../test_steps.py;
   build = lib-perf.mkGraphRoot (graph // { inherit (pkgs.stdenv.hostPlatform) system; });
   flake = lib-perf.writeBenchmarkGraphRepo (graph // { inherit pkgs; });
@@ -35,7 +35,7 @@ in
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics.seconds = { };
   timeoutSeconds = 3 * 24 * 3600;
-  expectedMeasurementMinutes = 24 * 60;
+  expectedMeasurementMinutes = 2 * 60;
   sizes = {
     small = {
       machineSets = 3;
@@ -49,7 +49,8 @@ in
     };
   };
   knownLimits = [
-    "The time includes fetching and evaluating the flake."
+    "The time starts after the evaluation of all flakes. The results say nothing about evaluation speed."
+    "Hydra has no way to pause builders, so its time includes the start of the builder service. Gradient already has its builders connected."
     "The packages do no work, so the results say nothing about real builds."
     "Hydra and Gradient run with PostgreSQL settings from their own NixOS modules. Gradient's module tunes PostgreSQL, Hydra's module doesn't."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."

@@ -14,6 +14,7 @@
         // {
           inherit (selected) system;
           salt = selected.input;
+          sharedSalt = selected.shared_input;
         }
       );
     };

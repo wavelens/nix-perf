@@ -26,10 +26,38 @@ def wait_for_ci_and_builder() -> None:
     wait_for_condition(has_all_workers)
 
 
-def build_flake_jobs() -> None:
+def queue_all_builds() -> None:
+    for worker in call_gradient("/admin/workers"):
+        if worker["live"] and worker["live"]["capabilities"]["build"]:
+            call_gradient(f"/admin/workers/{worker['worker_id']}", "PATCH", {"draining": True})
+
+    def has_drained_all_builders() -> bool:
+        live = [worker["live"] for worker in call_gradient("/admin/workers") if worker["live"]]
+        return all(worker["draining"] for worker in live if worker["capabilities"]["build"])
+
+    wait_for_condition(has_drained_all_builders)
     gradient_evaluations[:] = [
         call_gradient(f"/tasks/benchmark/{name}/evaluate", "POST", {})["id"] for name in REPOSITORY_NAMES
     ]
+
+    for evaluation in gradient_evaluations:
+
+        def has_evaluated(evaluation: str = evaluation) -> bool:
+            details = call_gradient(f"/evals/{evaluation}")
+            assert details["status"] not in ("Failed", "Aborted"), f"The Gradient evaluation failed: {details['error']}"
+            return details["phase_started_at"]["building"] is not None
+
+        wait_for_condition(has_evaluated)
+
+    startable_builds_not_queued = (
+        "SELECT count(*) FROM derivation_build WHERE blocking_deps = 0 AND NOT cache_available AND queued_at IS NULL"
+    )
+    query = f"runuser -u postgres -- psql --tuples-only --no-align gradient --command '{startable_builds_not_queued}'"
+    wait_for_condition(lambda: int(server.succeed(query)) == 0)
+
+
+def build_evaluated_flakes() -> None:
+    call_gradient("/admin/workers", "PATCH", {"draining": False})
 
     for evaluation in gradient_evaluations:
 

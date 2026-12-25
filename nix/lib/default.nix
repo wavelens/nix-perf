@@ -58,12 +58,15 @@ let
         pkgs,
         breadth,
         depth,
+        sharedBottomLayerCount ? 0,
       }:
       pkgs.runCommand "graph-${toString breadth}x${toString depth}-flake" { } ''
         mkdir $out
         cp ${./derivation_graph_flake/flake.nix} $out/flake.nix
         cp ${./dependency_graph.nix} $out/dependency_graph.nix
-        echo ${lib.escapeShellArg (builtins.toJSON { inherit breadth depth; })} > $out/graph_size.json
+        echo ${
+          lib.escapeShellArg (builtins.toJSON { inherit breadth depth sharedBottomLayerCount; })
+        } > $out/graph_size.json
       '';
 
     writeBenchmarkDefinition =

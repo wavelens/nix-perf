@@ -25,6 +25,8 @@ rec {
       depth ? 1,
       system ? builtins.currentSystem,
       salt ? "",
+      sharedBottomLayerCount ? 0,
+      sharedSalt ? "",
     }:
     let
       mkLayer =
@@ -34,7 +36,8 @@ rec {
             i:
             mkBasicDrv {
               name = "node-${toString d}-${toString (i + 1)}";
-              inherit system salt deps;
+              inherit system deps;
+              salt = if d <= sharedBottomLayerCount then sharedSalt else salt;
             }
           ) breadth;
         in
@@ -53,6 +56,8 @@ rec {
       depth ? 1,
       system ? builtins.currentSystem,
       salt ? "",
+      sharedBottomLayerCount ? 0,
+      sharedSalt ? "",
     }@args:
     mkBasicDrv {
       name = "graph-${toString breadth}x${toString depth}";
@@ -67,6 +72,7 @@ rec {
       depth ? 1,
       system ? builtins.currentSystem,
       salt ? "",
+      sharedBottomLayerCount ? 0,
     }:
     mkBasicDrv {
       name = "graphs-${toString count}x${toString breadth}x${toString depth}";
@@ -74,7 +80,13 @@ rec {
       deps = builtins.genList (
         index:
         mkGraphRoot {
-          inherit breadth depth system;
+          inherit
+            breadth
+            depth
+            system
+            sharedBottomLayerCount
+            ;
+          sharedSalt = salt;
           salt = "${salt}-${toString (index + 1)}";
         }
       ) count;

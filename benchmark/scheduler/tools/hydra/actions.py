@@ -17,26 +17,45 @@ def has_error(status: dict[str, Any]) -> bool:
     return bool(status["haserrormsg"] or status["fetcherrormsg"])
 
 
+def read_queue_runner_status() -> dict[str, Any]:
+    status: dict[str, Any] = json.loads(server.succeed("curl --fail --silent http://[::1]:8080/status"))["queueRunner"]
+    return status
+
+
 def wait_for_ci_and_builder() -> None:
     server.wait_for_unit("hydra-admin-user.service")
     server.wait_for_unit("hydra-queue-runner.service")
     server.wait_for_open_port(3000)
     server.wait_for_open_port(8080, addr="::1")
     call_hydra("/login", "POST", {"username": "admin", "password": "admin"})
-    wait_for_condition(
-        lambda: (
-            len(json.loads(server.succeed("curl --fail --silent http://[::1]:8080/status/machines"))["machines"])
-            == len(running_vms_for_machine_name("builder"))
-        )
-    )
     call_hydra("/project/benchmark", "PUT", {"displayname": "benchmark", "enabled": "1", "visible": "1"})
     for name, url in FLAKE_URLS.items():
         jobset = {"type": 1, "flake": url, "enabled": "1", "visible": "1", "checkinterval": "0", "keepnr": "1"}
         call_hydra(f"/jobset/benchmark/{name}", "PUT", jobset)
 
 
-def build_flake_jobs() -> None:
+def queue_all_builds() -> None:
     call_hydra(f"/api/push?jobsets={','.join(f'benchmark:{name}' for name in REPOSITORY_NAMES)}", "POST")
+
+    def evaluated_jobsets() -> list[dict[str, Any]] | None:
+        statuses = read_jobset_statuses()
+        return statuses if all(status["nrtotal"] > 0 or has_error(status) for status in statuses) else None
+
+    statuses = wait_for_condition(evaluated_jobsets)
+    assert not any(map(has_error, statuses)), f"Hydra reported a failure: {statuses}"
+    queued_builds = sum(status["nrscheduled"] for status in statuses)
+
+    def has_loaded_all_builds() -> bool:
+        status = read_queue_runner_status()
+        has_finished_loading = status["queueChecksStarted"] == status["queueChecksFinished"]
+        return has_finished_loading and status["buildCount"] == queued_builds
+
+    wait_for_condition(has_loaded_all_builds)
+
+
+def build_evaluated_flakes() -> None:
+    for builder in running_vms_for_machine_name("builder"):
+        builder.succeed("systemctl start --no-block hydra-builder.service")
 
     def finished_jobsets() -> list[dict[str, Any]] | None:
         statuses = read_jobset_statuses()

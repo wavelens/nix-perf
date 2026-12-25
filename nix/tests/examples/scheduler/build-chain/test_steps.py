@@ -4,11 +4,12 @@
 
 def prepare(selected_input: str) -> None:
     wait_for_ci_and_builder()
+    queue_all_builds()
 
 
 def measure(selected_input: str) -> None:
     with save_elapsed_seconds("seconds"):
-        build_flake_jobs()
+        build_evaluated_flakes()
 
 
 def check(selected_input: str) -> None:
