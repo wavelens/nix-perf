@@ -16,5 +16,7 @@
     pkgs = import nixpkgs { inherit system; };
   in {
     checks.reuse = import ./nix/tests/reuse.nix { inherit pkgs; inherit (pkgs) lib; };
-  });
+  }) // {
+    lib = import ./nix/lib { inherit (nixpkgs) lib; };
+  };
 }
