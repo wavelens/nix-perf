@@ -20,7 +20,7 @@ function readSelectionFromLink() {
 }
 
 function correctSelection() {
-  if (!currentType()) selection.type = types[0].name;
+  if (!currentType()) selection.type = (types.find((type) => type.tests.some((test) => test.run)) ?? types[0]).name;
   const measured = measuredTools();
   if (!selection.tools || (selection.tools.size && !measured.some((tool) => selection.tools.has(tool.id)))) {
     selection.tools = new Set(measured.filter((tool) => !tool.isNoiseCheck).map((tool) => tool.id));
