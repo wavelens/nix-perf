@@ -25,7 +25,7 @@ from agent.result_folders import LoadedRun, RunSource
 from conftest import SIGNATURE, MakeRun
 
 SECONDS = {"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0}
-CHOICES = AwsRunChoices("c6gd.metal", 20.0, "/nix/store/source")
+CHOICES = AwsRunChoices("c6gd.metal", 3.0, "/nix/store/source")
 
 
 def register_arm_image(ec2: Any, name: str) -> str:
@@ -61,7 +61,12 @@ def assert_nothing_is_left(ec2: Any) -> None:
 
 @pytest.mark.parametrize("broken_machine_set", [None, 1])
 def test_run_combines_all_machines_and_removes_them(
-    ec2: Any, tmp_path: Path, make_run: MakeRun, monkeypatch: pytest.MonkeyPatch, broken_machine_set: int | None
+    ec2: Any,
+    tmp_path: Path,
+    make_run: MakeRun,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    broken_machine_set: int | None,
 ) -> None:
     run = make_run(SECONDS, source=RunSource.AWS_TRIAL)
     commands: list[tuple[str, ...]] = []
@@ -84,6 +89,7 @@ def test_run_combines_all_machines_and_removes_them(
 
     monkeypatch.setattr(aws_run, "run_program", fake_program)
     result = run_benchmarks_on_rented_machines(run.benchmark, run.description, CHOICES, tmp_path / "run")
+    assert "Maximum cost is about $22.12." in capsys.readouterr().out
     good = {number for number in range(3) if number != broken_machine_set}
     assert result.measurements == [item for item in run.measurements if item.machine_set in good]
     assert (result == run) == (broken_machine_set is None)
@@ -157,11 +163,14 @@ def test_start_script_is_valid_and_gives_nixos_the_host_key(tmp_path: Path) -> N
     assert key == (tmp_path / "host").read_text()
 
 
-def test_price_limit() -> None:
+def test_machines_shut_down_within_the_time_limit() -> None:
+    assert aws_run.shutdown_after_minutes(2.0, 80) + aws_run.BOOT_RESERVE_MINUTES == 120
+    with pytest.raises(ValueError, match="at least 2.0 hours, but --max-runtime is 1.9"):
+        aws_run.shutdown_after_minutes(1.9, 80)
+
+
+def test_prices_depend_on_the_region() -> None:
     price = aws_run.get_hourly_price("c6gd.metal", "us-east-1")
-    assert aws_run.max_hours_per_machine(price, 5, 20, 20.0) * 5 * price == pytest.approx(20.0)
-    with pytest.raises(ValueError, match="price limit of at least"):
-        aws_run.max_hours_per_machine(price, 5, 75, 20.0)
     assert aws_run.get_hourly_price("c6gd.metal", "us-gov-west-1") > price
     with pytest.raises(ValueError, match="does not offer m6id.metal in us-gov-east-1"):
         aws_run.get_hourly_price("m6id.metal", "us-gov-east-1")
@@ -191,7 +200,7 @@ def test_govcloud_run_needs_own_image(ec2: Any, tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
-        ({"expected_measurement_minutes": 24 * 60}, "price limit of at least"),
+        ({"expected_measurement_minutes": 24 * 60}, "--max-runtime is 3"),
         ({"machines": {"builder": MachineResources([f"builder{n}" for n in range(32)], 2, 3072, 8192)}}, "more CPU cores"),
     ],
 )

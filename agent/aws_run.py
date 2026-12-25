@@ -51,7 +51,7 @@ MACHINE_TYPES = {
 @dataclass(frozen=True)
 class AwsRunChoices:
     machine_type: str
-    max_cost_dollars: float
+    max_runtime_hours: float
     source_path: str
     region: str = REGIONS[0]
     image_id: str | None = None
@@ -110,18 +110,12 @@ def get_hourly_price(machine_type: str, region: str) -> float:
     return price
 
 
-def minimum_price_limit(hourly_price: float, machine_count: int, minutes_per_machine: int) -> float:
+def shutdown_after_minutes(max_runtime_hours: float, expected_minutes: int) -> int:
     reserve = BOOT_RESERVE_MINUTES + BUILD_RESERVE_MINUTES + COPY_BEFORE_SHUTDOWN_MINUTES
-    return (reserve + minutes_per_machine) / 60 * hourly_price * machine_count
-
-
-def max_hours_per_machine(
-    hourly_price: float, machine_count: int, minutes_per_machine: int, max_cost_dollars: float
-) -> float:
-    needed = minimum_price_limit(hourly_price, machine_count, minutes_per_machine)
-    if max_cost_dollars < needed:
-        raise ValueError(f"The run needs a price limit of at least ${needed:.2f}, but --max-cost is ${max_cost_dollars:.2f}.")
-    return max_cost_dollars / (hourly_price * machine_count)
+    needed = (reserve + expected_minutes) / 60
+    if max_runtime_hours < needed:
+        raise ValueError(f"Each machine needs at least {needed:.1f} hours, but --max-runtime is {max_runtime_hours:g}.")
+    return int(max_runtime_hours * 60) - BOOT_RESERVE_MINUTES
 
 
 def check_cpu_core_quota(quotas: Any, needed: int, region: str) -> None:
@@ -261,7 +255,7 @@ async def wait_for_ssh(machine: SshMachine) -> None:
         await machine.run("test -e /run/systemd/shutdown/scheduled")
     except RuntimeError as error:
         raise RuntimeError(
-            f"The machine at {machine.address} has no automatic shutdown, so the costs could exceed the limit."
+            f"The machine at {machine.address} has no automatic shutdown, so it could run longer than --max-runtime."
         ) from error
 
 
@@ -366,8 +360,12 @@ def run_benchmarks_on_rented_machines(
     if sum(machine.cpu_cores * len(machine.vm_names) for machine in benchmark.machines.values()) >= machine_type.physical_cores:
         raise ValueError(f"The virtual machines of {benchmark.test} need more CPU cores than {choices.machine_type} has.")
     expected_minutes = measurements * benchmark.expected_measurement_minutes
-    hours = max_hours_per_machine(hourly_price, count, expected_minutes, choices.max_cost_dollars)
-    minutes = int(hours * 60) - BOOT_RESERVE_MINUTES
+    minutes = shutdown_after_minutes(choices.max_runtime_hours, expected_minutes)
+    print(
+        f"About to rent {count} machines of type {choices.machine_type}, each for up to {choices.max_runtime_hours:g} "
+        f"hours. Maximum cost is about ${choices.max_runtime_hours * hourly_price * count:.2f}.",
+        flush=True,
+    )
     session = boto3.Session(region_name=choices.region)
     check_cpu_core_quota(session.client("service-quotas"), count * machine_type.virtual_cpus, choices.region)
 

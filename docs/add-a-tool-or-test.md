@@ -29,7 +29,7 @@ See `benchmark/scheduler/tools/hydra/` for a complete example.
 - `flake`: Folder with `flake.nix` inside. The client serves it as a git repository. `FLAKE_URLS` contains the address of each repository. The file `benchmark.json` next to `flake.nix` contains the selected input and the system.
 - `repositoryCount`: number of these git repositories, 1 by default. Tools build all of them at the same time. The names are in `REPOSITORY_NAMES` in Python and `repositoryNames` in NixOS settings.
 - `possibleInputs`: List of inputs. A random value selects the inputs for the run.
-- `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a price limit that covers this time.
+- `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a `--max-runtime` that covers all measurements.
 - `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest
 - `knownLimits`: What the results don't show
 - `steps`: Python file with 3 functions

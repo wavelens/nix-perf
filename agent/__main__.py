@@ -85,7 +85,13 @@ def create_parser() -> argparse.ArgumentParser:
         metavar="ID",
         help="ID of the NixOS image for the machines. The default is the newest official image.",
     )
-    aws.add_argument("--max-cost", type=float, default=20.0, metavar="DOLLARS", help="Price limit for the whole run.")
+    aws.add_argument(
+        "--max-runtime",
+        type=float,
+        default=3.0,
+        metavar="HOURS",
+        help="Maximum runtime for each machine in hours. This also limits the cost. The default is 3.",
+    )
     aws.add_argument("--official-results", action="store_true", help="Follow all rules for results on the website.")
 
     report = commands.add_parser("report", help="Write the report of a results folder again.")
@@ -173,7 +179,7 @@ def run_command(arguments: argparse.Namespace) -> None:
         if arguments.official_results:
             description = add_official_random_value(description, benchmark, app)
         aws_choices = AwsRunChoices(
-            arguments.aws_machine, arguments.max_cost, app.source_path, arguments.aws_region, arguments.aws_image
+            arguments.aws_machine, arguments.max_runtime, app.source_path, arguments.aws_region, arguments.aws_image
         )
         run = run_benchmarks_on_rented_machines(benchmark, description, aws_choices, folder)
     else:
