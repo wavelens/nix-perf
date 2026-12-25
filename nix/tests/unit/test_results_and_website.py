@@ -14,6 +14,7 @@ from agent.result_folders import (
     RunSource,
     combine_run_results,
     copy_results_to_tool_folders,
+    copy_run_to_local_results,
     load_run_folder,
     load_runs_from_tool_folders,
 )
@@ -242,8 +243,54 @@ def test_website_links_every_run(tmp_path: Path, make_run: MakeRun) -> None:
     assert len(page_data(index)[0]["tests"]) == 1
 
 
-def test_website_shows_every_test_with_its_name_from_nix(tmp_path: Path, make_run: MakeRun) -> None:
-    make_run(SECONDS).write(tmp_path / "run")
+def test_website_prefers_official_runs_over_newer_local_ones(tmp_path: Path, make_run: MakeRun) -> None:
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    local = make_run(SECONDS, name="local")
+    copy_run_to_local_results(replace(local, description=replace(local.description, started="2030-01-01T00:00:00Z")), benchmark)
+    build_website(TYPES, benchmark, tmp_path / "site-local")
+    copy_results_to_tool_folders(make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED), benchmark)
+    build_website(TYPES, benchmark, tmp_path / "site-both")
+    shown = [
+        page_data((tmp_path / site / "index.html").read_text())[0]["tests"][0]["run"]["source"]
+        for site in ("site-local", "site-both")
+    ]
+    assert shown == ["Local example, not a result", "Published"]
+    with pytest.raises(ValueError, match="already exists"):
+        copy_run_to_local_results(local, benchmark)
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"source": RunSource.AWS_PUBLISHED}, "official run"),
+        ({"revision": "a" * 40 + "-dirty"}, "uncommitted code"),
+        ({"finished": None}, "did not finish"),
+    ],
+)
+def test_local_results_reject_unsuitable_runs(
+    tmp_path: Path, make_run: MakeRun, changes: dict[str, Any], message: str
+) -> None:
+    run = make_run(SECONDS)
+    changed = replace(run, description=replace(run.description, **changes))
+    with pytest.raises(ValueError, match=message):
+        copy_run_to_local_results(changed, tmp_path)
+    changed.write(tmp_path / "scheduler/local-results/copied-by-hand")
+    with pytest.raises(ValueError, match=message):
+        build_website(TYPES, tmp_path, tmp_path / "site")
+
+
+def test_website_graphs_show_previews_before_official_runs(tmp_path: Path, make_run: MakeRun) -> None:
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    copy_results_to_tool_folders(make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED), benchmark)
+    make_run(SECONDS, name="other").write(tmp_path / "other")
+    build_website(TYPES, benchmark, tmp_path / "site", [tmp_path / "other"])
+    test = page_data((tmp_path / "site/index.html").read_text())[0]["tests"][0]
+    assert test["run"]["source"] == "Local example, not a result"
+
+
+def test_website_names_measured_tests_from_their_run(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS)
+    run.write(tmp_path / "run")
     names = {test: {"name": f"New {test}", "description": "Changed."} for test in ("chain", "wide")}
     types = {
         "scheduler": {"tools": ["gradient", "grey-havens", "hydra"], "tests": names},
@@ -255,7 +302,7 @@ def test_website_shows_every_test_with_its_name_from_nix(tmp_path: Path, make_ru
     scheduler, cache = page_data((tmp_path / "site/index.html").read_text())
     assert scheduler["tools"] == ["gradient", "grey-havens", "hydra"]
     chain, wide = scheduler["tests"]
-    assert (chain["name"], wide["name"], wide["description"]) == ("New chain", "New wide", "Changed.")
+    assert (chain["name"], wide["name"], wide["description"]) == (run.benchmark.name, "New wide", "Changed.")
     assert chain["run"] and wide["run"] is None
     assert cache == {"name": "cache", "tools": ["harmonia"], "tests": []}
 

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
@@ -35,6 +36,10 @@ class RunDescription:
     finished: str | None = None
     random_round: int | None = None
     random_signature_hex: str | None = None
+
+    @property
+    def has_full_commit_hash(self) -> bool:
+        return re.fullmatch("[0-9a-f]{40}", self.revision) is not None
 
     @classmethod
     def load(cls, path: Path) -> Self:
@@ -142,6 +147,33 @@ def copy_results_to_tool_folders(run: LoadedRun, benchmark_directory: Path) -> l
     for folder, measurements in folders:
         replace(run, measurements=measurements).write(folder)
     return [folder for folder, _ in folders]
+
+
+def check_run_can_be_stored_locally(description: RunDescription) -> None:
+    if description.finished is None:
+        raise ValueError(f"The run {description.name} did not finish.")
+    if description.source == RunSource.AWS_PUBLISHED:
+        raise ValueError(f"{description.name} is an official run. Official runs don't belong in local-results.")
+    if not description.has_full_commit_hash:
+        raise ValueError(
+            f"The run {description.name} used uncommitted code. Commit the changes and run the benchmark again."
+        )
+
+
+def copy_run_to_local_results(run: LoadedRun, benchmark_directory: Path) -> Path:
+    check_run_can_be_stored_locally(run.description)
+    folder = benchmark_directory / run.benchmark.type / "local-results" / run.description.name
+    if folder.exists():
+        raise ValueError(f"The folder {folder} already exists.")
+    run.write(folder)
+    return folder
+
+
+def load_runs_from_local_results(benchmark_directory: Path) -> list[LoadedRun]:
+    runs = [load_run_folder(path.parent) for path in sorted(benchmark_directory.glob("*/local-results/*/run.json"))]
+    for run in runs:
+        check_run_can_be_stored_locally(run.description)
+    return runs
 
 
 def load_runs_from_tool_folders(benchmark_directory: Path) -> list[LoadedRun]:

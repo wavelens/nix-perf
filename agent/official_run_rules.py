@@ -1,15 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-import re
-
 from agent.benchmark_definition import BenchmarkTest
 from agent.public_random_value import first_round_one_day_after_commit, verify_round_signature
 from agent.result_folders import LoadedRun, RunDescription
 
 
 def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTest) -> None:
-    if not re.fullmatch("[0-9a-f]{40}", description.revision):
+    if not description.has_full_commit_hash:
         raise ValueError("Official results need committed code.")
     if description.app != f"{benchmark.type}-all-{benchmark.test}":
         raise ValueError(f"Official results need all tools. Run {benchmark.type}-all-{benchmark.test} instead.")

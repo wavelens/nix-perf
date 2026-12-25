@@ -1,6 +1,6 @@
 version = 1
 
 [[annotations]]
-path = ["**.md", "LICENSE", "flake.lock", "website/templates/*.html"]
+path = ["**.md", "LICENSE", "flake.lock", "website/templates/*.html", "benchmark/*/local-results/**", "benchmark/*/tools/*/results/**"]
 SPDX-FileCopyrightText = "2026 Wavelens GmbH <info@wavelens.io>"
 SPDX-License-Identifier = "MIT"

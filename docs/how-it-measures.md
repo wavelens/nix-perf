@@ -39,8 +39,9 @@ If a computer fails or the time runs out, the run keeps all finished measurement
 
 ## Publish Results
 
-1. `nix run . -- copy-results <folder>` copies the results to `benchmark/<type>/tools/<tool>/results/`.
-2. `nix build .#website` builds the website. It rejects runs without `--official-results`.
+1. `nix run . -- copy-results <folder>` copies the results into the repository. Official results go to `benchmark/<type>/tools/<tool>/results/`, all others to `benchmark/<type>/local-results/`.
+2. Use `git add benchmark` to add the copied results to git. Nix ignores files that git doesn't track.
+3. `nix build .#website` builds the website. It marks the runs in `local-results/` as examples. If a test has an official result, its graphs show that one.
 
 ## Known Gaps
 

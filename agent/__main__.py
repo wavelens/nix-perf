@@ -28,7 +28,13 @@ from agent.public_random_value import (
     time_of_round,
     verify_round_signature,
 )
-from agent.result_folders import RunDescription, RunSource, copy_results_to_tool_folders, load_run_folder
+from agent.result_folders import (
+    RunDescription,
+    RunSource,
+    copy_results_to_tool_folders,
+    copy_run_to_local_results,
+    load_run_folder,
+)
 from agent.virtual_machines import measure_with_shell
 from website.build_website import build_website, load_benchmark_types
 from website.run_report import write_run_html_report
@@ -97,7 +103,7 @@ def create_parser() -> argparse.ArgumentParser:
     report = commands.add_parser("report", help="Write the report of a results folder again.")
     report.add_argument("folder", type=Path)
 
-    copy = commands.add_parser("copy-results", help="Copy the results of a run into the folders of the tools.")
+    copy = commands.add_parser("copy-results", help="Copy the results of a run into the benchmark folder. The website shows them.")
     copy.add_argument("folder", type=Path)
     copy.add_argument("benchmark_directory", type=Path, nargs="?", default=Path("benchmark"))
 
@@ -220,10 +226,11 @@ def main() -> None:
             case "report":
                 write_run_html_report(load_run_folder(arguments.folder), arguments.folder / "index.html")
             case "copy-results":
-                for folder in copy_results_to_tool_folders(
-                    load_run_folder(arguments.folder), arguments.benchmark_directory
-                ):
-                    print(folder)
+                run = load_run_folder(arguments.folder)
+                if run.description.source == RunSource.AWS_PUBLISHED:
+                    print(*copy_results_to_tool_folders(run, arguments.benchmark_directory), sep="\n")
+                else:
+                    print(copy_run_to_local_results(run, arguments.benchmark_directory))
             case "upload-aws-image":
                 image = get_or_upload_nixos_image(arguments.aws_machine, arguments.aws_region)
                 print(f"Pass this image to a benchmark with --aws-region {arguments.aws_region} --aws-image {image}")

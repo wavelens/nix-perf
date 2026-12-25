@@ -125,12 +125,12 @@ async def measure_input(
                 async with asyncio.timeout(limit_seconds + VM_START_LIMIT_SECONDS):
                     await process.wait()
             except TimeoutError:
-                return MeasurementResult({}, f"The virtual machines did not stop in time. See {log_path}.", {})
+                return MeasurementResult({}, f"The virtual machines did not stop in time. See logs/{log_path.name}.", {})
             finally:
                 await kill_test_driver_group(process)
         result = directory / "result.json"
         if not result.exists():
-            return MeasurementResult({}, f"The virtual machines gave no result. See {log_path}.", {})
+            return MeasurementResult({}, f"The virtual machines gave no result. See logs/{log_path.name}.", {})
         return MeasurementResult(**json.loads(result.read_text()))
     finally:
         shutil.rmtree(directory, ignore_errors=True)
