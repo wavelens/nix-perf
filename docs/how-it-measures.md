@@ -21,10 +21,10 @@ A tool is better only if the whole interval is outside a difference with no prac
 
 `nix run .#scheduler-all-build-chain -- --aws` rents one computer per machine set, runs the benchmark there, copies the results back and terminates the computers. The normal AWS login from the AWS command line or environment variables is enough.
 
-- `--max-runtime 3`: Maximum time in hours that each computer can run. All computers terminate themselves before this time ends, even if they lose the connection. The run prints the maximum cost before it rents the computers: hours × price per hour × number of computers. A run with all tools needs at least 9 hours for `dispatch-speed-chain`, 13 for `dispatch-speed-many` and 33 for `dispatch-speed-wide`.
+- `--max-runtime 24`: Maximum time in hours that each computer can run. All computers terminate themselves before this time ends, even if they lose the connection. The run prints the maximum cost before it rents the computers: hours × price per hour × number of computers. A run with all tools needs at least 9 hours for `dispatch-speed-chain`, 13 for `dispatch-speed-many` and 33 for `dispatch-speed-wide`.
 - `--aws-machine`: `c6gd.metal` (Arm, $2.46 per hour) or `m6id.metal` (x86, $7.59 per hour). In AWS GovCloud they cost $2.97 and $9.61.
 - `--aws-region`: `us-east-1` (default), or the `us-gov-west-1` and `us-gov-east-1` regions of AWS GovCloud. GovCloud needs its own AWS login. The region needs a default VPC, which some GovCloud accounts don't have. `us-gov-east-1` doesn't offer `m6id.metal`.
-- `--aws-image ami-…`: Your own NixOS image instead of the newest official one. AWS GovCloud probably needs this option, because we know of no official NixOS images there. `--official-results` doesn't accept your own image.
+- `--aws-image ami-…`: Your own NixOS image instead of the newest official one. AWS GovCloud probably needs this option, because we know of no official NixOS images there.
 - `--official-results`: Accept only committed code, all tools, the size `full` and the random value that follows from the commit
 
 Use `nix run .#upload-aws-image` to get a NixOS image into a region without an official image:
@@ -46,5 +46,6 @@ If a computer fails or the time runs out, the run keeps all finished measurement
 
 - Commit timestamps come from the committer, so they prove 24 hours only together with the push time to GitHub.
 - The website can check the commit time and the random value that a run stores. It can't check whether the results are real. Repeat the run to verify the results.
+- Results record the kernel of the AWS machine, but not the NixOS image. Official results can come from a custom image (`--aws-image`).
 - No external log records runs. Unwanted results can therefore get dropped.
 - Virtual machines run a little slower than real hardware.

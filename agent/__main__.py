@@ -88,9 +88,9 @@ def create_parser() -> argparse.ArgumentParser:
     aws.add_argument(
         "--max-runtime",
         type=float,
-        default=3.0,
+        default=24.0,
         metavar="HOURS",
-        help="Maximum runtime for each machine in hours. This also limits the cost. The default is 3.",
+        help="Maximum runtime for each machine in hours. This also limits the cost. The default is 24.",
     )
     aws.add_argument("--official-results", action="store_true", help="Follow all rules for results on the website.")
 
@@ -154,8 +154,6 @@ def run_command(arguments: argparse.Namespace) -> None:
         return
     if arguments.official_results and not arguments.aws:
         raise ValueError("Official results need --aws.")
-    if arguments.official_results and arguments.aws_image:
-        raise ValueError("Official results require an official NixOS image. Remove --aws-image.")
     if arguments.official_results and arguments.random_value:
         raise ValueError("Official results always use the random round that follows from the commit time.")
     if arguments.aws and (arguments.parallel > 1 or arguments.machine_set is not None):
