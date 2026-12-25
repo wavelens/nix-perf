@@ -99,8 +99,8 @@ def run_vm_measurements(
     def stop_at_time_limit(*_: object) -> None:
         raise TimeoutError(f"reached the time limit of {timeout_seconds} seconds")
 
+    start_all()
     for machine in machines_qemu:
-        machine.start()
         if machine.name in request["cpu_threads"]:
             restrict_vm_to_cpu_threads(machine, request["cpu_threads"][machine.name])
 
