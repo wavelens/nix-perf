@@ -13,7 +13,10 @@
         notificationSender = "hydra@localhost";
         queueRunner = {
           grpc.address = "[::]";
-          settings.maxUnsupportedTimeInS = timeoutSeconds;
+          settings = {
+            dispatchTriggerTimerInS = 1;
+            maxUnsupportedTimeInS = timeoutSeconds;
+          };
         };
         evaluatorSettings.eval_timeout = timeoutSeconds;
       };
