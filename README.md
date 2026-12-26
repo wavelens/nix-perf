@@ -36,6 +36,16 @@ nix build .#dispatch-speed-wide --offline
 nix build .#dispatch-speed-many --offline
 ```
 
+### Build a dependency graph
+
+Build a graph of packages that complete instantly, 100 packages wide, to measure build or scheduling overhead. Only the depth differs.
+
+```sh
+nix build .#graph-1k --offline
+nix build .#graph-10k --offline
+nix build .#graph-100k --offline
+```
+
 ## Goal
 
 The goal is a set of the most trustworthy benchmarks for Nix tools. Anyone can verify and reproduce every result.

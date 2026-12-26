@@ -135,10 +135,29 @@
           formatter = pkgs.nixfmt;
 
           # Not under `packages`, so that `nix flake check` does not evaluate it.
-          legacyPackages = lib-perf.benchmarkBuilds {
-            inherit pkgs;
-            directory = ./benchmark;
-          };
+          legacyPackages =
+            lib-perf.benchmarkBuilds {
+              inherit pkgs;
+              directory = ./benchmark;
+            }
+            // {
+              # Each graph is 100 nodes wide, plus the root: only the depth differs.
+              graph-1k = lib-perf.mkGraphRoot {
+                inherit system;
+                breadth = 100;
+                depth = 10;
+              };
+              graph-10k = lib-perf.mkGraphRoot {
+                inherit system;
+                breadth = 100;
+                depth = 100;
+              };
+              graph-100k = lib-perf.mkGraphRoot {
+                inherit system;
+                breadth = 100;
+                depth = 1000;
+              };
+            };
         }
       )
     )
