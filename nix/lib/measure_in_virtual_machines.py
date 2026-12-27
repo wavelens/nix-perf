@@ -17,6 +17,7 @@ from typing import Any
 
 FLAKE_URLS = {name: f"git://client/{name}" for name in REPOSITORY_NAMES}
 REPOSITORIES_DIRECTORY = "/srv/git"
+API_REPLY_FILE = "api-reply"
 
 saved_metrics: dict[str, float] = {}
 saved_feature_errors: dict[str, str | None] = {}
@@ -129,7 +130,9 @@ def call_api_from_vm(url: str, method: str = "GET", body: Any = None, headers: d
         command += ["--header", f"{name}: {value}"]
     if body is not None:
         command += ["--header", "Content-Type: application/json", "--data", json.dumps(body)]
-    reply = client.succeed(shlex.join([*command, url]))
+    # QEMU can drop parts of long command output, so a shared folder transfers the reply.
+    client.succeed(f"{shlex.join([*command, url])} > /tmp/shared/{API_REPLY_FILE}")
+    reply = (client.shared_dir / API_REPLY_FILE).read_text()
     return json.loads(reply) if reply.strip() else None
 
 
