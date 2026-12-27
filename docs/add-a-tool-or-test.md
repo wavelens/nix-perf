@@ -17,6 +17,8 @@ Tools of the same type define the same functions, so a single test works with al
 - `queue_all_builds()`: evaluate the `hydraJobs` of every flake. Return as soon as the builds only wait for a builder.
 - `build_evaluated_flakes()`: let all builders start at the same time, then return after completion of all builds
 - `count_successful_builds()`: count of successful builds in the last evaluation of every flake
+- `release_and_wait_for_failures()`: let all builders start, then return as soon as the CI system reports every flake as failed
+- `count_waiting_packages()`: count of `hydraJobs` that the CI system didn't build because a dependency failed, read from its records or log
 - `evaluate_and_build_flake(repository_name, timeout_seconds)`: evaluate one flake and build all of its `hydraJobs` while all builders run. Raise `ToolFailure` with the reason if this fails.
 - `enable_local_builds_and_wait_for_ci()`: switch the server to its NixOS specialisation `server-builds-packages`, which allows builds on the server. Return as soon as the CI system accepts work again.
 - `build_log_command(derivation)`: the shell command that prints the complete log of a finished build. It runs on the server after `evaluate_and_build_flake` and gets the path of the `.drv` file.

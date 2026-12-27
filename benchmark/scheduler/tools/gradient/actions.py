@@ -56,13 +56,33 @@ def build_evaluated_flakes() -> None:
     wait_for_all_evaluations(lambda details: details["status"] == "Completed")
 
 
-def count_successful_builds() -> int:
+def release_and_wait_for_failures() -> None:
+    set_builder_builds_enabled(True)
+
+    def all_evaluations_ended() -> bool:
+        return all(
+            call_gradient(f"/tasks/benchmark/{name}/evaluations?evaluation_ids={evaluation}&status=terminal")
+            for name, evaluation in zip(REPOSITORY_NAMES, gradient_evaluations, strict=True)
+        )
+
+    wait_for_condition(all_evaluations_ended, longest_pause_seconds=0.2)
+
+
+def count_builds_with_status(status: str) -> int:
     builds = [
         build
         for evaluation in gradient_evaluations
         for build in call_gradient(f"/evals/{evaluation}/builds")["builds"]
     ]
-    return sum(build["status"] == "Completed" for build in builds)
+    return sum(build["status"] == status for build in builds)
+
+
+def count_waiting_packages() -> int:
+    return count_builds_with_status("DependencyFailed")
+
+
+def count_successful_builds() -> int:
+    return count_builds_with_status("Completed")
 
 
 def enable_local_builds_and_wait_for_ci() -> None:

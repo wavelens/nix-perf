@@ -79,6 +79,17 @@ def build_evaluated_flakes() -> None:
         assert status["nrfailed"] == 0 and not has_error(status), f"Hydra reported a failure: {status}"
 
 
+def release_and_wait_for_failures() -> None:
+    set_builder_builds_enabled(True)
+    wait_for_condition(
+        lambda: all(status["nrscheduled"] == 0 for status in read_jobset_statuses()), longest_pause_seconds=0.2
+    )
+
+
+def count_waiting_packages() -> int:
+    return sum(status["nrfailed"] for status in read_jobset_statuses())
+
+
 def count_successful_builds() -> int:
     return sum(status["nrsucceeded"] for status in read_jobset_statuses())
 

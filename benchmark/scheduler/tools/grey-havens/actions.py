@@ -114,6 +114,17 @@ def build_evaluated_flakes() -> None:
             grey_havens_outputs.extend(job_outputs(output))
 
 
+def release_and_wait_for_failures() -> None:
+    set_builder_builds_enabled(True)
+    wait_for_condition(lambda: len(finished_builds()) == len(REPOSITORY_NAMES), longest_pause_seconds=0.2)
+
+
+def count_waiting_packages() -> int:
+    plans = server.succeed(f"grep --no-filename '^planned ' {BUILD_DIRECTORY}/*/log").splitlines()
+    failing_packages_and_all_jobs_derivations = 2 * len(REPOSITORY_NAMES)
+    return sum(int(plan.split()[2]) for plan in plans) - failing_packages_and_all_jobs_derivations
+
+
 def job_outputs(output: str) -> list[str]:
     if output.endswith(f"-{ALL_JOBS_NAME}"):
         return server.succeed(f"nix-store --query --references {output}").split()

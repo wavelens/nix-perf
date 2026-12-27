@@ -24,6 +24,7 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 - `dispatch-speed-many-dependencies`: packages with 1,000 or 5,000 dependencies that the builder already has. It shows the additional time per build compared to packages without dependencies.
 - `unchanged-package-check-speed`: a commit that changes 1 of 5,001 packages. It shows the time per unchanged package, compared to a flake with 501 packages.
 - `remote-build-memory-benchmark`: 640 packages that wait for 20 seconds each, 32 at the same time. It shows how much additional memory the server needs during these builds.
+- `failed-commit-report-speed`: one package fails while 5,000 packages that depend on it wait in the queue. It shows the time until the scheduler reports the commit as failed.
 - `tool-feature-support`: a table that shows which tool builds packages with which Nix feature
 
 The `dispatch-speed` tests evaluate every flake first. All 16 builders are connected by then, but can't start builds. The time starts with their release and ends with the completion of the last package. For grey-havens it includes the start of the Slurm job on the resumed builder, the walk of the graph over `ssh-ng` and the copy of the finished closure back to the server. For Nix it includes the loading of the dependency graph.

@@ -195,6 +195,25 @@ let
         } > $out/sleep_settings.json
       '';
 
+    writeFailingDependentJobFlakeRepo =
+      {
+        pkgs,
+        dependentCount,
+        secondsUntilFailure,
+      }:
+      pkgs.runCommand "failing-dependent-job-flake" { } ''
+        mkdir $out
+        cp ${./failing_dependent_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              coreutils = "${pkgs.coreutils}";
+              inherit dependentCount secondsUntilFailure;
+            }
+          )
+        } > $out/failure_settings.json
+      '';
+
     writeMemoryTestJobFlakeRepo =
       {
         pkgs,
