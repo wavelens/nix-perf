@@ -21,6 +21,7 @@ Tools with a worker option get one worker for each CPU core. They all write .drv
 - `git-repo-copy-speed`: a flake in a Git repository with 50,000 files, compared to the same flake in a repository with 2 files. It shows how fast a tool copies a repository into the Nix store.
 - `flake-evaluation-memory`: 50,000 jobs with 20 environment variables and 5 dependencies each. It shows the highest memory use and its growth with every additional job.
 - `module-option-eval-speed`: 1,000 modules with 80 options each, compared to 1,000 modules with 4 options each. It shows how fast a tool evaluates the module system of NixOS.
+- `repeated-nixpkgs-import-speed`: 240 jobs that each import nixpkgs with their own overlay, compared to 40 such jobs. It shows the additional time for every further import.
 - `tool-feature-support`: a table that shows which tool supports which Nix feature
 
 `derivation-graph-write-speed` and `ifd-import-speed` evaluate the same flake three times. First everything is new. Then nothing has changed, which shows if a tool has an evaluation cache. Last, only the upper half of the graph is new and the .drv files of the lower half exist already. Before that, each tool evaluates a different version of the flake once, so the first start of the program doesn't count.

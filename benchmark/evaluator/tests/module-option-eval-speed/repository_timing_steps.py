@@ -1,10 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-import statistics
-
 EVALUATION_TIMEOUT_SECONDS = 1800
-ROUND_COUNT = 5
 
 
 def prepare(selected_input: str) -> None:
@@ -21,24 +18,15 @@ def measure(selected_input: str) -> None:
         name: counts["moduleCount"] * counts["optionsPerGroup"] * groups
         for name, groups in counts["optionGroupCountsByRepo"].items()
     }
-    elapsed: dict[str, list[float]] = {name: [] for name in REPOSITORY_NAMES}
-    cpu: dict[str, list[float]] = {name: [] for name in REPOSITORY_NAMES}
-    for round_number in range(ROUND_COUNT):
-        for name in REPOSITORY_NAMES if round_number % 2 == 0 else reversed(REPOSITORY_NAMES):
-            commit_new_input(name, ["input"])
-            sync_and_wait_for_vms_idle(machines_qemu)
-            cpu_start = read_vm_cpu_time_ms(client)
-            start = time.monotonic()
-            evaluate_flake(name, EVALUATION_TIMEOUT_SECONDS)
-            elapsed[name].append((time.monotonic() - start) * 1e6)
-            cpu[name].append((read_vm_cpu_time_ms(client) - cpu_start) * 1e3)
-            check_derivation_matches_nix(name)
-
+    elapsed_ms, cpu_ms = compare_repository_evaluation_times(
+        "few-options",
+        "many-options",
+        lambda name: evaluate_flake(name, EVALUATION_TIMEOUT_SECONDS),
+        check_derivation_matches_nix,
+    )
     additional_options = options["many-options"] - options["few-options"]
-    for metric, values in {"elapsed_us_per_option": elapsed, "cpu_us_per_option_all_cores": cpu}.items():
-        print(f"{metric}, before the division by the options: {values}")
-        difference = statistics.median(values["many-options"]) - statistics.median(values["few-options"])
-        save_metric_value(metric, difference / additional_options)
+    save_metric_value("elapsed_us_per_option", elapsed_ms * 1000 / additional_options)
+    save_metric_value("cpu_us_per_option_all_cores", cpu_ms * 1000 / additional_options)
 
 
 def check(selected_input: str) -> None:

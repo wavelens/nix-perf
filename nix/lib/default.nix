@@ -241,6 +241,14 @@ let
         } > $out/module_option_group_counts.json
       '';
 
+    writeOverlayJobFlakeRepo =
+      { pkgs, importCountsByRepo }:
+      pkgs.runCommand "overlay-job-flake" { } ''
+        mkdir $out
+        cp ${./overlay_job_flake/flake.nix} $out/flake.nix
+        echo ${lib.escapeShellArg (builtins.toJSON importCountsByRepo)} > $out/nixpkgs_import_counts.json
+      '';
+
     writeSelfSourceJobFlake =
       pkgs:
       pkgs.runCommand "self-source-job-flake" { } ''
