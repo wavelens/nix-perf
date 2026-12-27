@@ -39,7 +39,7 @@
     "The time includes the builds of the imported files. Each build only writes a short text, but Nix needs time to start it."
     "All tools write .drv files through the Nix daemon. Command line tools run as a normal user."
     "Each result is the evaluation time divided by the number of all imported files. For the third result only the upper half of the graph is new, so the time per new file is about twice as high. The second result is a repeated evaluation without changes. Tools with an evaluation cache get close to 0."
-    "The flake has one job. Only iets can spread the evaluation of one job over many CPU cores. The other tools use only one of their workers."
+    "The flake has one job. Only iets and fix can spread the evaluation of one job over many CPU cores. The other tools use only one of their workers."
     "The time includes the start of the tool and the copy of the flake into the Nix store."
     "iets runs `iets build --no-build`, because `iets eval-jobs` has no evaluation cache."
     "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, so the test adds the commit to the address of the flake."
