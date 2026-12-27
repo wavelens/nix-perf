@@ -54,8 +54,8 @@ in
     "One quarter of the options are numbers, one quarter text, one quarter lists and one quarter attribute sets. Every option has a default value and a definition from another module. The definitions use `mkForce`, `mkDefault`, `mkBefore` and `mkIf`, and some read the value of another option."
     "The options are synthetic. Real NixOS modules also use submodules and packages."
     "Every measurement uses 5 commits per flake and takes the median. Every commit changes the text in most options, but not the numbers."
-    "The flake has one job. Only iets spreads its evaluation over all CPU cores, the other tools use one. The second result adds up the processor time of all cores and compares the work itself."
+    "The flake has one job. Only iets and fix spread its evaluation over all CPU cores, the other tools use one. The second result adds up the processor time of all cores and compares the work itself."
     "The processor time covers the whole virtual machine. For Gradient this includes its server and database."
-    "`nix`, `nix-eval-jobs` and `evix` use the evaluator of Nix 2.35. Gradient uses the one of Nix 2.36 with its own changes. `iets` has its own evaluator."
+    "`nix`, `nix-eval-jobs` and `evix` use the evaluator of Nix 2.35. Gradient uses the one of Nix 2.36 with its own changes. `iets` and `fix` have their own evaluators."
   ];
 }

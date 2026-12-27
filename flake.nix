@@ -15,6 +15,7 @@
     nix-scheduler-hook.url = "git+https://codeberg.org/lisanna/nix-scheduler-hook?ref=dev-saronic";
     iets.url = "github:numtide/iets";
     evix.url = "github:manic-systems/evix";
+    fix.url = "github:psyclyx/fix";
   };
 
   outputs =

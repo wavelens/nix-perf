@@ -9,6 +9,7 @@ A comparison of programs that evaluate Nix code.
 - `gradient`: a Gradient server with one worker. The tasks only evaluate and don't build. The worker has the sizes that the Gradient guide [Tune Evaluation Speed](https://github.com/wavelens/gradient/blob/main/docs/src/guides/tune-evaluations.md) recommends for 8 CPU cores and 32 GB of memory. It restarts evaluation processes above 2 GiB. The default of `nix-eval-jobs`, `iets` and `evix` is 4 GiB.
 - `iets`: `iets build --no-build`, because `iets eval-jobs` doesn't use the evaluation cache. It never falls back to Nix.
 - `evix`: `evix eval` with its daemon. The option `--replay` repeats an earlier result without a check for changes, so the test adds the commit to the address of the flake.
+- `fix`: `fix instantiate` for one job. `fix instantiate` accepts only derivations, so for all jobs it is `fix eval --json --read-write-mode` of the `drvPath` of each job, which writes the .drv files like `nix eval`. Its own evaluator runs in one process with one thread for each CPU core. It has no evaluation cache across runs for commands that write .drv files.
 
 Tools with a worker option get one worker for each CPU core. They all write .drv files through the Nix daemon and the command line tools run as a normal user. `flake.lock` pins the versions and the report shows them.
 
