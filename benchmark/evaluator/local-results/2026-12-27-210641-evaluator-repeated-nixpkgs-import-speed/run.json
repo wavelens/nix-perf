@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-210641-evaluator-repeated-nixpkgs-import-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "3b46b9903a8c78a3ef096e76d9a82d6f8685ee53c23edbef9441cda16797eb65",
+  "revision": "unknown",
+  "commit_time": 1798405509,
+  "app": "evaluator-all-repeated-nixpkgs-import-speed",
+  "started": "2026-12-27T21:06:41Z",
+  "finished": "2026-12-27T22:06:36Z",
+  "random_round": null,
+  "random_signature_hex": null
+}
