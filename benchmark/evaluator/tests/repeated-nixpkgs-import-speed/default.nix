@@ -53,5 +53,6 @@ in
     "Every measurement uses 5 commits per flake and takes the median."
     "The CPU time covers the whole virtual machine. For Gradient this includes its server and database."
     "`nix`, `nix-eval-jobs` and `evix` use the evaluator of Nix 2.35. Gradient uses the one of Nix 2.36 with its own changes. `iets` and `fix` have their own evaluators."
+    "Single measurements on shared computers vary a lot. One Gradient run took 80 ms per import. The next run took 46 ms. nix-eval-jobs took 38 ms and 55 ms. Compare tools with similar results only after multiple measurements."
   ];
 }
