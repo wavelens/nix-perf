@@ -1,0 +1,5 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-2", "machine_set": 0, "metrics": {"dependency_failure_to_commit_failure_ms": 5140.000000000015}, "position": 0, "repetition": 0, "tool": "gradient-duplicate"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-2", "machine_set": 0, "metrics": {"dependency_failure_to_commit_failure_ms": 500.0}, "position": 1, "repetition": 0, "tool": "grey-havens"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-2", "machine_set": 0, "metrics": {"dependency_failure_to_commit_failure_ms": 500.0}, "position": 2, "repetition": 0, "tool": "nix"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-2", "machine_set": 0, "metrics": {"dependency_failure_to_commit_failure_ms": 3439.9999999999977}, "position": 3, "repetition": 0, "tool": "gradient"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-2", "machine_set": 0, "metrics": {"dependency_failure_to_commit_failure_ms": 5900.0000000000055}, "position": 4, "repetition": 0, "tool": "hydra"}
