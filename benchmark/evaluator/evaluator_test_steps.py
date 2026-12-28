@@ -4,18 +4,48 @@
 import statistics
 
 COMPARISON_ROUNDS = 5
+EVALUATION_RESULTS_FILE = "/tmp/evaluation-results"
+EXTRACT_DRV_PATHS_COMMAND = (
+    f"grep --only-matching --extended-regexp '/nix/store/[^\"\\]+\\.drv' {EVALUATION_RESULTS_FILE}"
+)
+
+
+def get_flake_address(repository_name: str) -> str:
+    repository = f"{REPOSITORIES_DIRECTORY}/{repository_name}"
+    return f"git+file://{repository}?rev=$(git -C {repository} rev-parse HEAD)"
 
 
 def get_job_address(repository_name: str) -> str:
-    return f"{REPOSITORIES_DIRECTORY}/{repository_name}#hydraJobs.job"
+    return f'"{get_flake_address(repository_name)}#hydraJobs.job"'
+
+
+def job_attributes_file_path(repository_name: str) -> str:
+    return f"/tmp/job-attributes-{repository_name}"
+
+
+def write_job_attribute_file(repository_name: str) -> None:
+    flake = f'"{get_flake_address(repository_name)}#hydraJobs"'
+    write_attribute = "name: ''#hydraJobs.\"${name}\"''"
+    list_attributes = f'jobs: builtins.concatStringsSep "\\n" (map ({write_attribute}) (builtins.attrNames jobs))'
+    client.succeed(
+        f"nix eval --raw {flake} --apply {shlex.quote(list_attributes)} > {job_attributes_file_path(repository_name)}",
+        timeout=600,
+    )
+
+
+def lock_flake_repositories() -> None:
+    for name in REPOSITORY_NAMES:
+        repository = f"{REPOSITORIES_DIRECTORY}/{name}"
+        client.wait_until_succeeds(f"nix flake lock {repository}", timeout=600)
+        client.succeed(f"git -C {repository} add --all")
+        commit_new_input(name, ["input"])
 
 
 def evaluate_flake_as_user(command: str, timeout_seconds: float) -> None:
-    results_file = "/tmp/evaluation-results"
     run_client_command_with_timeout(
-        f"runuser --login evaluator --command {shlex.quote(command)} > {results_file}", timeout_seconds
+        f"runuser --login evaluator --command {shlex.quote(command)} > {EVALUATION_RESULTS_FILE}", timeout_seconds
     )
-    lines = client.succeed(f"grep '\"error\":' {results_file} || true").splitlines()
+    lines = client.succeed(f"grep '\"error\":' {EVALUATION_RESULTS_FILE} || true").splitlines()
     results = [json.loads(line) for line in lines if line.startswith("{")]
     if errors := [str(result["error"]) for result in results if result.get("error")]:
         raise ToolFailure("\n".join(errors))
@@ -30,7 +60,7 @@ def check_derivation_matches_nix(repository_name: str) -> None:
 
 def check_all_job_derivations_exist(repository_name: str) -> None:
     list_derivations = "builtins.concatMap (job: [ job.drvPath ]) (builtins.attrValues jobs)"
-    flake = f"{REPOSITORIES_DIRECTORY}/{repository_name}#hydraJobs"
+    flake = f'"{get_flake_address(repository_name)}#hydraJobs"'
     separate_lines = f"jobs: builtins.concatStringsSep \"\\n\" ({list_derivations})"
     client.succeed(
         f"nix eval --raw --read-only {flake} --apply {shlex.quote(separate_lines)} > /tmp/expected-derivations",

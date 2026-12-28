@@ -12,11 +12,6 @@ let
     few-imports = 40;
     many-imports = 240;
   };
-  nixpkgsArchive = pkgs.runCommand "nixpkgs-archive" { } ''
-    mkdir $out
-    tar --create --gzip --file=$out/nixpkgs.tar.gz --sort=name --mode=u+w --transform='s,^\.,nixpkgs,' \
-      --directory=${pkgs.path} .
-  '';
 in
 {
   name = "Repeated Nixpkgs Import Speed Test";
@@ -27,12 +22,7 @@ in
   ];
   flake = lib-perf.writeOverlayJobFlakeRepo { inherit pkgs importCountsByRepo; };
   repositoryNames = lib.attrNames importCountsByRepo;
-  machines.client = lib.recursiveUpdate (import ../../evaluator_machine.nix) {
-    configuration.systemd.services.nixpkgs-archive = {
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig.ExecStart = "${lib.getExe pkgs.darkhttpd} ${nixpkgsArchive} --port 8000";
-    };
-  };
+  machines.client = import ../../evaluator_machine_with_nixpkgs_archive.nix { inherit pkgs lib; };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
     additional_elapsed_ms_per_import = {

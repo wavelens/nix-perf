@@ -4,14 +4,6 @@
 EVALUATION_TIMEOUT_SECONDS = 1800
 
 
-def lock_flake_repositories() -> None:
-    client.wait_for_open_port(8000)
-    for name in REPOSITORY_NAMES:
-        repository = f"{REPOSITORIES_DIRECTORY}/{name}"
-        client.succeed(f"nix flake lock {repository}", f"git -C {repository} add flake.lock")
-        commit_new_input(name, ["input"])
-
-
 def prepare(selected_input: str) -> None:
     lock_flake_repositories()
     wait_until_service_ready()

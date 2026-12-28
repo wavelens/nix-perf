@@ -42,7 +42,7 @@
     "The flake has one job. Only iets and fix can spread the evaluation of one job over many CPU cores. The other tools use only one of their workers."
     "The time includes the start of the tool and the copy of the flake into the Nix store."
     "iets runs `iets build --no-build`, because `iets eval-jobs` has no evaluation cache."
-    "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, so the test adds the commit to the address of the flake."
+    "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, which is safe because the address of the flake contains the commit."
     "gradient is a Gradient server with one worker on the same machine. Its time includes the download of the repository, the database and the wait for the result, which the test requests every 0.1 seconds or less often."
   ];
 }

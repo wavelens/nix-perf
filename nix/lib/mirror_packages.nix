@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-# Real packages for the dispatch mirror tests. The test definition seeds the
+# Real packages for the dispatch mirror tests and the test
+# real-package-evaluation-speed. The dispatch mirror test seeds the
 # virtual machines with their build inputs, and the flake that the client
 # serves salts them, so every measurement compiles exactly these packages.
 # A test with N packages takes the first N of the list: the kernel, then the

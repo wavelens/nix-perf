@@ -48,7 +48,7 @@ in
     "All packages in a layer depend on the 100 packages of the layer below, so the graph has about 1 million dependency links. Real packages have fewer direct dependencies. Tools that store every link in a database need more time here than on real packages."
     "The packages have no source files and use no nixpkgs code. The results say nothing about the speed of large Nix expressions."
     "iets runs `iets build --no-build`, because `iets eval-jobs` has no evaluation cache."
-    "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, so the test adds the commit to the address of the flake."
+    "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, which is safe because the address of the flake contains the commit."
     "gradient is a Gradient server with one worker on the same machine. Its time includes the download of the repository, the database and the wait for the result, which the test requests every 0.1 seconds or less often."
   ];
 }

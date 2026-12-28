@@ -15,8 +15,15 @@ def evaluate_flake(repository_name: str, timeout_seconds: float) -> None:
 
 def evaluate_all_flake_jobs(repository_name: str, timeout_seconds: float) -> None:
     # `fix instantiate` accepts only derivations, not an attribute set of jobs. Like `nix eval`,
-    # `fix eval --read-write-mode` writes each .drv file when it reads `drvPath`. Pure `getFlake` needs a locked address.
-    repository = f"{REPOSITORIES_DIRECTORY}/{repository_name}"
-    flake = f'builtins.getFlake \\"git+file://{repository}?rev=$(git -C {repository} rev-parse HEAD)\\"'
+    # `fix eval --read-write-mode` writes each .drv file when it reads `drvPath`.
+    flake = f'builtins.getFlake \\"{get_flake_address(repository_name)}\\"'
     expression = f'"builtins.mapAttrs (_: job: job.drvPath) ({flake}).hydraJobs"'
     evaluate_flake_as_user(f"fix eval --json --read-write-mode {FIX_OPTIONS} --expr {expression}", timeout_seconds)
+
+
+def evaluate_all_flake_jobs_cached(repository_name: str, timeout_seconds: float) -> None:
+    evaluate_all_flake_jobs(repository_name, timeout_seconds)
+
+
+def last_reported_drv_store_paths_command(repository_name: str) -> str | None:
+    return EXTRACT_DRV_PATHS_COMMAND

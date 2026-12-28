@@ -285,6 +285,30 @@ let
         echo ${lib.escapeShellArg (builtins.toJSON importCountsByRepo)} > $out/nixpkgs_import_counts.json
       '';
 
+    writeNixpkgsMonorepo =
+      { pkgs, jobCount }:
+      let
+        jobNames = import ./evenly_spaced_package_names.nix {
+          inherit pkgs;
+          count = jobCount;
+        };
+      in
+      pkgs.runCommand "nixpkgs-monorepo" { } ''
+        cp -r --no-preserve=mode ${pkgs.path} $out
+        cp ${./nixpkgs_monorepo_flake/flake.nix} $out/flake.nix
+        echo ${lib.escapeShellArg (builtins.toJSON jobNames)} > $out/job_names.json
+      '';
+
+    writeRealPackageJobFlake =
+      { pkgs, packageCount }:
+      assert packageCount <= lib.length (import ./mirror_packages.nix).packageNames;
+      pkgs.runCommand "real-package-job-flake" { } ''
+        mkdir $out
+        cp ${./real_package_job_flake/flake.nix} $out/flake.nix
+        cp ${./mirror_packages.nix} $out/mirror_packages.nix
+        echo ${toString packageCount} > $out/package_count.json
+      '';
+
     writeManyRemoteCachePackagesFlakeRepo =
       { pkgs, dependencyCountsByRepo }:
       pkgs.runCommand "remote-cache-dependency-job-flake" { } ''

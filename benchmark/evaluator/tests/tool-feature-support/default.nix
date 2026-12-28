@@ -44,7 +44,7 @@ in
     "gradient is a Gradient server with one worker on the same machine."
     "Recursive Nix isn't in the table, because it only matters during a build. The scheduler test checks it."
     "iets runs `iets build --no-build`, because `iets eval-jobs` has no evaluation cache."
-    "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, so the test adds the commit to the address of the flake."
+    "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, which is safe because the address of the flake contains the commit."
     "`fix` follows Nix 2.18. It reads the experimental features from the Nix settings, but only knows `flakes`, `fetch-tree` and `pipe-operators`."
   ];
 }

@@ -4,14 +4,14 @@ A comparison of programs that evaluate Nix code.
 
 ## Tools
 
-- `nix`: `nix path-info --derivation`, because `nix eval` doesn't use the evaluation cache
+- `nix`: `nix path-info --derivation`, because `nix eval` doesn't use the evaluation cache. Tests that don't measure the cache use `nix eval` for many jobs, because it needs less time per job.
 - `nix-eval-jobs`: Nix with many parallel workers
 - `gradient`: a Gradient server with one worker. The tasks only evaluate and don't build. The worker has the sizes that the Gradient guide [Tune Evaluation Speed](https://github.com/wavelens/gradient/blob/main/docs/src/guides/tune-evaluations.md) recommends for 8 CPU cores and 32 GB of memory. It restarts evaluation processes above 2 GiB. The default of `nix-eval-jobs`, `iets` and `evix` is 4 GiB.
-- `iets`: `iets build --no-build`, because `iets eval-jobs` doesn't use the evaluation cache. It never falls back to Nix.
-- `evix`: `evix eval` with its daemon. The option `--replay` repeats an earlier result without a check for changes, so the test adds the commit to the address of the flake.
+- `iets`: `iets build --no-build`, because `iets eval-jobs` doesn't use the evaluation cache. Tests that don't measure the cache use `iets eval-jobs` for many jobs. It never falls back to Nix.
+- `evix`: `evix eval` with its daemon. The option `--replay` repeats an earlier result without a check for changes. That is safe because the address of the flake contains the commit.
 - `fix`: `fix instantiate` for one job. `fix instantiate` accepts only derivations, so for all jobs it is `fix eval --json --read-write-mode` of the `drvPath` of each job, which writes the .drv files like `nix eval`. Its own evaluator runs in one process with one thread for each CPU core. It has no evaluation cache across runs for commands that write .drv files.
 
-Tools with a worker option get one worker for each CPU core. They all write .drv files through the Nix daemon and the command line tools run as a normal user. `flake.lock` pins the versions and the report shows them.
+Every command line tool gets the address of the flake with its commit, for example `git+file:///srv/git/flake1?rev=<commit>`. With a plain folder path, tools also search every file for uncommitted changes. Tools with a worker option get one worker for each CPU core. They all write .drv files through the Nix daemon and the command line tools run as a normal user. `flake.lock` pins the versions and the report shows them.
 
 ## Tests
 
@@ -22,11 +22,15 @@ Tools with a worker option get one worker for each CPU core. They all write .drv
 - `flake-evaluation-memory`: 50,000 jobs with 20 environment variables and 5 dependencies each. It shows the highest memory use and its growth with every additional job.
 - `module-option-eval-speed`: 1,000 modules with 80 options each, compared to 1,000 modules with 4 options each. It shows how fast a tool evaluates the module system of NixOS.
 - `repeated-nixpkgs-import-speed`: 240 jobs that each import nixpkgs with their own overlay, compared to 40 such jobs. It shows the additional time for every further import.
+- `monorepo-flake-evaluation-speed`: 1,000 packages from a Git repository with all files of nixpkgs. It shows how long a tool needs to load and evaluate a large repository.
+- `real-package-evaluation-speed`: 32 large packages such as Linux, Firefox and GHC. nixpkgs is an input of the flake.
 - `tool-feature-support`: a table that shows which tool supports which Nix feature
 
 `derivation-graph-write-speed` and `ifd-import-speed` evaluate the same flake three times. First everything is new. Then nothing has changed, which shows if a tool has an evaluation cache. Last, only the upper half of the graph is new and the .drv files of the lower half exist already. Before that, each tool evaluates a different version of the flake once, so the first start of the program doesn't count.
 
-All graphs work at any size. The arguments at the top of each `default.nix` set it.
+`monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` measure four states: no .drv files known, some known after a commit, all known after a commit and the same commit again.
+
+All graphs work at any size. The arguments at the top of each `default.nix` set it. Only the list of large packages in `real-package-evaluation-speed` ends at 32.
 
 The features are small flakes in `nix/lib/single_feature_flake/`. A new file there and a new line in `feature_labels.nix` add a row to the table.
 
