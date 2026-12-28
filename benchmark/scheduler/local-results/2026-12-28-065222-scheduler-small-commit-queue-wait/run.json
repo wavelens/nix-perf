@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-065222-scheduler-small-commit-queue-wait",
+  "source": "local",
+  "size": "single",
+  "random_value": "7454f6781c18883366cf8daea8a0bccdb5303462bdf417152f75cfd61dd01544",
+  "revision": "9d901f0760a8bed4ee56ad6e6972d93c0b961cc2",
+  "commit_time": 1798440654,
+  "app": "scheduler-all-small-commit-queue-wait",
+  "started": "2026-12-28T06:52:22Z",
+  "finished": "2026-12-28T07:53:10Z",
+  "random_round": null,
+  "random_signature_hex": null,
+  "prior_complete_run": null,
+  "rechecked_tool": null
+}
