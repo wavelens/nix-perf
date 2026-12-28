@@ -64,6 +64,8 @@ p, li { max-width: 70ch; }
 .badge, .tests .badge { background: var(--band); color: var(--text); border-radius: 1rem; padding: 0.1rem 0.7rem; font-size: 0.85rem; font-weight: 500; }
 .badge.example, .tests .example { background: var(--notice); }
 
+.result-warning { width: fit-content; margin: 0.75rem 0 0; padding: 0.4rem 0.8rem; border-radius: 0.5rem; background: var(--notice); }
+
 .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 0.75rem; margin: 0 0 1.25rem; min-width: 0; }
 .panel:not(.tests) { padding: 1.25rem 1.5rem; }
 figure.panel { overflow: hidden; }

@@ -11,7 +11,7 @@
 {% for test in measured %}
 {% set test_number = loop.index %}
 <tbody>
-<tr><th scope="rowgroup" colspan="{{ tools | length + 1 }}"><span><a href="{{ test.link }}">{{ test.name }}</a> <small>{{ test.run.started[:10] }}{% for tool, later in test.later_runs_by_tool | dictsort %}, {{ tool }} measured on {{ later.started[:10] }}{% endfor %}</small> <small class="badge{{ " example" if test.run.source != "aws-published" }}">{{ source_labels[test.run.source] }}</small>{% if not test.run.finished %} <small class="badge example">Stopped early</small>{% endif %}</span></th></tr>
+<tr><th scope="rowgroup" colspan="{{ tools | length + 1 }}"><span><a href="{{ test.link }}">{{ test.name }}</a> <small>{{ test.run.started[:10] }}{% for tool, later in test.later_runs_by_tool | dictsort %}, {{ tool }} measured on {{ later.started[:10] }}{% if tool in test.test_code_versions %} with test code version {{ test.test_code_versions[tool] }}{% endif %}{% endfor %}</small> <small class="badge{{ " example" if test.run.source != "aws-published" }}">{{ source_labels[test.run.source] }}</small>{% if not test.run.finished %} <small class="badge example">Stopped early</small>{% endif %}</span></th></tr>
 {% for row in test.rows %}
 <tr><th scope="row">{{ row.label }}{% if row.relevance %}&nbsp;<span class="relevance"><button type="button" aria-label="Why {{ row.label }} is important" aria-describedby="relevance-{{ test_number }}-{{ loop.index }}">?</button><span role="tooltip" id="relevance-{{ test_number }}-{{ loop.index }}">{{ row.relevance }}</span></span>{% endif %} <small>{{ row.unit }}, {{ row.better }} is better</small></th>
 {% for tool in tools %}

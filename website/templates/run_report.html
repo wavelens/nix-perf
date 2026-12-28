@@ -12,9 +12,12 @@
 {% endif %}
 <span>{{ measurement_count }} measurement{{ "s" if measurement_count != 1 }}, {{ run.started[:10] }}</span>
 {% for tool, later in later_runs_by_tool | dictsort %}
-<span>{% if site_root %}<a href="{{ site_root }}runs/{{ later.name }}/index.html">{% endif %}{{ tool }} measured on {{ later.started[:10] }}{% if site_root %}</a>{% endif %}</span>
+<span>{% if site_root %}<a href="{{ site_root }}runs/{{ later.name }}/index.html">{% endif %}{{ tool }} measured on {{ later.started[:10] }}{% if tool in test_code_versions %} with test code version {{ test_code_versions[tool] }}{% endif %}{% if site_root %}</a>{% endif %}</span>
 {% endfor %}
 </p>
+{% for sentence in difference_sentences %}
+<p class="result-warning">{{ sentence }}</p>
+{% endfor %}
 
 {% if feature_rows %}
 {% if features_relevance %}

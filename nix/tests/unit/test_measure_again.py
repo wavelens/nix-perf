@@ -102,6 +102,14 @@ def test_changed_computer_speed_prevents_statements(make_run: MakeRun) -> None:
     [
         ({"tools": newer_tools({"gradient": "1.1", "hydra": "2.0"})}, FACTS, None, "The test changed"),
         ({"possible_inputs": [f"other-{number}" for number in range(8)]}, FACTS, None, "The test changed"),
+        ({"machines": {}}, FACTS, None, "The test changed"),
+        ({"timeout_seconds": 6}, FACTS, None, "The test changed"),
+        (
+            {"metrics": {"seconds": {**DEFINITION["metrics"]["seconds"], "smallest_relevant_difference": 0.5}}},
+            FACTS,
+            None,
+            "The test changed",
+        ),
         ({}, {**FACTS, "memory_gib": 32}, None, "different computer"),
         ({}, FACTS, "1" * 64, "different random values"),
     ],
@@ -170,6 +178,88 @@ def test_feature_tests_also_measure_an_unchanged_tool(make_run: MakeRun) -> None
     definition = json.dumps({**json.loads(newer_definition({"gradient": "1.0", "hydra": "2.0"})), **changes})
     data, rechecked = make_rerun_benchmark(definition, earlier, ["hydra"])
     assert rechecked == "gradient" and set(json.loads(data)["tools"]) == {"gradient", "hydra"}
+
+
+def test_other_feature_results_of_the_rechecked_tool_are_reported(make_run: MakeRun) -> None:
+    changes = {"features": {"flakes": "Flakes"}}
+
+    def with_features(run: LoadedRun, errors: Mapping[str, str | None]) -> LoadedRun:
+        measurements = [replace(item, feature_errors={"flakes": errors.get(item.tool)}) for item in run.measurements]
+        return replace(run, measurements=measurements, definition=json.dumps({**json.loads(run.definition), **changes}))
+
+    first, error = make_run(SECONDS), "error: flakes are disabled"
+    later = measure_again(make_run, first, {"gradient": "1.0", "hydra": "2.0"}, {"gradient": 1.0, "hydra": 3.0})
+    failing = with_features(later, {"gradient": error})
+    merged = merge_later_tool_runs(with_features(first, {}), [failing])
+    assert merged.difference_sentences == (
+        "The second measurement of gradient has other results for these features: Flakes.",
+    )
+    unstable = with_features(first, {"gradient-duplicate": error})
+    assert not merge_later_tool_runs(unstable, [failing]).difference_sentences
+
+
+def update_with_test_code(
+    make_run: MakeRun, first: LoadedRun, updates: list[LoadedRun], tools: list[str] | None, code: str, day: int, limit: str
+) -> LoadedRun:
+    changed = {
+        name: {**tool, "start_program": f"{tool['start_program']}-{code}"}
+        for name, tool in newer_tools({"gradient": "1.0", "hydra": "1.0", "nix": "3"}).items()
+    }
+    newer = json.dumps({**DEFINITION, "tools": changed, "known_limits": [limit]})
+    definition, rechecked = make_rerun_benchmark(newer, merge_later_tool_runs(first, updates), tools)
+    run = make_run({"gradient": 1.0, "hydra": 2.0, "nix": 4.0}, name=f"day-{day}", changes=json.loads(definition))
+    prior = first.description.name
+    started = f"2026-12-{day}T01:00:00Z"
+    return replace(
+        run, description=replace(run.description, started=started, prior_complete_run=prior, rechecked_tool=rechecked)
+    )
+
+
+def test_test_code_versions_after_several_updates(make_run: MakeRun) -> None:
+    first = make_run(SECONDS)
+    [first_limit] = DEFINITION["known_limits"]
+    nix = update_with_test_code(make_run, first, [], ["nix"], "second", 26, "second")
+    hydra = update_with_test_code(make_run, first, [nix], ["hydra"], "second", 27, "second")
+    merged = merge_later_tool_runs(first, [nix, hydra])
+    assert merged.test_code_versions() == {"gradient": 1, "hydra": 2, "nix": 2}
+    assert merged.benchmark.known_limits == (first_limit, "second")
+    other_code = update_with_test_code(make_run, first, [nix], ["hydra"], "third", 27, "third")
+    merged = merge_later_tool_runs(first, [nix, other_code])
+    assert merged.test_code_versions() == {"gradient": 1, "hydra": 3, "nix": 2}
+    assert merged.benchmark.known_limits == (first_limit, "second", "third")
+    others = update_with_test_code(make_run, first, [nix], None, "second", 27, "second")
+    merged = merge_later_tool_runs(first, [nix, others])
+    assert merged.test_code_versions() == {}
+    assert merged.benchmark.known_limits == ("second",)
+
+
+def test_new_tool_joins_after_the_test_code_changed(tmp_path: Path, make_run: MakeRun) -> None:
+    first = make_run(SECONDS)
+    earlier = merge_later_tool_runs(first, [])
+    tools = newer_tools({"gradient": "1.0", "hydra": "1.0", "nix": "3"})
+    changed = {name: {**tool, "start_program": f"{tool['start_program']}-new-steps"} for name, tool in tools.items()}
+    newer = json.dumps({**DEFINITION, "tools": changed, "known_limits": ["nix has no queue."]})
+    with pytest.raises(ValueError, match="Choose the tools to measure with --tools"):
+        make_rerun_benchmark(newer, earlier, None)
+    definition, rechecked = make_rerun_benchmark(newer, earlier, ["nix"])
+    run = make_run({"gradient": 1.01, "nix": 4.0}, name="later", changes=json.loads(definition))
+    later = replace(
+        run,
+        description=replace(
+            run.description,
+            started="2026-12-26T01:00:00Z",
+            prior_complete_run=first.description.name,
+            rechecked_tool=rechecked,
+        ),
+    )
+    merged = merge_later_tool_runs(first, [later])
+    assert merged.test_code_versions() == {"gradient": 1, "hydra": 1, "nix": 2}
+    assert merged.benchmark.known_limits == (*DEFINITION["known_limits"], "nix has no queue.")
+    copy_run_to_local_results(first, tmp_path / "benchmark")
+    copy_run_to_local_results(later, tmp_path / "benchmark")
+    build_website({}, tmp_path / "benchmark", tmp_path / "site")
+    for page in ("scheduler/index.html", "scheduler/chain/index.html"):
+        assert "nix measured on 2026-12-26 with test code version 2" in (tmp_path / "site" / page).read_text()
 
 
 def test_folder_of_an_update_is_rejected_and_stopped_updates_are_ignored(tmp_path: Path, make_run: MakeRun) -> None:

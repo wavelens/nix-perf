@@ -4,8 +4,9 @@
 import json
 import math
 from collections.abc import Collection, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import reduce
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
@@ -24,10 +25,18 @@ COMPARED_COMPUTER_FACTS = (
 
 
 @dataclass(frozen=True)
+class TestCodeVersion:
+    first_used: str
+    known_limits: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class MergedRun(LoadedRun):
     later_runs_by_tool: Mapping[str, RunDescription]
+    latest_test_version_by_tool: Mapping[str, TestCodeVersion]
     noise_checks_of_all_runs: Mapping[str, ToolComparison]
     are_all_runs_complete: bool
+    difference_sentences: tuple[str, ...] = ()
 
     @property
     def is_complete(self) -> bool:
@@ -36,6 +45,15 @@ class MergedRun(LoadedRun):
     def compare_repeated_tool(self) -> Mapping[str, ToolComparison]:
         return self.noise_checks_of_all_runs
 
+    def test_code_versions(self) -> dict[str, int]:
+        start_times = sorted({version.first_used for version in self.latest_test_version_by_tool.values()})
+        if len(start_times) == 1:
+            return {}
+        return {
+            tool: start_times.index(version.first_used) + 1
+            for tool, version in self.latest_test_version_by_tool.items()
+        }
+
 
 def ensure_same_test_setup(earlier: LoadedRun, later: LoadedRun) -> None:
     def test_setup(run: LoadedRun) -> tuple[Any, ...]:
@@ -43,9 +61,11 @@ def ensure_same_test_setup(earlier: LoadedRun, later: LoadedRun) -> None:
         return (
             benchmark.type,
             benchmark.test,
+            benchmark.machines,
             benchmark.possible_inputs,
             benchmark.size_with_name(run.description.size),
-            {name: (metric.unit, metric.better) for name, metric in benchmark.metrics.items()},
+            benchmark.timeout_seconds,
+            {name: replace(metric, relevance_description="") for name, metric in benchmark.metrics.items()},
             benchmark.features.keys(),
         )
 
@@ -56,12 +76,47 @@ def ensure_same_test_setup(earlier: LoadedRun, later: LoadedRun) -> None:
         raise ValueError("--update can only update runs made on this computer. Runs made on AWS can't be updated.")
     rechecked = later.description.rechecked_tool or ""
     before, after = earlier.benchmark.tools.get(rechecked), later.benchmark.tools.get(rechecked)
-    if not before or not after or before.start_program != after.start_program or test_setup(earlier) != test_setup(later):
+    if not before or not after or before.version != after.version or test_setup(earlier) != test_setup(later):
         raise ValueError("The test changed since the earlier run. Measure all tools again without --update.")
     if computers(earlier) != computers(later):
         raise ValueError("The earlier run used a different computer.")
     if earlier.description.random_value != later.description.random_value:
         raise ValueError(f"{later.description.name} and {earlier.description.name} have different random values.")
+
+
+def features_with_unseen_results(earlier: MergedRun, later: LoadedRun, tool: str) -> list[str]:
+    def results(run: LoadedRun, labels: Collection[str], feature: str) -> set[tuple[bool, bool]]:
+        return {
+            (item.feature_errors[feature] is None, feature in item.feature_partial_reasons)
+            for item in run.measurements
+            if item.tool in labels and item.failure is None
+        }
+
+    duplicate = earlier.benchmark.duplicate_labels
+    labels = {tool, duplicate.duplicate} if duplicate and duplicate.tool == tool else {tool}
+    return [
+        label
+        for name, label in later.benchmark.features.items()
+        if len(seen := results(earlier, labels, name)) == 1 and results(later, {tool}, name) - seen
+    ]
+
+
+def sentences_between_runs(earlier: MergedRun, later: LoadedRun) -> list[str]:
+    rechecked = later.description.rechecked_tool or ""
+    features = ", ".join(features_with_unseen_results(earlier, later, rechecked))
+    return [f"The second measurement of {rechecked} has other results for these features: {features}."] if features else []
+
+
+def versions_after_update(earlier: MergedRun, later: LoadedRun) -> dict[str, TestCodeVersion]:
+    rechecked = later.description.rechecked_tool or ""
+    is_same_code = (
+        earlier.benchmark.tools[rechecked].start_program == later.benchmark.tools[rechecked].start_program
+    )
+    known = earlier.latest_test_version_by_tool
+    first_used = known[rechecked].first_used if is_same_code else later.description.started
+    newest = TestCodeVersion(first_used, later.benchmark.known_limits)
+    versions = {tool: newest if version.first_used == first_used else version for tool, version in known.items()}
+    return versions | dict.fromkeys(tools_measured_again(later), newest)
 
 
 def tools_measured_again(run: LoadedRun) -> set[str]:
@@ -88,13 +143,17 @@ def add_later_tool_run(earlier: MergedRun, later: LoadedRun) -> MergedRun:
             earlier.noise_checks_of_all_runs[name],
             compare_measurements(name, metric, rechecked, earlier.measurements, rechecked, later.measurements, is_complete),
         )
-        for name, metric in later.benchmark.metrics.items()
+        for name, metric in earlier.benchmark.metrics.items()
     }
     measured = tools_measured_again(later)
     duplicate = earlier.benchmark.duplicate_labels
     replaced = measured | ({duplicate.duplicate} if duplicate and duplicate.tool in measured else set())
     definition = json.loads(earlier.definition)
-    definition["tools"] |= {tool: json.loads(later.definition)["tools"][tool] for tool in measured}
+    later_definition = json.loads(later.definition)
+    definition["tools"] |= {tool: later_definition["tools"][tool] for tool in measured}
+    versions = versions_after_update(earlier, later)
+    limits = [version.known_limits for version in sorted(versions.values(), key=lambda version: version.first_used)]
+    definition["known_limits"] = list(dict.fromkeys(chain.from_iterable(limits)))
     return MergedRun(
         earlier.description,
         json.dumps(definition),
@@ -104,8 +163,10 @@ def add_later_tool_run(earlier: MergedRun, later: LoadedRun) -> MergedRun:
             *(item for item in later.measurements if item.tool in measured),
         ],
         {**earlier.later_runs_by_tool, **dict.fromkeys(measured, later.description)},
+        versions,
         noise_checks,
         is_complete,
+        tuple(dict.fromkeys([*earlier.difference_sentences, *sentences_between_runs(earlier, later)])),
     )
 
 
@@ -116,6 +177,10 @@ def merge_later_tool_runs(complete: LoadedRun, later_runs: Iterable[LoadedRun]) 
         complete.environment,
         complete.measurements,
         {},
+        dict.fromkeys(
+            complete.benchmark.tools,
+            TestCodeVersion(complete.description.started, complete.benchmark.known_limits),
+        ),
         complete.compare_repeated_tool(),
         complete.is_complete,
     )
@@ -144,6 +209,9 @@ def make_rerun_benchmark(definition: str, earlier: MergedRun, chosen_tools: Coll
         for name, tool in benchmark.tools.items()
         if name in measured.tools and tool.start_program == measured.tools[name].start_program
     }
+    same_version = {
+        name for name, tool in benchmark.tools.items() if name in measured.tools and tool.version == measured.tools[name].version
+    }
     chosen = set(benchmark.tools.keys() - unchanged if chosen_tools is None else chosen_tools)
     unknown = chosen - benchmark.tools.keys()
     if unknown:
@@ -151,11 +219,14 @@ def make_rerun_benchmark(definition: str, earlier: MergedRun, chosen_tools: Coll
     if not chosen:
         raise ValueError("No tool changed since the earlier run. Choose tools with --tools.")
     failed = {item.tool for item in earlier.measurements if item.failure is not None}
-    usable = sorted(unchanged - chosen - failed, key=lambda tool: (tool != measured.duplicate_tool, tool))
+    comparable = unchanged if chosen_tools is None else unchanged | same_version
+    usable = sorted(
+        comparable - chosen - failed, key=lambda tool: (tool not in unchanged, tool != measured.duplicate_tool, tool)
+    )
     if not usable:
         raise ValueError(
-            "--update measures one unchanged tool a second time to check the computer, but the test or every other tool "
-            "changed or failed. Measure all tools again without --update."
+            "Every other tool changed or failed. Choose the tools to measure with --tools, or measure all tools again "
+            "without --update."
         )
     data = json.loads(definition)
     data["tools"] = {name: tool for name, tool in data["tools"].items() if name in chosen or name == usable[0]}

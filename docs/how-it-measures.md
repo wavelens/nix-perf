@@ -37,7 +37,7 @@ If a computer fails or the time runs out, the run keeps all finished measurement
 
 ## Measure Single Tools Again
 
-To measure only some tools again, use `--update` with the results folder of an earlier run of all tools. The new run uses the same inputs. It also measures one unchanged tool a second time to show whether the computer still gives the same values. The website shows the newest values of every tool together. This works only on the same computer and with an unchanged test, not on AWS.
+To measure only some tools again, use `--update` with the results folder of an earlier run of all tools. The new run uses the same inputs. It also measures one other tool with the same version a second time. The website shows the newest values of every tool together. It shows a failed noise check if the two measurements of this tool differ too much. If the test code changed in the meantime, name the tools with `--tools`. The website then numbers the versions of the test code and shows the number next to every tool that used a newer version. This works only on the same computer and with the same virtual machines, inputs, sizes, time limit, metrics and features, not on AWS.
 
 ## Publish Results
 

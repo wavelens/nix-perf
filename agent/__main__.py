@@ -87,13 +87,14 @@ def create_parser() -> argparse.ArgumentParser:
         "--update",
         type=Path,
         metavar="FOLDER",
-        help="Measure single tools again and add them to this earlier run of all tools. Needs the same computer and an unchanged test.",
+        help="Measure single tools again and add them to this earlier run of all tools. Needs the same computer, inputs and virtual machines.",
     )
     run.add_argument(
         "--tools",
         nargs="+",
         metavar="TOOL",
-        help="Tools to measure again with --update. The default is every tool that is new or has a different version.",
+        help="Tools to measure again with --update. The default is every tool that is new or changed since the earlier run. "
+        "Choose the tools yourself if the test code changed.",
     )
 
     aws = run.add_argument_group("AWS")

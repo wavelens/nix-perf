@@ -159,6 +159,7 @@ def write_benchmark_type_page(
             "link": f"{test}/index.html" if number == 0 else f"../runs/{run.description.name}/index.html",
             "run": run.description,
             "later_runs_by_tool": run.later_runs_by_tool,
+            "test_code_versions": run.test_code_versions(),
             "rows": measured_test_table_rows(run, relevance_descriptions[test]),
         }
         for test, name in test_names.items()

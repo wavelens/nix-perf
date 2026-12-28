@@ -100,5 +100,7 @@ def write_run_html_report(
             other_runs=other_runs,
             repeat_command=repeat_run_command(run),
             later_runs_by_tool=run.later_runs_by_tool if isinstance(run, MergedRun) else {},
+            test_code_versions=run.test_code_versions() if isinstance(run, MergedRun) else {},
+            difference_sentences=run.difference_sentences if isinstance(run, MergedRun) else (),
         )
     )
