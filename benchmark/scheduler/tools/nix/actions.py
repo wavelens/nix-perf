@@ -49,10 +49,21 @@ def enable_local_builds_and_wait_for_ci() -> None:
     server.succeed("/run/current-system/specialisation/server-builds-packages/bin/switch-to-configuration test")
 
 
+def build_command(repository_name: str) -> str:
+    packages = shlex.quote(f'(builtins.getFlake "{FLAKE_URLS[repository_name]}").hydraJobs')
+    return f"nix build --impure --no-link --expr {packages}"
+
+
+def start_flake_build(repository_name: str) -> None:
+    server.succeed(
+        f"systemd-run --quiet --collect --unit=nix-perf-build-{repository_name} --setenv=HOME=/root "
+        f"--setenv=PATH=/run/current-system/sw/bin /bin/sh -c {shlex.quote(build_command(repository_name))}",
+    )
+
+
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
     server.succeed(f"nix flake prefetch --refresh {FLAKE_URLS[repository_name]}")
-    packages = shlex.quote(f'(builtins.getFlake "{FLAKE_URLS[repository_name]}").hydraJobs')
-    command = f"nix build --impure --no-link --expr {packages} 2>&1"
+    command = f"{build_command(repository_name)} 2>&1"
     status, output = server.execute(command, timeout=dt.timedelta(seconds=timeout_seconds))
     if status != 0:
         raise ToolFailure(output or f"exit status {status}")

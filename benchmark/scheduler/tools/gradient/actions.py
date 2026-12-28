@@ -39,9 +39,7 @@ def wait_for_all_evaluations(has_reached_status: Callable[[dict[str, Any]], bool
 
 
 def queue_all_builds() -> None:
-    gradient_evaluations[:] = [
-        call_gradient(f"/tasks/benchmark/{name}/evaluate", "POST", {})["id"] for name in REPOSITORY_NAMES
-    ]
+    gradient_evaluations[:] = [start_evaluation(name) for name in REPOSITORY_NAMES]
     wait_for_all_evaluations(lambda details: details["phase_started_at"]["building"] is not None)
 
     startable_builds_not_queued = (
@@ -95,6 +93,10 @@ def enable_local_builds_and_wait_for_ci() -> None:
         return any(worker["capabilities"]["build"] and not worker["draining"] for worker in live)
 
     wait_for_condition(has_server_worker_for_builds)
+
+
+def start_flake_build(repository_name: str) -> None:
+    start_evaluation(repository_name)
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:

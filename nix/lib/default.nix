@@ -197,11 +197,11 @@ let
         } > $out/sleep_settings.json
       '';
 
-    writeMemoryOrCpuJobFlakeRepo =
+    writeResourceUseJobFlakeRepo =
       { pkgs, packagesByRepo }:
-      pkgs.runCommand "memory-or-cpu-job-flake" { } ''
+      pkgs.runCommand "resource-use-job-flake" { } ''
         mkdir $out
-        cp ${./memory_or_cpu_job_flake/flake.nix} $out/flake.nix
+        cp ${./resource_use_job_flake/flake.nix} $out/flake.nix
         echo ${
           lib.escapeShellArg (
             builtins.toJSON {

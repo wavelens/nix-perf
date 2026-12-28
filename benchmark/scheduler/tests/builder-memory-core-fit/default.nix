@@ -54,17 +54,13 @@ let
       memoryMiB = memoryGiB * 1024;
       diskMiB = 16 * 1024;
       configuration = {
-        imports = [ configuration ];
-        nix.settings = {
-          extra-sandbox-paths = [ "/build-attempts" ];
-          system-features = systemFeatures;
-        };
+        imports = [
+          configuration
+          ../../build_attempt_log.nix
+        ];
+        nix.settings.system-features = systemFeatures;
         # NixOS tests stop a virtual machine that runs out of memory. Here only the build must fail.
         boot.kernel.sysctl."vm.panic_on_oom" = 0;
-        systemd.tmpfiles.rules = [
-          "d /build-attempts 0777 root root"
-          "f /build-attempts/log 0666 root root"
-        ];
       };
     };
 in
@@ -72,7 +68,7 @@ in
   name = "Builder Choice Test";
   description = "The builders have different numbers of CPU cores and different amounts of memory. The packages need a lot of memory or CPU time, but don't declare it. The table shows which builder each scheduler chooses and what it does after a build ran out of memory.";
   steps = ./builder_choice_steps.py;
-  flake = lib-perf.writeMemoryOrCpuJobFlakeRepo { inherit pkgs packagesByRepo; };
+  flake = lib-perf.writeResourceUseJobFlakeRepo { inherit pkgs packagesByRepo; };
   repositoryNames = lib.attrNames packagesByRepo;
   testUseCapacityScheduler = true;
   features = {

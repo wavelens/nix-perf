@@ -24,6 +24,7 @@
           done
           for process_id in $process_ids; do wait $process_id; done
         '';
+        sleep = package: "sleep ${toString package.seconds}";
         cpu = package: ''
           for core in $(seq $NIX_BUILD_CORES); do
             { i=$((${toString package.additions} / NIX_BUILD_CORES)); while [ $i -gt 0 ]; do i=$((i-1)); done; } &

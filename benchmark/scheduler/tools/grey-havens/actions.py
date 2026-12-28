@@ -79,6 +79,14 @@ def build_command(name: str, url: str) -> str:
     return f"mkdir -p {directory} && ({slurm_build_command(url)} > {directory}/outputs 2> {directory}/log; echo $? > {directory}/status)"
 
 
+def start_flake_build(repository_name: str) -> None:
+    url = FLAKE_URLS[repository_name]
+    server.succeed(
+        f"systemd-run --quiet --collect --unit=nix-perf-build-{repository_name} --setenv=HOME=/root "
+        f"--setenv=PATH=/run/current-system/sw/bin /bin/sh -c {shlex.quote(build_command(repository_name, url))}",
+    )
+
+
 def queue_all_builds() -> None:
     server.succeed(f"rm -rf {BUILD_DIRECTORY}")
 
@@ -89,12 +97,8 @@ def queue_all_builds() -> None:
         assert all(state == "PD" for state in states), f"a job started before the release of the builders: {states}"
         return len(states)
 
-    for expected_jobs, (name, url) in enumerate(FLAKE_URLS.items(), start=1):
-        command = shlex.quote(build_command(name, url))
-        server.succeed(
-            f"systemd-run --quiet --collect --unit=nix-perf-build-{name} --setenv=HOME=/root "
-            f"--setenv=PATH=/run/current-system/sw/bin /bin/sh -c {command}"
-        )
+    for expected_jobs, name in enumerate(REPOSITORY_NAMES, start=1):
+        start_flake_build(name)
         wait_for_condition(lambda expected=expected_jobs: count_waiting_jobs() == expected)
 
 

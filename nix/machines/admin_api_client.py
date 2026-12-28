@@ -30,8 +30,13 @@ def wait_for_connected_workers(worker_count: int) -> None:
     wait_for_condition(has_all_workers)
 
 
-def evaluate_repository(repository_name: str, timeout_seconds: float) -> str:
+def start_evaluation(repository_name: str) -> str:
     evaluation: str = call_gradient(f"/tasks/benchmark/{repository_name}/evaluate", "POST", {})["id"]
+    return evaluation
+
+
+def evaluate_repository(repository_name: str, timeout_seconds: float) -> str:
+    evaluation = start_evaluation(repository_name)
 
     finished_evaluation = f"/tasks/benchmark/{repository_name}/evaluations?evaluation_ids={evaluation}&status=terminal"
     try:

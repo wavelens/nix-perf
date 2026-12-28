@@ -90,7 +90,7 @@ in
     testUseCapacityScheduler = mkOption {
       type = types.bool;
       default = false;
-      description = "Whether the builders of this test have different CPU cores or memory. If true, schedulers use their settings for such builders and every builder can build as many packages at the same time as it has CPU cores. Only schedulers use this.";
+      description = "Whether schedulers use their settings for builders with different CPU cores or memory. If true, Gradient uses its default scheduling policy and every builder can build as many packages at the same time as it has CPU cores. Only schedulers use this.";
     };
 
     possibleInputs = mkOption {

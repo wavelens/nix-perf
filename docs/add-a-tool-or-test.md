@@ -20,6 +20,7 @@ Tools of the same type define the same functions, so a single test works with al
 - `release_and_wait_for_failures()`: let all builders start, then return as soon as the CI system reports every flake as failed
 - `count_waiting_packages()`: count of `hydraJobs` that the CI system didn't build because a dependency failed, read from its records or log
 - `evaluate_and_build_flake(repository_name, timeout_seconds)`: evaluate one flake and build all of its `hydraJobs` while all builders run. Raise `ToolFailure` with the reason if this fails.
+- `start_flake_build(repository_name)`: start the evaluation of a new flake and the builds of all its `hydraJobs`, then return without waiting for them
 - `enable_local_builds_and_wait_for_ci()`: switch the server to its NixOS specialisation `server-builds-packages`, which allows builds on the server. Return as soon as the CI system accepts work again.
 - `build_log_command(derivation)`: the shell command that prints the complete log of a finished build. It runs on the server after `evaluate_and_build_flake` and gets the path of the `.drv` file.
 - `check_package_listed(store_path)`: fail if the server doesn't list the finished package yet. It runs right after the time measurement of a build and reads no package content.
@@ -55,7 +56,7 @@ See `benchmark/scheduler/tools/hydra/` for a complete example.
 - `flake`: Folder with `flake.nix` inside. The client serves it as a git repository. `FLAKE_URLS` contains the address of each repository. The file `benchmark.json` next to `flake.nix` contains the selected input and the system.
 - `repositoryNames`: names of these git repositories, `[ "flake1" ]` by default. The names are in `REPOSITORY_NAMES` in Python and `repositoryNames` in NixOS settings.
 - `maxBuildsPerBuilder`: Number of packages that every builder can build at the same time, 32 by default. Only schedulers use this. Tools get it as a module argument with the same name.
-- `testUseCapacityScheduler`: Whether the builders have different CPU cores or memory, `false` by default. If true, schedulers use their settings for such builders and every builder can build as many packages at the same time as it has CPU cores. Name the machines `builder1`, `builder2` and so on. They all get the configuration that the tool has for `builder`.
+- `testUseCapacityScheduler`: Whether schedulers use their settings for builders with different CPU cores or memory, `false` by default. If true, Gradient uses its default scheduling policy and every builder can build as many packages at the same time as it has CPU cores. Name the machines `builder1`, `builder2` and so on. They all get the configuration that the tool has for `builder`.
 - `possibleInputs`: List of inputs. A random value selects the inputs for the run.
 - `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a `--max-runtime` that covers all measurements.
 - `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest. `relevanceDescription` says why users of the tool care about this value. The website shows it as "Why it is important".

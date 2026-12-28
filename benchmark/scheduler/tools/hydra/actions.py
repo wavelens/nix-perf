@@ -99,13 +99,17 @@ def enable_local_builds_and_wait_for_ci() -> None:
     wait_for_connected_builders()
 
 
+def start_flake_build(repository_name: str) -> None:
+    call_hydra(f"/api/push?jobsets=benchmark:{repository_name}", "POST")
+
+
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
     def read_jobset_status() -> dict[str, Any]:
         [status] = [status for status in read_jobset_statuses() if status["name"] == repository_name]
         return status
 
     previous_check = read_jobset_status()["lastcheckedtime"]
-    call_hydra(f"/api/push?jobsets=benchmark:{repository_name}", "POST")
+    start_flake_build(repository_name)
 
     def finished_jobset_status() -> dict[str, Any] | None:
         status = read_jobset_status()
