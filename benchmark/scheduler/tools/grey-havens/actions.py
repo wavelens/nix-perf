@@ -39,12 +39,16 @@ def finished_builds() -> list[str]:
     return server.succeed(f"ls {BUILD_DIRECTORY}/*/status 2>/dev/null || true").split()
 
 
-def wait_for_ci_and_builder() -> None:
+def wait_for_slurm_services() -> None:
     server.wait_for_unit("slurmdbd.service")
     server.wait_for_open_port(6819)
     server.wait_for_unit("slurmctld.service")
     server.wait_for_unit("slurmrestd.service")
     server.wait_for_open_port(6820)
+
+
+def wait_for_ci_and_builder() -> None:
+    wait_for_slurm_services()
     # The plugin reads the state of its jobs from the accounting daemon, which
     # knows them once the controller has registered the cluster.
     server.wait_until_succeeds("sacctmgr --noheader --parsable2 list cluster format=cluster | grep -q .")
@@ -80,11 +84,12 @@ def build_command(name: str, url: str) -> str:
 
 
 def start_flake_build(repository_name: str) -> None:
-    url = FLAKE_URLS[repository_name]
-    server.succeed(
-        f"systemd-run --quiet --collect --unit=nix-perf-build-{repository_name} --setenv=HOME=/root "
-        f"--setenv=PATH=/run/current-system/sw/bin /bin/sh -c {shlex.quote(build_command(repository_name, url))}",
-    )
+    start_build_service(repository_name, build_command(repository_name, FLAKE_URLS[repository_name]))
+
+
+def wait_until_commits_are_queued(repository_names: list[str]) -> None:
+    for name in repository_names:
+        server.wait_until_succeeds(f"grep --quiet '^planned ' {BUILD_DIRECTORY}/{name}/log")
 
 
 def queue_all_builds() -> None:
@@ -141,6 +146,11 @@ def count_successful_builds() -> int:
 
 def enable_local_builds_and_wait_for_ci() -> None:
     server.succeed("/run/current-system/specialisation/server-builds-packages/bin/switch-to-configuration test")
+
+
+def continue_flake_build_after_server_restart(repository_name: str) -> None:
+    wait_for_slurm_services()
+    start_flake_build(repository_name)
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:

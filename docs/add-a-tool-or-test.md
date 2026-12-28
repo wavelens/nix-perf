@@ -21,6 +21,9 @@ Tools of the same type define the same functions, so a single test works with al
 - `count_waiting_packages()`: count of `hydraJobs` that the CI system didn't build because a dependency failed, read from its records or log
 - `evaluate_and_build_flake(repository_name, timeout_seconds)`: evaluate one flake and build all of its `hydraJobs` while all builders run. Raise `ToolFailure` with the reason if this fails.
 - `start_flake_build(repository_name)`: start the evaluation of a new flake and the builds of all its `hydraJobs`, then return without waiting for them
+- `wait_until_commits_are_queued(repository_names)`: return when the tool has added all packages from `start_flake_build` to its queue
+- `get_cancel_function(repository_names)`: a function that cancels the builds of all these repositories at the same time, in the way that users of the tool do it. Look up everything it needs before you return it, because the test measures its time.
+- `continue_flake_build_after_server_restart(repository_name)`: do what users of the tool have to do after a restart of the server, so that the builds from `start_flake_build` continue. Do nothing if the tool continues without help.
 - `enable_local_builds_and_wait_for_ci()`: switch the server to its NixOS specialisation `server-builds-packages`, which allows builds on the server. Return as soon as the CI system accepts work again.
 - `build_log_command(derivation)`: the shell command that prints the complete log of a finished build. It runs on the server after `evaluate_and_build_flake` and gets the path of the `.drv` file.
 - `check_package_listed(store_path)`: fail if the server doesn't list the finished package yet. It runs right after the time measurement of a build and reads no package content.

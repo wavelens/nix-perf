@@ -88,6 +88,19 @@ def running_vms_for_machine_name(machine_name: str) -> list[Any]:
     return [vm for vm in machines_qemu if re.fullmatch(rf"{re.escape(machine_name)}\d*", vm.name)]
 
 
+def count_builder_slots() -> int:
+    return sum(int(builder.succeed("nproc")) for builder in running_vms_for_machine_name("builder"))
+
+
+def start_background_script(vm: Any, unit: str, script: str, output_file: str) -> None:
+    vm.succeed(
+        f"rm --force {output_file}",
+        f"systemd-run --quiet --collect --unit={unit} --setenv=PATH=/run/current-system/sw/bin"
+        f" /run/current-system/sw/bin/bash -c {shlex.quote(script)}",
+    )
+    vm.wait_until_succeeds(f"test -s {output_file}", timeout=60)
+
+
 def read_vm_cpu_time_ms(vm: Any) -> float:
     user, nice, system, _, _, interrupts, soft_interrupts = vm.succeed("head -1 /proc/stat").split()[1:8]
     ticks = sum(map(int, (user, nice, system, interrupts, soft_interrupts)))
@@ -111,12 +124,7 @@ def sync_and_wait_for_vms_idle(vms: list[Any]) -> None:
 
 
 def start_memory_log_and_return_initial_use(vm: Any) -> int:
-    vm.succeed(
-        f"rm --force {MEMORY_USE_FILE}",
-        "systemd-run --quiet --collect --unit=record-memory-use --setenv=PATH=/run/current-system/sw/bin"
-        f" /run/current-system/sw/bin/bash -c {shlex.quote(RECORD_MEMORY_USE_SCRIPT)}",
-    )
-    vm.wait_until_succeeds(f"test -s {MEMORY_USE_FILE}", timeout=60)
+    start_background_script(vm, "record-memory-use", RECORD_MEMORY_USE_SCRIPT, MEMORY_USE_FILE)
     return int(vm.succeed(f"head -n 1 {MEMORY_USE_FILE}"))
 
 
@@ -128,13 +136,18 @@ def stop_memory_recording(vm: Any) -> list[int]:
     return [int(line) for line in vm.succeed(f"cat {MEMORY_USE_FILE}").splitlines()]
 
 
-def call_api_from_vm(url: str, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None) -> Any:
+def curl_args_for_request(method: str, body: Any, headers: dict[str, str]) -> list[str]:
     command = ["curl", "--fail", "--silent", "--show-error", "--cookie", "cookies", "--cookie-jar", "cookies"]
     command += ["--request", method, "--header", "Accept: application/json"]
-    for name, value in (headers or {}).items():
+    for name, value in headers.items():
         command += ["--header", f"{name}: {value}"]
     if body is not None:
         command += ["--header", "Content-Type: application/json", "--data", json.dumps(body)]
+    return command
+
+
+def call_api_from_vm(url: str, method: str = "GET", body: Any = None, headers: dict[str, str] | None = None) -> Any:
+    command = curl_args_for_request(method, body, headers or {})
     # QEMU can drop parts of long command output, so a shared folder transfers the reply.
     client.succeed(f"{shlex.join([*command, url])} > /tmp/shared/{API_REPLY_FILE}")
     reply = (client.shared_dir / API_REPLY_FILE).read_text()
@@ -181,10 +194,11 @@ def restrict_vm_to_cpu_threads(machine: Any, cpu_threads: list[int]) -> None:
             os.sched_setaffinity(thread, cpu_threads)
 
 
-def restart_vm_on_same_cpu_threads(machine: Any) -> None:
+def restart_vm_on_same_cpu_threads(machine: Any, seconds_off: float = 0) -> None:
     cpu_threads = sorted(os.sched_getaffinity(get_qemu_thread_ids(machine)[0]))
     machine.succeed("sync")
     machine.shutdown()
+    time.sleep(seconds_off)
     machine.start()
     restrict_vm_to_cpu_threads(machine, cpu_threads)
     machine.wait_for_unit("multi-user.target", timeout=dt.timedelta(minutes=5))

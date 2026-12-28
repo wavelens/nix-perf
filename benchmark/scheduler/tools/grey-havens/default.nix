@@ -72,7 +72,10 @@ let
 in
 {
   version = "nsh ${inputs.nix-scheduler-hook.shortRev or "dirty"} on Nix ${nix.version}";
-  actions = ./actions.py;
+  actions = [
+    ../../nix_build_service_steps.py
+    ./actions.py
+  ];
 
   machines = {
     client = remoteCache.clientConfiguration;

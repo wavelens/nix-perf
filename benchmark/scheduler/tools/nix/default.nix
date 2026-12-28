@@ -8,7 +8,10 @@ let
 in
 {
   inherit (pkgs.nix) version;
-  actions = ./actions.py;
+  actions = [
+    ../../nix_build_service_steps.py
+    ./actions.py
+  ];
 
   machines = {
     client = remoteCache.clientConfiguration;

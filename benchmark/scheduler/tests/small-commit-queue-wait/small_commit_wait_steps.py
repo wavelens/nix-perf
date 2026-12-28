@@ -26,10 +26,6 @@ def count_large_packages_in_flake() -> int:
     return sum(len(settings["packagesByRepo"][name]) for name in LARGE_REPOSITORIES)
 
 
-def count_builder_slots() -> int:
-    return sum(int(builder.succeed("nproc")) for builder in running_vms_for_machine_name("builder"))
-
-
 def build_new_small_commit() -> float:
     commit_new_input("small", ["input"])
     start = time.monotonic()

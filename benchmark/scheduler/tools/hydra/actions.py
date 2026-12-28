@@ -48,11 +48,9 @@ def set_builder_builds_enabled(enabled: bool) -> None:
     )
 
 
-def queue_all_builds() -> None:
-    call_hydra(f"/api/push?jobsets={','.join(f'benchmark:{name}' for name in REPOSITORY_NAMES)}", "POST")
-
+def wait_until_commits_are_queued(repository_names: list[str]) -> None:
     def evaluated_jobsets() -> list[dict[str, Any]] | None:
-        statuses = read_jobset_statuses()
+        statuses = [status for status in read_jobset_statuses() if status["name"] in repository_names]
         return statuses if all(status["nrtotal"] > 0 or has_error(status) for status in statuses) else None
 
     statuses = wait_for_condition(evaluated_jobsets)
@@ -65,6 +63,11 @@ def queue_all_builds() -> None:
         return has_finished_loading and status["buildCount"] == queued_builds
 
     wait_for_condition(has_loaded_all_builds)
+
+
+def queue_all_builds() -> None:
+    call_hydra(f"/api/push?jobsets={','.join(f'benchmark:{name}' for name in REPOSITORY_NAMES)}", "POST")
+    wait_until_commits_are_queued(REPOSITORY_NAMES)
 
 
 def build_evaluated_flakes() -> None:
@@ -101,6 +104,18 @@ def enable_local_builds_and_wait_for_ci() -> None:
 
 def start_flake_build(repository_name: str) -> None:
     call_hydra(f"/api/push?jobsets=benchmark:{repository_name}", "POST")
+
+
+def get_cancel_function(repository_names: list[str]) -> Callable[[], Any]:
+    evaluations = [call_hydra(f"/jobset/benchmark/{name}/evals")["evals"][0]["id"] for name in repository_names]
+    urls = [f"{HYDRA_URL}/eval/{evaluation}/cancel" for evaluation in evaluations]
+    request = curl_args_for_request("POST", None, {"Referer": HYDRA_URL})
+    command = shlex.join([*request, "--parallel", "--parallel-immediate", "--fail-early", *urls])
+    return lambda: client.succeed(f"{command} > /dev/null")
+
+
+def continue_flake_build_after_server_restart(repository_name: str) -> None:
+    pass
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:

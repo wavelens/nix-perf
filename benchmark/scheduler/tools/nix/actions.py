@@ -55,10 +55,17 @@ def build_command(repository_name: str) -> str:
 
 
 def start_flake_build(repository_name: str) -> None:
-    server.succeed(
-        f"systemd-run --quiet --collect --unit=nix-perf-build-{repository_name} --setenv=HOME=/root "
-        f"--setenv=PATH=/run/current-system/sw/bin /bin/sh -c {shlex.quote(build_command(repository_name))}",
-    )
+    start_build_service(repository_name, build_command(repository_name))
+
+
+def wait_until_commits_are_queued(repository_names: list[str]) -> None:
+    for name in repository_names:
+        unit = f"nix-perf-build-{name}.service"
+        server.wait_until_succeeds(f"journalctl --unit={unit} | grep 'derivations will be built' > /dev/null")
+
+
+def continue_flake_build_after_server_restart(repository_name: str) -> None:
+    start_flake_build(repository_name)
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
