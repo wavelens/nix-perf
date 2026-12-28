@@ -1,0 +1,58 @@
+{
+  "0": {
+    "architecture": "x86_64",
+    "cpu_frequency_governor": "performance",
+    "cpu_model": "AMD EPYC 7702P 64-Core Processor",
+    "cpu_threads": 128,
+    "kernel": "6.18.65",
+    "load_average_at_start": 28.29,
+    "machine_type": "Super Server",
+    "memory_gib": 504,
+    "parallel_measurements": 1,
+    "separate_cpu_cores": true,
+    "virtual_machines": {
+      "evix": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sfjx5gki5a70k2zr6698afx614jlgldy-nixos-system-client-test"
+        }
+      },
+      "evix-duplicate": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sfjx5gki5a70k2zr6698afx614jlgldy-nixos-system-client-test"
+        }
+      },
+      "fix": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/y0wrxm08fc02fg7g39h69r3d81ws8n16-nixos-system-client-test"
+        }
+      },
+      "gradient": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/v5n81cphxgdapsp21csm1g1dzalzssvs-nixos-system-client-test"
+        }
+      },
+      "iets": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/w360bn9yl80r829gk49rn2d2nwrg73gj-nixos-system-client-test"
+        }
+      },
+      "nix": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/00msclzrklj7bx80kwhdf6iq32zg17w1-nixos-system-client-test"
+        }
+      },
+      "nix-eval-jobs": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/mhjcpm8zj2phc1nfzpl7xyxbdwzg97mf-nixos-system-client-test"
+        }
+      }
+    }
+  }
+}
