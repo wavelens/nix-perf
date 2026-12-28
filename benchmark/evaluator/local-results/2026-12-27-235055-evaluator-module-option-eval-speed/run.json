@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-235055-evaluator-module-option-eval-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "cd36aa2dc216580de8646ccb34754f190f5ce5a81902ba81e25160ee277c6767",
+  "revision": "unknown",
+  "commit_time": 1798415393,
+  "app": "evaluator-all-module-option-eval-speed",
+  "started": "2026-12-27T23:50:55Z",
+  "finished": "2026-12-28T00:06:27Z",
+  "random_round": null,
+  "random_signature_hex": null
+}
