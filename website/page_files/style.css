@@ -95,12 +95,12 @@ select { margin-left: 0.5rem; max-width: 100%; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 0.6rem 1.5rem 0.6rem 0; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-tbody tr:last-child td { border-bottom: 0; }
+tbody tr:last-child :is(th, td) { border-bottom: 0; }
 th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .number { text-align: right; }
 .features { margin-top: 1.75rem; }
-.features tbody th { color: var(--text); font-size: 1rem; }
-.features :is(th, td):not(:first-child) { text-align: center; padding-right: 0; }
+.features tbody th { min-width: 14rem; color: var(--text); font-size: 1rem; white-space: normal; }
+.features :is(th, td):not(:first-child) { text-align: center; padding-inline: 0.6rem; }
 .supported, .partly-supported, .unsupported { font-weight: 700; }
 .partly-supported { color: light-dark(#8a6100, #f2c744); }
 :is(th, td):last-child { padding-right: 0; }
