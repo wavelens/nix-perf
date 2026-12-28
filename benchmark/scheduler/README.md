@@ -25,6 +25,7 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 - `unchanged-package-check-speed`: a commit that changes 1 of 5,001 packages. It shows the time per unchanged package, compared to a flake with 501 packages.
 - `remote-build-memory-benchmark`: 640 packages that wait for 20 seconds each, 32 at the same time. It shows how much additional memory the server needs during these builds.
 - `failed-commit-report-speed`: one package fails while 5,000 packages that depend on it wait in the queue. It shows the time until the scheduler reports the commit as failed.
+- `builder-memory-core-fit`: packages that need a lot of memory or CPU time, on three builders with different numbers of CPU cores and different amounts of memory. A table shows which builder each scheduler chooses and what it does after a build ran out of memory.
 - `tool-feature-support`: a table that shows which tool builds packages with which Nix feature
 
 The `dispatch-speed` tests evaluate every flake first. All 16 builders are connected by then, but can't start builds. The time starts with their release and ends with the completion of the last package. For grey-havens it includes the start of the Slurm job on the resumed builder, the walk of the graph over `ssh-ng` and the copy of the finished closure back to the server. For Nix it includes the loading of the dependency graph.
@@ -33,7 +34,7 @@ The first result is this time divided by the number of packages, in milliseconds
 
 The server never builds packages itself, so the builders also build the packages that an evaluation needs. Only `tool-feature-support` allows builds on the server, for features that don't work without them. The table shows these with a yellow check mark.
 
-Every builder can build 32 packages at the same time with 2 CPU cores, which makes 512 on all builders. Gradient uses its scheduling policy `round-robin` for this, because its default policy also limits the builds to the free CPU cores. Its worker opens at most 64 connections to Nix on a builder. The default of 304 for 32 packages can need more memory than a builder has.
+Every builder can build 32 packages at the same time with 2 CPU cores, which makes 512 on all builders. Gradient uses its scheduling policy `round-robin` for this, because its default policy also limits the builds to the free CPU cores. Its worker opens at most 64 connections to Nix on a builder. The default of 304 for 32 packages can need more memory than a builder has. `builder-memory-core-fit` is an exception: each of its builders can build one package per CPU core at the same time and Gradient uses its default policy.
 
 Every tool asks a remote binary cache for each package before it builds it. `empty_cache.nix` runs this cache with nginx on the client. It has no packages and answers 404 after 60 milliseconds on average and after 1 second for 1% of the packages. It uses HTTPS and HTTP/2, like cache.nixos.org. The tools send different numbers of requests at the same time and the benchmark keeps their defaults.
 

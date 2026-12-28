@@ -31,7 +31,7 @@ rec {
     '';
   };
 
-  sshBuilds = { nodes, maxBuildsPerBuilder, ... }: {
+  sshBuilds = { nodes, testUseCapacityScheduler, ... }: {
     imports = [ ciRootSshToBuilders ];
 
     nix = {
@@ -42,7 +42,8 @@ rec {
         sshUser = "root";
         sshKey = "/etc/builder-ssh-key";
         system = pkgs.stdenv.hostPlatform.system;
-        maxJobs = maxBuildsPerBuilder;
+        maxJobs = builder.nix.settings.max-jobs;
+        speedFactor = if testUseCapacityScheduler then builder.virtualisation.cores else 1;
         supportedFeatures = builder.nix.settings.system-features;
       }) (lib.filterAttrs (vmName: _: lib.hasPrefix "builder" vmName) nodes);
     };

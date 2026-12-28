@@ -5,6 +5,21 @@
 let
   emptyCache = import ../../empty_cache.nix { inherit pkgs; };
   buildMachines = import ../../build_machines.nix { inherit pkgs lib; };
+
+  chooseBuilderByLoadAndCores = { testUseCapacityScheduler, ... }: {
+    services.hydra.queueRunner.settings = lib.mkIf testUseCapacityScheduler {
+      machineFreeFn = "DynamicWithMaxJobLimit";
+      machineSortFn = "CpuCoreCountWithSpeedFactor";
+    };
+  };
+
+  pauseBuilderBySlotsOnly = { testUseCapacityScheduler, ... }: {
+    # Every builder is above these limits, so it gets no builds in the mode Dynamic. The default mode Static ignores them.
+    services.hydra-builder.settings = lib.mkIf (!testUseCapacityScheduler) {
+      cpuPsiThreshold = -1.0;
+      load1Threshold = -1.0;
+    };
+  };
 in
 {
   inherit (pkgs.hydra) version;
@@ -16,6 +31,7 @@ in
     server = { config, timeoutSeconds, ... }: {
       imports = [
         ../../../../nix/machines/postgres_vm_settings.nix
+        chooseBuilderByLoadAndCores
         emptyCache.serverConfiguration
         buildMachines.noServerBuilds
         buildMachines.sshBuilds
@@ -62,16 +78,16 @@ in
     };
 
     builder = { maxBuildsPerBuilder, ... }: {
-      imports = [ buildMachines.sshBuilder ];
+      imports = [
+        buildMachines.sshBuilder
+        pauseBuilderBySlotsOnly
+      ];
 
       services.hydra-builder = {
         enable = true;
         queueRunnerAddr = "http://server:50051";
         settings = {
           maxJobs = maxBuildsPerBuilder;
-          # Every builder is above these limits, so it gets no builds in the mode Dynamic. The default mode Static ignores them.
-          cpuPsiThreshold = -1.0;
-          load1Threshold = -1.0;
         };
       };
     };

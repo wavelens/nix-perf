@@ -87,6 +87,12 @@ in
 
     maxBuildsPerBuilder = positiveOption 32 "Number of packages that every builder can build at the same time. Only schedulers use this.";
 
+    testUseCapacityScheduler = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Whether the builders of this test have different CPU cores or memory. If true, schedulers use their settings for such builders and every builder can build as many packages at the same time as it has CPU cores. Only schedulers use this.";
+    };
+
     possibleInputs = mkOption {
       type = types.addCheck (types.nonEmptyListOf types.nonEmptyStr) lib.allUnique;
       description = "All inputs that a run can select. The functions prepare, measure and check get the selected input as their argument.";

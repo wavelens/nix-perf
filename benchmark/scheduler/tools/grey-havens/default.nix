@@ -21,6 +21,17 @@ let
 
   selectBuilders = lib.filterAttrs (vmName: _: lib.hasPrefix "builder" vmName);
 
+  featuresOfSomeBuilders =
+    nodes:
+    let
+      features = lib.mapAttrsToList (_: builder: builder.nix.settings.system-features) (
+        selectBuilders nodes
+      );
+    in
+    lib.subtractLists (lib.foldl' lib.intersectLists (lib.head features) features) (
+      lib.unique (lib.concatLists features)
+    );
+
   # Slurm expects the same slurm.conf on every machine: the controller, the
   # node list and the partition come from the test's builders.
   slurmConfiguration =
@@ -33,7 +44,13 @@ let
         clusterName = "benchmark";
         controlMachine = "server";
         nodeName = lib.mapAttrsToList (
-          vmName: builder: "${vmName} CPUs=${toString builder.virtualisation.cores} State=UNKNOWN"
+          vmName: builder:
+          let
+            slurmFeatures = lib.intersectLists (featuresOfSomeBuilders nodes) builder.nix.settings.system-features;
+          in
+          "${vmName} CPUs=${toString builder.virtualisation.cores} "
+          + lib.optionalString (slurmFeatures != [ ]) "Features=${lib.concatStringsSep "," slurmFeatures} "
+          + "State=UNKNOWN"
         ) builders;
         partitionName = [
           "benchmark Nodes=${lib.concatStringsSep "," (lib.attrNames builders)} Default=YES MaxTime=INFINITE Exclusive=NODE State=UP"
@@ -60,69 +77,92 @@ in
   machines = {
     client = emptyCache.clientConfiguration;
 
-    server = { nodes, maxBuildsPerBuilder, ... }: {
-      imports = [
-        slurmConfiguration
-        emptyCache.serverConfiguration
-        buildMachines.noServerBuilds
-        buildMachines.ciRootSshToBuilders
-      ];
+    server =
+      {
+        nodes,
+        maxBuildsPerBuilder,
+        testUseCapacityScheduler,
+        ...
+      }:
+      {
+        imports = [
+          slurmConfiguration
+          emptyCache.serverConfiguration
+          buildMachines.noServerBuilds
+          buildMachines.ciRootSshToBuilders
+        ];
 
-      services.slurm = {
-        server.enable = true;
-        rest.enable = true;
-        enableStools = true;
-        dbdserver = {
+        services.slurm = {
+          server.enable = true;
+          rest.enable = true;
+          enableStools = true;
+          dbdserver = {
+            enable = true;
+            storagePassFile = "${pkgs.writeText "nix-perf-database-password" databasePassword}";
+            # The REST daemon passes the JWT of the plugin on to the accounting daemon.
+            extraConfig = ''
+              AuthAltTypes=auth/jwt
+              AuthAltParameters=jwt_key=/var/spool/slurmctld/jwt_hs256.key
+            '';
+          };
+        };
+        systemd.tmpfiles.rules = [ "f /var/spool/slurmctld/jwt_hs256.key 0400 slurm slurm - ${jwtKey}" ];
+        # The controller registers the cluster with the accounting daemon when it starts.
+        systemd.services.slurmctld = {
+          after = [ "slurmdbd.service" ];
+          wants = [ "slurmdbd.service" ];
+        };
+
+        services.mysql = {
           enable = true;
-          storagePassFile = "${pkgs.writeText "nix-perf-database-password" databasePassword}";
-          # The REST daemon passes the JWT of the plugin on to the accounting daemon.
-          extraConfig = ''
-            AuthAltTypes=auth/jwt
-            AuthAltParameters=jwt_key=/var/spool/slurmctld/jwt_hs256.key
+          package = pkgs.mariadb;
+          initialScript = pkgs.writeText "nix-perf-database-init.sql" ''
+            CREATE USER 'slurm'@'localhost' IDENTIFIED BY '${databasePassword}';
+            GRANT ALL PRIVILEGES ON slurm_acct_db.* TO 'slurm'@'localhost';
+          '';
+          ensureDatabases = [ "slurm_acct_db" ];
+          ensureUsers = [
+            {
+              name = "slurm";
+              ensurePermissions."slurm_acct_db.*" = "ALL PRIVILEGES";
+            }
+          ];
+        };
+
+        environment = {
+          systemPackages = [ pkgs.gitMinimal ];
+          etc."nix/nsh-settings.conf".text = ''
+            job-scheduler = slurm
+            slurm-state-dir = /root/nsh
+            systems = ${system}
+            remote-building = true
+            node-max-jobs = ${
+              # The value 0 stands for the number of CPU cores of the reserved builder.
+              toString (
+                if testUseCapacityScheduler then
+                  0
+                else
+                  lib.max maxBuildsPerBuilder (lib.head (lib.attrValues (selectBuilders nodes))).virtualisation.cores
+              )
+            }
+            system-features = nsh ${toString (featuresOfSomeBuilders nodes)}
+            slurm-feature-params = ${
+              builtins.toJSON (
+                lib.genAttrs (featuresOfSomeBuilders nodes) (constraints: {
+                  inherit constraints;
+                })
+              )
+            }
+            ssh-user = root
           '';
         };
-      };
-      systemd.tmpfiles.rules = [ "f /var/spool/slurmctld/jwt_hs256.key 0400 slurm slurm - ${jwtKey}" ];
-      # The controller registers the cluster with the accounting daemon when it starts.
-      systemd.services.slurmctld = {
-        after = [ "slurmdbd.service" ];
-        wants = [ "slurmdbd.service" ];
-      };
 
-      services.mysql = {
-        enable = true;
-        package = pkgs.mariadb;
-        initialScript = pkgs.writeText "nix-perf-database-init.sql" ''
-          CREATE USER 'slurm'@'localhost' IDENTIFIED BY '${databasePassword}';
-          GRANT ALL PRIVILEGES ON slurm_acct_db.* TO 'slurm'@'localhost';
-        '';
-        ensureDatabases = [ "slurm_acct_db" ];
-        ensureUsers = [
-          {
-            name = "slurm";
-            ensurePermissions."slurm_acct_db.*" = "ALL PRIVILEGES";
-          }
-        ];
+        # The plugin lets the builder ask the remote caches, not the server.
+        nix.settings = {
+          plugin-files = "${nsh}/lib/nsh.so";
+          builders-use-substitutes = true;
+        };
       };
-
-      environment = {
-        systemPackages = [ pkgs.gitMinimal ];
-        etc."nix/nsh-settings.conf".text = ''
-          job-scheduler = slurm
-          slurm-state-dir = /root/nsh
-          systems = ${system}
-          remote-building = true
-          node-max-jobs = ${toString (lib.max maxBuildsPerBuilder (lib.head (lib.attrValues (selectBuilders nodes))).virtualisation.cores)}
-          ssh-user = root
-        '';
-      };
-
-      # The plugin lets the builder ask the remote caches, not the server.
-      nix.settings = {
-        plugin-files = "${nsh}/lib/nsh.so";
-        builders-use-substitutes = true;
-      };
-    };
 
     builder = {
       imports = [

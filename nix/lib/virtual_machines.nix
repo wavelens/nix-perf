@@ -8,6 +8,7 @@
   test,
   tool,
   vmNames,
+  machineNameWithoutNumber,
 }:
 let
   servesFlake = test.flake != null;
@@ -31,11 +32,13 @@ let
     systemd.tmpfiles.rules = lib.mkIf servesFlake [ "d /srv/git 0755 git git" ];
   };
 
-  sharedConfiguration = { nodes, ... }: {
+  sharedConfiguration = { nodes, config, ... }: {
     imports = [ kernelBridgeNetwork.virtualMachineModule ];
     _module.args = {
       inherit repositoryNames;
-      inherit (test) timeoutSeconds maxBuildsPerBuilder;
+      inherit (test) timeoutSeconds testUseCapacityScheduler;
+      maxBuildsPerBuilder =
+        if test.testUseCapacityScheduler then config.virtualisation.cores else test.maxBuildsPerBuilder;
     };
     documentation.enable = false;
     system.extraDependencies = test.storePaths;
@@ -80,7 +83,7 @@ kernelBridgeNetwork.startInOwnNetwork
       lib.genAttrs (vmNames machineName machine) (_: {
         imports = [
           machine.configuration
-          (tool.machines.${machineName} or { })
+          (tool.machines.${machineName} or tool.machines.${machineNameWithoutNumber machineName} or { })
         ]
         ++ lib.optional (machineName == "client") clientConfiguration;
 

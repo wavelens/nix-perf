@@ -21,7 +21,7 @@ in
   machines = {
     client = emptyCache.clientConfiguration;
 
-    server = {
+    server = { testUseCapacityScheduler, ... }: {
       imports = [
         (import ../../../../nix/machines/gradient_ci_worker.nix inputs)
         (import ../../../../nix/machines/gradient_ci_server_benchmark.nix inputs)
@@ -34,7 +34,7 @@ in
 
       services.gradient = {
         # The default policy also limits builds to the free CPU cores of a builder.
-        scheduler.scoringPolicy = "round-robin";
+        scheduler.scoringPolicy = if testUseCapacityScheduler then "resource-aware" else "round-robin";
         state.caches.main.upstream_caches = [
           {
             type = "external";

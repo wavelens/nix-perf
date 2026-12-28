@@ -33,6 +33,8 @@ let
     else
       lib.genList (index: "${machineName}${toString (index + 1)}") machine.machineCount;
 
+  machineNameWithoutNumber = name: lib.head (builtins.match "(.*[^0-9])[0-9]*" name);
+
   makeArguments = pkgs: {
     inherit
       pkgs
@@ -195,6 +197,21 @@ let
         } > $out/sleep_settings.json
       '';
 
+    writeMemoryOrCpuJobFlakeRepo =
+      { pkgs, packagesByRepo }:
+      pkgs.runCommand "memory-or-cpu-job-flake" { } ''
+        mkdir $out
+        cp ${./memory_or_cpu_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              coreutils = "${pkgs.coreutils}";
+              inherit packagesByRepo;
+            }
+          )
+        } > $out/package_settings.json
+      '';
+
     writeFailingDependentJobFlakeRepo =
       {
         pkgs,
@@ -312,7 +329,10 @@ let
         checkTool =
           name: tool:
           let
-            unknownMachines = lib.subtractLists (lib.attrNames test.machines) (lib.attrNames tool.machines);
+            testMachines = lib.attrNames test.machines;
+            unknownMachines = lib.subtractLists (testMachines ++ map machineNameWithoutNumber testMachines) (
+              lib.attrNames tool.machines
+            );
           in
           lib.throwIf (name == "all" || lib.hasSuffix duplicateSuffix name)
             "${type}: a tool can't have the name ${name}."
@@ -341,6 +361,7 @@ let
                   lib
                   test
                   vmNames
+                  machineNameWithoutNumber
                   ;
                 tool = checkTool name tool;
                 name = "${type}-${name}-${testName}";
