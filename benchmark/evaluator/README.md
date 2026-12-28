@@ -19,6 +19,7 @@ Every command line tool gets the address of the flake with its commit, for examp
 - `ifd-import-speed`: one package that imports 500 files from other builds, 50 of them one after another
 - `shared-dependency-evaluation-speed`: 20,000 jobs that share 20,000 dependencies, and 20,000 jobs with one dependency of their own each. The difference shows how much work parallel workers repeat.
 - `git-repo-copy-speed`: a flake in a Git repository with 50,000 files, compared to the same flake in a repository with 2 files. It shows how fast a tool copies a repository into the Nix store.
+- `filtered-source-copy-speed`: 200 packages that select 10,000 files of their repository with a filter function, compared to the same packages without source files. It shows how fast a tool filters source files and copies them into the Nix store.
 - `flake-evaluation-memory`: 50,000 jobs with 20 environment variables and 5 dependencies each. It shows the highest memory use and its growth with every additional job.
 - `module-option-eval-speed`: 1,000 modules with 80 options each, compared to 1,000 modules with 4 options each. It shows how fast a tool evaluates the module system of NixOS.
 - `repeated-nixpkgs-import-speed`: 240 jobs that each import nixpkgs with their own overlay, compared to 40 such jobs. It shows the additional time for every further import.

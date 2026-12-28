@@ -324,6 +324,21 @@ let
         cp ${./self_source_job_flake/flake.nix} $out/flake.nix
       '';
 
+    writeFilteredFolderSourcePackagesFlake =
+      {
+        pkgs,
+        folderCount,
+        filesPerFolder,
+        selectedFilePrefix,
+      }:
+      pkgs.runCommand "filtered-source-job-flake" { } ''
+        mkdir $out
+        cp ${./filtered_source_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (builtins.toJSON { inherit folderCount filesPerFolder selectedFilePrefix; })
+        } > $out/folder_file_counts_and_name_prefix.json
+      '';
+
     writeSingleFeatureFlake =
       pkgs:
       pkgs.runCommand "single-feature-flake" { } ''
