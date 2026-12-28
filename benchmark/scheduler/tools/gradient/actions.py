@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+PACKAGE_STORE_MACHINE_KIND = "builder"
+SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
+MIN_ACTIVE_BUILD_SLOT_SHARE = 1
 started_evaluations: dict[str, str] = {}
 
 

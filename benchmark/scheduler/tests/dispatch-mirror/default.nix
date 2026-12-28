@@ -69,7 +69,7 @@ in
     "The time starts after the evaluation of all flakes. The results say nothing about evaluation speed."
     "The packages compile for real, so the time is mostly their build time. The tools differ in how they spread the packages over the four builders and in the time they add around every build."
     "Each package is built once per measurement with a fresh salt. Its inputs are in the store of every virtual machine before the start, so nothing is downloaded or built twice."
-    "The builders have 12 CPU cores and 24 GiB of memory each, enough for Firefox, LLVM and GHC. Every builder builds one package at a time for Nix, nix-grpc-store, Hydra and Gradient; grey-havens builds the whole graph of a flake as one Slurm job on one builder, with up to 12 packages at a time there."
+    "The builders have 12 CPU cores and 24 GiB of memory each, enough for Firefox, LLVM and GHC. Every builder builds one package at a time for Nix, nix-grpc-store, tribuchet, Hydra and Gradient; grey-havens builds the whole graph of a flake as one Slurm job on one builder, with up to 12 packages at a time there."
     "All builders are connected before the time starts. Gradient and grey-havens can pause builders. Hydra can't, so the benchmark sets a load limit that no builder can meet and lifts it at the start."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."
   ];

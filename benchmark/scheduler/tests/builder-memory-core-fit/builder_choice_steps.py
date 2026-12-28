@@ -4,8 +4,9 @@
 from dataclasses import dataclass
 
 COMMIT_TIMEOUT_SECONDS = 900
-BUILD_ATTEMPT_LOG_DIR = "/build-attempts"
+BUILD_ATTEMPT_LOG = "/run/build-attempts"
 BUILDER_WITH_MOST_CORES = "builder3"
+REPOSITORY_WITH_REQUIRED_SYSTEM_FEATURE = "memory-per-core"
 
 
 @dataclass
@@ -19,12 +20,18 @@ class BuildAttempt:
 
 @dataclass
 class CommitResult:
-    built: bool
+    error: str | None
     scheduler_timed_out: bool
     attempts: list[BuildAttempt]
     killed_processes: int
 
+    @property
+    def built(self) -> bool:
+        return self.error is None
+
     def describe(self) -> str:
+        if not self.attempts:
+            return f"No builder started a package.\n{self.error}"
         attempts = [
             f"{attempt.package} on {attempt.builder} with {attempt.cores} cores: {'not finished' if attempt.end is None else 'built'}"
             for attempt in sorted(self.attempts, key=lambda attempt: attempt.start)
@@ -37,8 +44,9 @@ class CommitResult:
 def read_build_attempts() -> list[BuildAttempt]:
     attempts: list[BuildAttempt] = []
     for builder in running_vms_for_machine_name("builder"):
+        builder.require_unit_state("build-process-log.service")
         running: dict[str, BuildAttempt] = {}
-        for line in builder.succeed(f"cat {BUILD_ATTEMPT_LOG_DIR}/log").splitlines():
+        for line in builder.succeed(f"cat {BUILD_ATTEMPT_LOG}").splitlines():
             package, event, seconds, cores = line.split()
             if event == "start":
                 running[package] = BuildAttempt(package, builder.name, int(cores), int(seconds), None)
@@ -58,7 +66,7 @@ def count_killed_processes() -> int:
 def build_commit(repository_name: str) -> CommitResult:
     killed_before = count_killed_processes()
     for builder in running_vms_for_machine_name("builder"):
-        builder.succeed(f": > {BUILD_ATTEMPT_LOG_DIR}/log")
+        builder.succeed(f": > {BUILD_ATTEMPT_LOG}")
     start = time.monotonic()
     error = None
     try:
@@ -66,11 +74,12 @@ def build_commit(repository_name: str) -> CommitResult:
     except ToolFailure as failure:
         error = str(failure)
     timed_out = error is not None and time.monotonic() - start >= COMMIT_TIMEOUT_SECONDS
-    result = CommitResult(error is None, timed_out, read_build_attempts(), count_killed_processes() - killed_before)
+    result = CommitResult(error, timed_out, read_build_attempts(), count_killed_processes() - killed_before)
     print(f"{repository_name}:\n{result.describe()}")
     if not timed_out:
-        assert result.attempts, f"No builder started a package of {repository_name}: {error}"
-        assert result.built or result.killed_processes > 0, f"{repository_name} failed with enough memory: {error}"
+        is_start_required = SUPPORTS_CUSTOM_SYSTEM_FEATURES or repository_name != REPOSITORY_WITH_REQUIRED_SYSTEM_FEATURE
+        assert result.attempts or not is_start_required, f"No builder started a package of {repository_name}: {error}"
+        assert result.built or result.killed_processes > 0 or not (result.attempts or is_start_required), f"{repository_name} failed with enough memory: {error}"
     return result
 
 

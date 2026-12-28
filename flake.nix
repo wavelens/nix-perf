@@ -21,6 +21,14 @@
         niks3.follows = "niks3";
       };
     };
+    tribuchet = {
+      url = "github:Mic92/tribuchet";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        treefmt-nix.follows = "";
+        nix-darwin.follows = "";
+      };
+    };
     iets.url = "github:numtide/iets";
     evix.url = "github:manic-systems/evix";
     fix.url = "github:psyclyx/fix";

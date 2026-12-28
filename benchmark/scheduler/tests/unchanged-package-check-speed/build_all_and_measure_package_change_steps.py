@@ -21,8 +21,9 @@ def commit_and_build_package(repository_name: str) -> float:
     return time.monotonic() - start
 
 
-def count_test_packages_in_builder_store(name_pattern: str) -> int:
-    return int(builder.succeed(f"nix path-info --all | grep --count --extended-regexp -- '-{name_pattern}$'"))
+def count_test_packages_in_result_machine_store(name_pattern: str) -> int:
+    [machine] = running_vms_for_machine_name(PACKAGE_STORE_MACHINE_KIND)
+    return int(machine.succeed(f"nix path-info --all | grep --count --extended-regexp -- '-{name_pattern}$'"))
 
 
 def prepare(selected_input: str) -> None:
@@ -54,5 +55,5 @@ def check(selected_input: str) -> None:
         "unchanged-package-[0-9]+": sum(read_job_counts().values()),
         "changed-package": len(REPOSITORY_NAMES) * (2 + ROUND_COUNT),
     }
-    found = {pattern: count_test_packages_in_builder_store(pattern) for pattern in expected}
-    assert found == expected, f"Expected these packages on the builder: {expected}, but found {found}."
+    found = {pattern: count_test_packages_in_result_machine_store(pattern) for pattern in expected}
+    assert found == expected, f"Expected these packages: {expected}, but found {found}."

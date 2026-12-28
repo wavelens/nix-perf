@@ -47,7 +47,12 @@
             "-c"
             ''
               set -e
-              log_attempt() { echo "$pname $1 $(date +%s) $NIX_BUILD_CORES" >> /build-attempts/log; }
+              log_attempt() {
+                attempt="$PWD/build-attempt,$pname,$1,$(date +%s),$NIX_BUILD_CORES"
+                mkdir "$attempt"
+                ln -s "$PATH/true" "$attempt/true"
+                "$attempt/true"
+              }
               log_attempt start
               ${commands.${package.kind} package}
               log_attempt success

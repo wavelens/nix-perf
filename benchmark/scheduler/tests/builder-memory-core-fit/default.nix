@@ -56,7 +56,7 @@ let
       configuration = {
         imports = [
           configuration
-          ../../build_attempt_log.nix
+          ../../build_process_log.nix
         ];
         nix.settings.system-features = systemFeatures;
         # NixOS tests stop a virtual machine that runs out of memory. Here only the build must fail.
@@ -128,6 +128,7 @@ in
     "Nix can't read how many CPU cores a builder has. In its settings, the speed factor of each builder is its number of CPU cores, as an admin would enter it by hand. Hydra sorts builders by CPU cores and pauses builders under high CPU or memory load. Gradient uses its default scheduler settings, which consider free memory, CPU cores and earlier builds."
     "grey-havens reserves a whole builder for each commit, so all packages of one commit run on the same builder. Slurm gets no preferred builder. Its manual advises to use small builders first and the smallest one is already first in the list."
     "nix-grpc-store sends a build to a builder that already has many of its dependencies, or to the one with the most free build slots. Memory doesn't affect the choice, and it doesn't repeat builds that ran out of memory. It has no setting for either."
+    "In tribuchet, a builder with a free build slot takes the next waiting build. Memory and CPU cores don't affect the choice and it doesn't repeat builds that ran out of memory. All builds get one CPU core count from the server. Here that count is 8, the core count of the largest builder. The builders can't offer custom system features such as `eight-cores`, so no builder accepts the package that needs it."
     "The table doesn't show how long the retries take. A commit without a result after 15 minutes counts as failed. The test doesn't cancel it, so it can still use a builder during the next commits."
   ];
 }

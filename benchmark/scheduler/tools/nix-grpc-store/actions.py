@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+PACKAGE_STORE_MACHINE_KIND = "builder"
+SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
+MIN_ACTIVE_BUILD_SLOT_SHARE = 1
 NIKS3_CACHE_ADDRESS = "http://server:5751"
 PACKAGE_BUILD_COMMAND_PREFIX = 'nix build --store "$(cat /etc/nix-grpc-store-url)" --eval-store auto --no-print-missing'
 
@@ -56,3 +59,8 @@ def verify_delivered_package(store_path: str) -> None:
     public_key = server.succeed("cat /etc/package-signing-keys/public").strip()
     download = ["nix", "copy", "--from", NIKS3_CACHE_ADDRESS, "--to", "/root/delivered-packages", store_path]
     client.succeed(shlex.join([*download, "--option", "trusted-public-keys", public_key]))
+
+
+def continue_flake_build_after_server_restart(repository_name: str) -> None:
+    wait_for_ci_and_builder()
+    start_flake_build(repository_name)

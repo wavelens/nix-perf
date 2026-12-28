@@ -24,6 +24,7 @@ def prepare(selected_input: str) -> None:
 
 
 def measure(selected_input: str) -> None:
+    [package_machine] = running_vms_for_machine_name(PACKAGE_STORE_MACHINE_KIND)
     counts = read_dependency_build_counts()
     builds_per_chain = counts["buildsPerChain"]
     dependencies_per_chain = [
@@ -35,7 +36,7 @@ def measure(selected_input: str) -> None:
         package = client.succeed(f"nix eval --raw {REPOSITORIES_DIRECTORY}/flake1#hydraJobs.job.outPath")
         sync_and_wait_for_vms_idle(machines_qemu)
         evaluate_and_build_flake("flake1", BUILD_TIMEOUT_SECONDS)
-        start_times = [float(line) for line in builder.succeed(f"cat {package}").split()]
+        start_times = [float(line) for line in package_machine.succeed(f"cat {package}").split()]
         assert len(start_times) == builds_per_chain * len(dependencies_per_chain), "Some start times are missing."
         seconds = {dependencies: 0.0 for dependencies in milliseconds}
         for chain, dependencies in enumerate(dependencies_per_chain):

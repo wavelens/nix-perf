@@ -11,6 +11,7 @@ in
   actions = [
     ../../nix_build_service_steps.py
     ../../nix_build_commands.py
+    ../../nix_build_server_steps.py
     ./actions.py
   ];
 

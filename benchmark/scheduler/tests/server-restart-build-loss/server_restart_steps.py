@@ -36,14 +36,29 @@ def wait_for_listed_packages(store_paths: list[str]) -> None:
     wait_for_condition(are_all_listed, LONGEST_BUILD_SECONDS)
 
 
+def wait_for_busy_builders_with_stable_builds() -> None:
+    needed_builds = MIN_ACTIVE_BUILD_SLOT_SHARE * count_builder_slots()
+    last_count = 0
+    last_change = time.monotonic()
+
+    def is_build_count_stable() -> bool:
+        nonlocal last_count, last_change
+        count = count_running_builds()
+        if count != last_count:
+            last_count = count
+            last_change = time.monotonic()
+        return count >= needed_builds and time.monotonic() - last_change >= SECONDS_BEFORE_SHUTDOWN
+
+    wait_for_condition(is_build_count_stable, timeout_seconds=300)
+    print(f"{last_count} builds run at the start of the shutdown.")
+
+
 def restart_server_during_builds(repository_names: list[str]) -> tuple[float, float]:
     store_paths = [path for name in repository_names for path in read_package_paths(name)]
     used_before = sum_builder_seconds_in_use()
     for name in repository_names:
         start_flake_build(name)
-    wait_for_condition(lambda: count_running_builds() == count_builder_slots(), timeout_seconds=300)
-    time.sleep(SECONDS_BEFORE_SHUTDOWN)
-    assert count_running_builds() == count_builder_slots(), "A build ended before the server restart."
+    wait_for_busy_builders_with_stable_builds()
 
     start = time.monotonic()
     restart_vm_on_same_cpu_threads(server, SECONDS_WITHOUT_SERVER)

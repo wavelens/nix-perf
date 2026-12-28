@@ -44,11 +44,6 @@ def start_flake_build(repository_name: str) -> None:
     start_build_service(repository_name, build_command(repository_name))
 
 
-def continue_flake_build_after_server_restart(repository_name: str) -> None:
-    wait_for_ci_and_builder()
-    start_flake_build(repository_name)
-
-
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
     server.succeed(f"nix flake prefetch --refresh {FLAKE_URLS[repository_name]}")
     command = f"{build_command(repository_name)} 2>&1"

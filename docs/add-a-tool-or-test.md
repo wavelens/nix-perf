@@ -10,8 +10,11 @@ Benchmark types are folders inside `benchmark/`, such as `benchmark/scheduler/`.
 - `machines.<name>`: NixOS settings that install the tool on the test machines
 - `actions`: Python file, or a list of Python files, with the functions that control the tool
 
-Tools of the same type define the same functions, so a single test works with all of them. Each scheduler defines these functions.
+Tools of the same type define the same functions, so a single test works with all of them. Each scheduler defines these constants and functions.
 
+- `PACKAGE_STORE_MACHINE_KIND`: `"builder"` if the Nix store of the builders contains the finished packages, `"server"` if only the store of the server contains them
+- `SUPPORTS_CUSTOM_SYSTEM_FEATURES`: `False` if builders of the tool can't offer system features that an admin made up, otherwise `True`
+- `MIN_ACTIVE_BUILD_SLOT_SHARE`: `1` if the tool uses every free CPU core on all builders while enough packages wait. Otherwise a smaller share, because some cores stay idle.
 - `wait_for_ci_and_builder()`: return as soon as the CI system accepts work and knows the flake
 - `set_builder_builds_enabled(enabled)`: let the connected builders start builds, or stop them from doing so. Tools without a build queue do nothing here.
 - `queue_all_builds()`: evaluate the `hydraJobs` of every flake. Return as soon as the builds only wait for a builder.

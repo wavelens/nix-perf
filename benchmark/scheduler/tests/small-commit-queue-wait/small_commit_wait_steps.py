@@ -3,7 +3,7 @@
 
 import statistics
 
-BUILD_ATTEMPT_LOG = "/build-attempts/log"
+BUILD_ATTEMPT_LOG = "/run/build-attempts"
 SMALL_COMMIT_COUNT = 10
 SMALL_COMMIT_TIMEOUT_SECONDS = 3600
 LARGE_COMMITS_TIMEOUT_SECONDS = 3600
@@ -36,6 +36,8 @@ def build_new_small_commit() -> float:
 def prepare(selected_input: str) -> None:
     server.wait_until_succeeds("curl --fail --silent https://client/nix-cache-info", timeout=60)
     wait_for_ci_and_builder()
+    for builder in running_vms_for_machine_name("builder"):
+        builder.require_unit_state("build-process-log.service")
     evaluate_and_build_flake("small", SMALL_COMMIT_TIMEOUT_SECONDS)
     sync_and_wait_for_vms_idle([server])
 

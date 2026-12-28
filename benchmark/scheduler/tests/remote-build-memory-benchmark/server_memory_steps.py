@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: MIT
 
 
-def count_test_packages_in_builder_store() -> int:
-    packages = builder.succeed("nix path-info --all").split()
+def count_test_packages_in_result_machine_store() -> int:
+    [machine] = running_vms_for_machine_name(PACKAGE_STORE_MACHINE_KIND)
+    packages = machine.succeed("nix path-info --all").split()
     return sum(re.search(r"-sleep-package-\d+$", package) is not None for package in packages)
 
 
@@ -12,7 +13,7 @@ def prepare(selected_input: str) -> None:
     wait_for_ci_and_builder()
     set_builder_builds_enabled(False)
     queue_all_builds()
-    assert count_test_packages_in_builder_store() == 0, "The builder has packages of this test before the measurement."
+    assert count_test_packages_in_result_machine_store() == 0, "Packages of this test exist before the measurement."
     sync_and_wait_for_vms_idle(machines_qemu)
 
 
@@ -30,5 +31,5 @@ def measure(selected_input: str) -> None:
 def check(selected_input: str) -> None:
     [name] = REPOSITORY_NAMES
     settings = json.loads(client.succeed(f"cat {REPOSITORIES_DIRECTORY}/{name}/sleep_settings.json"))
-    expected, built = settings["packageCount"], count_test_packages_in_builder_store()
-    assert built == expected, f"Expected {expected} packages on the builder, but found {built}."
+    expected, built = settings["packageCount"], count_test_packages_in_result_machine_store()
+    assert built == expected, f"Expected {expected} packages, but found {built}."

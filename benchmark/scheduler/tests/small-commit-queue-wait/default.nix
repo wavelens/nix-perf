@@ -53,7 +53,7 @@ in
       diskMiB = 16 * 1024;
       configuration.imports = [
         configuration
-        ../../build_attempt_log.nix
+        ../../build_process_log.nix
       ];
     };
   };
@@ -72,7 +72,7 @@ in
     "There is one large commit per builder because grey-havens reserves a whole builder for each commit in this benchmark. Its plugin can also start one Slurm job for each package. The test does not measure this mode and its result can be different."
     "Hydra can share build time evenly between repositories. The tested version reads the used build time of a repository only when it loads the repository for the first time. In this test, all repositories count as unused, so Hydra builds in the order of arrival."
     "The test uses the default order of each scheduler. In Hydra and Gradient, an admin can move single builds or commits to the front by hand."
-    "Nix has no queue for all commits. Every nix build command waits for a free build slot on its own, so the order depends on chance. It also leaves some build slots free for a few seconds while packages wait. nix-grpc-store gives a free build slot to the nix build command with the fewest running builds."
+    "Nix has no queue for all commits. Every nix build command waits for a free build slot on its own, so the order depends on chance. It also leaves some build slots free for a few seconds while packages wait. nix-grpc-store gives a free build slot to the nix build command with the fewest running builds. tribuchet builds in the order of arrival, but every nix build command adds only twice as many packages to its queue as all builders can build at the same time."
     "Every builder can build as many packages at the same time as it has CPU cores. Gradient uses its default scheduler settings."
     "The test asks Hydra and Gradient for the result with pauses that grow with the waiting time. This makes the measured time up to 1% too long, or 0.1 seconds."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."

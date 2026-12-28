@@ -50,6 +50,7 @@ def check(selected_input: str) -> None:
     waiting_packages = count_waiting_packages()
     expected = read_failure_settings()["dependentCount"]
     assert waiting_packages == expected, f"{waiting_packages} packages waited instead of {expected}."
-    built = [path for path in builder.succeed("nix path-info --all").splitlines() if not path.endswith(".drv")]
+    [machine] = running_vms_for_machine_name(PACKAGE_STORE_MACHINE_KIND)
+    built = [path for path in machine.succeed("nix path-info --all").splitlines() if not path.endswith(".drv")]
     built_dependents = [path for path in built if "-dependent-package-" in path]
     assert not built_dependents, f"The builder built packages that depend on the failed package: {built_dependents[:3]}"

@@ -7,8 +7,8 @@ evaluation_milliseconds = 0.0
 
 def count_built_outputs() -> int:
     test_packages = r"/-(node|graph)-[0-9]+[-x][0-9]+$/p"
-    for builder in running_vms_for_machine_name("builder"):
-        builder.succeed(f"nix path-info --all | sed -nE '{test_packages}' > /tmp/shared/{builder.name}-packages")
+    for machine in running_vms_for_machine_name(PACKAGE_STORE_MACHINE_KIND):
+        machine.succeed(f"nix path-info --all | sed -nE '{test_packages}' > /tmp/shared/{machine.name}-packages")
     # Builders copy packages from each other, so each package counts only once.
     return int(client.succeed("sort --unique /tmp/shared/*-packages | wc --lines"))
 
@@ -29,7 +29,7 @@ def prepare(selected_input: str) -> None:
     start = time.monotonic()
     queue_all_builds()
     evaluation_milliseconds = (time.monotonic() - start) * 1000
-    assert count_built_outputs() == 0, "The builders have packages of this test before the measurement."
+    assert count_built_outputs() == 0, "Packages of this test exist before the measurement."
 
 
 def measure(selected_input: str) -> None:
@@ -46,4 +46,4 @@ def measure(selected_input: str) -> None:
 def check(selected_input: str) -> None:
     expected = count_packages_to_build()
     built = count_built_outputs()
-    assert built == expected, f"Expected {expected} packages on the builders, but found {built}."
+    assert built == expected, f"Expected {expected} packages, but found {built}."
