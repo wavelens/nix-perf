@@ -36,7 +36,7 @@
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 5;
   knownLimits = [
-    "The second result is an evaluation after a commit that changes one file. It is also divided by the number of all files."
+    "The time after a commit that changes one file is also divided by the number of all files."
     "The files contain random text in 200 folders. Real repositories mix small and large files."
     "The only package of the flake needs the path of the repository in the Nix store, so no tool can skip the copy."
     "Gradient is a server and fetches the repository from a Git server on the same machine for every commit. It also compresses the repository and saves it in its binary cache before it reports the evaluation as finished. The other tools read the repository from the disk and only copy it into the Nix store. The repository has only a few commits and Git packed its files into one archive like after a clone. A long history can make the download slower."

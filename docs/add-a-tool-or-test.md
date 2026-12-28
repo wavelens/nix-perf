@@ -48,7 +48,7 @@ Each evaluator defines these functions.
 - `evaluate_flake(repository_name, timeout_seconds)`: evaluate the `hydraJobs` of one flake and write all .drv files. Raise `ToolFailure` with the reason if this fails. `evaluate_flake_as_user(command, timeout_seconds)` does this for a command and also finds errors in its JSON output.
 - `evaluate_all_flake_jobs(repository_name, timeout_seconds)`: evaluate every job in the `hydraJobs` of one flake with all workers and write all .drv files. Raise `ToolFailure` with the reason if this fails.
 - `evaluate_all_flake_jobs_cached(repository_name, timeout_seconds)`: the same with the evaluation cache of the tool, if it has one. The file `job_attributes_file_path(repository_name)` contains the attribute of every job. Put `get_flake_address(repository_name)` in front of it to get the address.
-- `last_reported_drv_store_paths_command(repository_name)`: shell command that prints the paths of the .drv files that the tool reported for the last evaluation of all jobs. Return `None` if the command of the tool doesn't print them.
+- `last_reported_drv_store_paths_command(repository_name)`: shell command that prints the paths of the .drv files that the tool reported for the last evaluation with any of these functions. Return `None` if the command of the tool doesn't print them.
 
 Tools with a PostgreSQL database import `nix/machines/postgres_vm_settings.nix`, so they all get the same settings.
 

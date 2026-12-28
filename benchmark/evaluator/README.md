@@ -26,9 +26,13 @@ Every command line tool gets the address of the flake with its commit, for examp
 - `real-package-evaluation-speed`: 32 large packages such as Linux, Firefox and GHC. nixpkgs is an input of the flake.
 - `tool-feature-support`: a table that shows which tool supports which Nix feature
 
-`derivation-graph-write-speed` and `ifd-import-speed` evaluate the same flake three times. First everything is new. Then nothing has changed, which shows if a tool has an evaluation cache. Last, only the upper half of the graph is new and the .drv files of the lower half exist already. Before that, each tool evaluates a different version of the flake once, so the first start of the program doesn't count.
+`derivation-graph-write-speed`, `ifd-import-speed`, `shared-dependency-evaluation-speed`, `monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` measure four states: no .drv files known, some known after a commit, all known after a commit and the same commit again. Before that, each tool evaluates a different flake or commit once, so the first start of the program doesn't count.
 
-`monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` measure four states: no .drv files known, some known after a commit, all known after a commit and the same commit again.
+Most tests repeat their evaluations, use the median and wait until the machine is idle before every timed evaluation. There are these exceptions:
+
+- `monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` run the first evaluation only once per measurement.
+- `git-repo-copy-speed` and `flake-evaluation-memory` run every evaluation only once per measurement.
+- `tool-feature-support` doesn't wait for an idle machine.
 
 All graphs work at any size. The arguments at the top of each `default.nix` set it. Only the list of large packages in `real-package-evaluation-speed` ends at 32.
 

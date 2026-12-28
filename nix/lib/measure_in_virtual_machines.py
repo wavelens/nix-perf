@@ -155,7 +155,11 @@ def call_api_from_vm(url: str, method: str = "GET", body: Any = None, headers: d
 
 
 def create_client_git_repository(repository_name: str, flake_directory: str, system: str, selected_input: str) -> None:
-    inputs = {"input": f"{selected_input}-{repository_name}", "shared_input": selected_input}
+    inputs = {
+        "input": f"{selected_input}-{repository_name}",
+        "shared_input": selected_input,
+        "commit_only_value": selected_input,
+    }
     selected = shlex.quote(json.dumps({**inputs, "system": system, "repository_name": repository_name}))
     repository = f"{REPOSITORIES_DIRECTORY}/{repository_name}"
     git = f"git -C {repository} -c user.name=client -c user.email=client@localhost"

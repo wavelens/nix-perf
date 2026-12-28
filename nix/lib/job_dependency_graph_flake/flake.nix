@@ -14,12 +14,12 @@
       sharedLayerBreadth = jobCount / sharedLayerCount;
 
       mkPackage =
-        name: dependencies:
+        name: input: dependencies:
         derivation {
           inherit name;
           inherit (selected) system;
-          salt = selected.input;
-          sum = builtins.foldl' (sum: number: sum + number) 0 (
+          salt = input;
+          sum = builtins.foldl' (sum: number: sum + number) (builtins.stringLength name) (
             builtins.genList (number: number) additionsPerDerivation
           );
           builder = "/bin/sh";
@@ -33,7 +33,7 @@
         layerBelow: layer:
         builtins.genList (
           column:
-          mkPackage "shared-${toString layer}-${toString column}" (
+          mkPackage "shared-${toString layer}-${toString column}" selected.shared_input (
             if layerBelow == [ ] then [ ] else [ (builtins.elemAt layerBelow column) ]
           )
         ) sharedLayerBreadth;
@@ -41,7 +41,7 @@
 
       getDependency =
         {
-          separate-dependencies = job: mkPackage "separate-${toString job}" [ ];
+          separate-dependencies = job: mkPackage "separate-${toString job}" selected.shared_input [ ];
           shared-dependencies =
             job: builtins.elemAt topLayer (job - job / sharedLayerBreadth * sharedLayerBreadth);
         }
@@ -51,7 +51,7 @@
       hydraJobs = builtins.listToAttrs (
         builtins.genList (job: {
           name = "job-${toString job}";
-          value = mkPackage "job-${toString job}" [ (getDependency job) ];
+          value = mkPackage "job-${toString job}" selected.input [ (getDependency job) ];
         }) jobCount
       );
     };

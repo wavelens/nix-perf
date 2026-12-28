@@ -8,15 +8,7 @@ EVALUATION_TIMEOUT_SECONDS = 1800
 
 
 def write_and_commit_random_files(password: str) -> None:
-    client.succeed(
-        f"for folder in $(seq {FOLDER_COUNT}); do"
-        f" mkdir --parents {REPOSITORIES_DIRECTORY}/many-files/files/$folder"
-        f" && head --bytes={FILES_PER_FOLDER * BYTES_PER_FILE * 3 // 4} /dev/zero"
-        f" | openssl enc -aes-256-ctr -nosalt -pbkdf2 -pass pass:{password}-$folder"
-        f" | base64 --wrap=0 | split --bytes={BYTES_PER_FILE} --suffix-length=3"
-        f" - {REPOSITORIES_DIRECTORY}/many-files/files/$folder/file- || exit 1; done",
-        f"git -C {REPOSITORIES_DIRECTORY}/many-files add --all",
-    )
+    write_random_files_to_repo("many-files", password, FOLDER_COUNT, FILES_PER_FOLDER, BYTES_PER_FILE, "file-")
     commit_new_input("many-files", ["input"])
     client.succeed(
         f"git -C {REPOSITORIES_DIRECTORY}/many-files gc --quiet",
@@ -30,10 +22,9 @@ def commit_file_change() -> None:
 
 
 def evaluate_repository_and_check_nix(repository_name: str) -> float:
-    sync_and_wait_for_vms_idle(machines_qemu)
-    start = time.monotonic()
-    evaluate_flake(repository_name, EVALUATION_TIMEOUT_SECONDS)
-    seconds = time.monotonic() - start
+    seconds = measure_evaluation_seconds_on_idle_machine(
+        lambda: evaluate_flake(repository_name, EVALUATION_TIMEOUT_SECONDS)
+    )
     check_derivation_matches_nix(repository_name)
     return seconds
 
