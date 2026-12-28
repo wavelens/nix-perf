@@ -25,8 +25,10 @@ saved_feature_partial_reasons: dict[str, str] = {}
 
 
 MEMORY_USE_FILE = "/run/memory-use-kib"
+# Waiting with read starts no process, so an idle machine stays idle during the recording.
 RECORD_MEMORY_USE_SCRIPT = f"""
-while sleep 0.05; do
+exec {{empty_input}}<> <(:)
+while ! read -r -t 0.05 -u $empty_input; do
   while read -r name value _; do
     case $name in
       AnonPages:) process_memory=$value ;;
@@ -110,6 +112,7 @@ def sync_and_wait_for_vms_idle(vms: list[Any]) -> None:
 
 def start_memory_log_and_return_initial_use(vm: Any) -> int:
     vm.succeed(
+        f"rm --force {MEMORY_USE_FILE}",
         "systemd-run --quiet --collect --unit=record-memory-use --setenv=PATH=/run/current-system/sw/bin"
         f" /run/current-system/sw/bin/bash -c {shlex.quote(RECORD_MEMORY_USE_SCRIPT)}",
     )

@@ -25,6 +25,7 @@ Gradient and niks3 come from their `main` branches. attic and harmonia come from
 - `already-cached-upload-benchmark`: One client uploads 10,000 packages that the cache already has, without and with a network delay of 20 ms.
 - `ci-network-delay-upload-benchmark`: One client uploads new packages with a network delay of 20 ms and 80 ms. The results show how many network round trips an upload waits for, with 1,000 packages and with a single package.
 - `large-package-upload-download-benchmark`: One client uploads and downloads a package with a single file of 2 GiB. The results are speed, processor time and compression.
+- `concurrent-upload-memory-benchmark`: One client uploads 16 packages of 256 MiB at the same time. The results show how much additional memory the server and the client need.
 - `garbage-collection-benchmark`: One client uploads 60,100 packages and the cache deletes the 10,100 packages that are older than 14 days, in two runs. The results are the time per deleted package and the time to find a few unused packages.
 - `storage-per-package-rebuild`: Upload many packages with a total size of 1 GiB to a binary cache. Then upload three rebuilds of all these packages. The rebuilds differ only in the store paths inside the files. The results show the storage needed for the first upload and the additional storage for each rebuild.
 
