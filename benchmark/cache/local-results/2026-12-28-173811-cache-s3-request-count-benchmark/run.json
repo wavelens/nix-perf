@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-173811-cache-s3-request-count-benchmark",
+  "source": "local",
+  "size": "small",
+  "random_value": "489733ba313a3d64ac21e14ebf98951360640f92df27d1c16eaa0ce4f59a2fbf",
+  "revision": "7e7fe887461336c618b0803205a9672eef4e0271",
+  "commit_time": 1798479330,
+  "app": "cache-all-s3-request-count-benchmark",
+  "started": "2026-12-28T17:38:11Z",
+  "finished": "2026-12-28T19:10:43Z",
+  "random_round": null,
+  "random_signature_hex": null,
+  "prior_complete_run": null,
+  "rechecked_tool": null
+}
