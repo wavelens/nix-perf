@@ -23,6 +23,17 @@ def run_command_on_all_clients(command: str) -> list[str]:
         return list(threads.map(lambda vm: vm.succeed(command, timeout=remaining_time), clients))
 
 
+def create_text_packages_command(
+    salt: str, level_count: int, packages_per_level: int, package_sizes_kib: tuple[int, ...]
+) -> str:
+    return (
+        f"nix-instantiate --eval --raw --read-write-mode --argstr salt \"{salt}\""
+        f" --arg levelCount {level_count} --arg packagesPerLevel {packages_per_level}"
+        f" --arg packageSizesKib \"[ {' '.join(map(str, package_sizes_kib))} ]\""
+        " /etc/random-text-dependency-packages.nix"
+    )
+
+
 def upload_paths_from_command(upload_command: str, print_paths: str, packages_per_command: int) -> float:
     upload = f"XDG_CACHE_HOME=$(mktemp --directory) {upload_command} \"$@\""
     upload_all = f"xargs --max-args={packages_per_command} sh -c {shlex.quote(upload)} upload > /root/upload.log 2>&1"
