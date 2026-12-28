@@ -1,0 +1,86 @@
+{
+  "0": {
+    "architecture": "aarch64",
+    "cpu_frequency_governor": null,
+    "cpu_model": "aarch64",
+    "cpu_threads": 64,
+    "kernel": "6.12.80",
+    "load_average_at_start": 1.16,
+    "machine_type": "c6gd.metal",
+    "memory_gib": 126,
+    "parallel_measurements": 1,
+    "separate_cpu_cores": true,
+    "virtual_machines": {
+      "gradient": {
+        "builder": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/l6bfzr8qjj58q3iy4anj8a4x5jpvlbas-nixos-system-builder-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sfl5m4lbl3pzah18i21v8q7mfqgcbnza-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/pfd1r8rb60c4xcjjck83pxg000wrl5k3-nixos-system-server-test"
+        }
+      },
+      "gradient-duplicate": {
+        "builder": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/l6bfzr8qjj58q3iy4anj8a4x5jpvlbas-nixos-system-builder-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sfl5m4lbl3pzah18i21v8q7mfqgcbnza-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/pfd1r8rb60c4xcjjck83pxg000wrl5k3-nixos-system-server-test"
+        }
+      },
+      "grey-havens": {
+        "builder": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/1w4v18wfdynx8l5r378w27svdxaq9b9k-nixos-system-builder-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sfl5m4lbl3pzah18i21v8q7mfqgcbnza-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/az5pl5ryym7yh5v42linpklcdrxvdsyz-nixos-system-server-test"
+        }
+      },
+      "hydra": {
+        "builder": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/q458qgvvmvc8lykrcwsd3aamfpcq9m2r-nixos-system-builder-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sfl5m4lbl3pzah18i21v8q7mfqgcbnza-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/86j295m0w1jw6g0vs283pa31s8fg9ngq-nixos-system-server-test"
+        }
+      },
+      "nix": {
+        "builder": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/7k453c7h5rmlnabxg56bl3myb67brxmg-nixos-system-builder-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/sfl5m4lbl3pzah18i21v8q7mfqgcbnza-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/c70dc282kp8z2wy9jq5qfldmr6cw74bp-nixos-system-server-test"
+        }
+      }
+    }
+  }
+}
