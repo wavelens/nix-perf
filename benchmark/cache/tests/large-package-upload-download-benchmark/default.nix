@@ -60,7 +60,7 @@ in
     };
   };
   timeoutSeconds = 3600;
-  expectedMeasurementMinutes = 5;
+  expectedMeasurementMinutes = 8;
   knownLimits = [
     "The speeds are the size of the package before compression divided by the time. Every tool compresses with its own default settings. The last result shows how much data the client received compared to the size of the package."
     "Gradient refuses uploads above 512 MiB by default. The benchmark raises this limit to 4 GiB with the setting `nar.maxUploadSize`."
@@ -68,7 +68,8 @@ in
     "The processor time covers the client, the server and the S3 storage, because some tools compress on the client and others on the server. It includes the work that follows the upload."
     "The file consists of files from Firefox, GIMP and other programs in a random order. attic stores equal parts only once, so repeated parts make its upload faster."
     "The upload speed is limited by the upload program of the tool. The download uses Nix for every tool, so the client does the same work for each of them except for the compression format."
-    "Before the download, the cache software, its database and the S3 storage restart and the file caches inside the server and the storage are emptied."
+    "Before each download, the cache software, its database and the S3 storage restart and the file caches inside the server and the storage are emptied."
+    "The client downloads the package 3 times into an empty Nix store in memory, so its disk doesn't matter. The results are the median. The package is uploaded only once, because attic would find most parts of a second package in its storage."
     "Clients of niks3 and nix-s3-direct read directly from the S3 storage. attic and Gradient send the package through their own server."
     "harmonia has no upload. The client copies the package with Nix over SSH into the Nix store of the server."
     "One client transfers one package at a time. The results say nothing about many clients at the same time."

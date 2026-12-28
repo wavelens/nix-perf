@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import parse_qs, urlsplit
 
 UPLOAD_PROGRAMS_PER_CLIENT = 8
@@ -11,13 +10,6 @@ CONNECTIONS_PER_CLIENT = 64
 REQUEST_SECONDS = 60
 WARM_UP_PACKAGES_PER_CLIENT = 200
 EMPTY_BODY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-
-
-def run_command_on_all_clients(command: str) -> list[str]:
-    clients = running_vms_for_machine_name("client")
-    remaining_time = dt.timedelta(seconds=signal.getitimer(signal.ITIMER_REAL)[0]) or None
-    with ThreadPoolExecutor(len(clients)) as threads:
-        return list(threads.map(lambda vm: vm.succeed(command, timeout=remaining_time), clients))
 
 
 def get_packages_per_client() -> int:

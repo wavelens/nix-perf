@@ -10,6 +10,7 @@ in
   description = "Upload new packages of 3 KB to a binary cache with a network delay of 20 ms and 80 ms. The results show how often an upload waits for an answer from the network.";
   steps = [
     ../../cache_benchmark_setup.py
+    ../../network_delay_steps.py
     ./network_delay_upload_steps.py
   ];
   machines = {

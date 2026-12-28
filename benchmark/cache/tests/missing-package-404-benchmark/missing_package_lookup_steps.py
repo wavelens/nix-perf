@@ -10,7 +10,7 @@ def measure_cache_lookup_ms_per_missing_package(cache_url: str, list_number: int
     lookup += ["--option", "substituters", cache_url, "--option", "http-connections", "1"]
     start = time.monotonic()
     client.succeed(
-        f"XDG_CACHE_HOME=$(mktemp --directory) {shlex.join(lookup)} $(cat /root/missing-packages-{list_number})"
+        f"XDG_CACHE_HOME=$(mktemp --directory --tmpdir=/dev/shm) {shlex.join(lookup)} $(cat /root/missing-packages-{list_number})"
         " > /root/lookup-output 2>&1 || echo 'Nix failed.' >> /root/lookup-output"
     )
     milliseconds = (time.monotonic() - start) * 1000

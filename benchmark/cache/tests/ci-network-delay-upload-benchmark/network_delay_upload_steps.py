@@ -11,18 +11,6 @@ PACKAGES_PER_DELAY = PACKAGES_PER_UPLOAD_COMMAND + ONE_PACKAGE_UPLOAD_COMMAND_CO
 PACKAGE_COUNT = PACKAGES_PER_UPLOAD_COMMAND + ROUND_COUNT * len(DELAYS_MS) * PACKAGES_PER_DELAY
 
 
-@contextmanager
-def upload_delay(milliseconds: int) -> Generator[None]:
-    client.succeed(f"tc qdisc add dev eth1 root netem delay {milliseconds}ms limit 1000000")
-    ping = client.succeed("ping -q -c 20 -i 0.05 server")
-    shortest_ms = float(ping.split(" = ")[1].split("/")[0])
-    assert milliseconds <= shortest_ms < milliseconds + 2, f"The network delay is {shortest_ms} ms instead of {milliseconds} ms."
-    yield
-    dropped_packets = json.loads(client.succeed("tc -statistics -json qdisc show dev eth1 root"))[0]["drops"]
-    assert dropped_packets == 0, f"The simulated network lost {dropped_packets} packets."
-    client.succeed("tc qdisc delete dev eth1 root")
-
-
 def time_first_package_uploads(
     upload_command: str, first_package: int, package_count: int, packages_per_command: int
 ) -> float:
@@ -45,7 +33,7 @@ def measure(selected_input: str) -> None:
     one_package_ms: dict[int, list[float]] = {delay: [] for delay in DELAYS_MS}
     for round_number in range(ROUND_COUNT):
         for delay in DELAYS_MS if round_number % 2 == 0 else reversed(DELAYS_MS):
-            with upload_delay(delay):
+            with delay_client_packets(delay):
                 many_packages_ms[delay].append(
                     time_first_package_uploads(
                         upload_command, next_package, PACKAGES_PER_UPLOAD_COMMAND, PACKAGES_PER_UPLOAD_COMMAND
@@ -57,17 +45,16 @@ def measure(selected_input: str) -> None:
                 )
                 next_package += ONE_PACKAGE_UPLOAD_COMMAND_COUNT
 
-    def count_round_trips(command_ms: dict[int, list[float]]) -> float:
-        short_delay, long_delay = DELAYS_MS
-        extra_ms = min(command_ms[long_delay]) - min(command_ms[short_delay])
-        return extra_ms / (long_delay - short_delay)
-
     save_metric_value(
         "ms_per_new_package_with_20_ms_network_delay",
         statistics.median(many_packages_ms[20]) / PACKAGES_PER_UPLOAD_COMMAND,
     )
-    save_metric_value("round_trips_per_upload_command_with_1000_new_packages", count_round_trips(many_packages_ms))
-    save_metric_value("round_trips_per_upload_command_with_one_new_package", count_round_trips(one_package_ms))
+    for metric, milliseconds_by_delay in {
+        "round_trips_per_upload_command_with_1000_new_packages": many_packages_ms,
+        "round_trips_per_upload_command_with_one_new_package": one_package_ms,
+    }.items():
+        fastest_ms = {delay: min(milliseconds) for delay, milliseconds in milliseconds_by_delay.items()}
+        save_metric_value(metric, count_round_trips(fastest_ms))
 
 
 def check(selected_input: str) -> None:

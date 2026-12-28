@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+from concurrent.futures import ThreadPoolExecutor
+
 EMPTY_STORE_DIR = "/root/empty-store"
 
 
@@ -12,6 +14,13 @@ def create_packages_command(package_count: int, password: str) -> str:
         " | base64 --wrap=0 | split --bytes=3000 --numeric-suffixes --suffix-length=6 - package-"
         " && find . -type f | xargs --max-args=1000 nix-store --add > /root/package-paths"
     )
+
+
+def run_command_on_all_clients(command: str) -> list[str]:
+    clients = running_vms_for_machine_name("client")
+    remaining_time = dt.timedelta(seconds=signal.getitimer(signal.ITIMER_REAL)[0]) or None
+    with ThreadPoolExecutor(len(clients)) as threads:
+        return list(threads.map(lambda vm: vm.succeed(command, timeout=remaining_time), clients))
 
 
 def upload_paths_from_command(upload_command: str, print_paths: str, packages_per_command: int) -> float:
@@ -35,7 +44,15 @@ def create_download_command(*store_paths: str) -> str:
     download = ["nix-store", "--realise", *store_paths, "--store", EMPTY_STORE_DIR]
     download += ["--option", "substituters", get_binary_cache_url()]
     download += ["--option", "trusted-public-keys", nix_signing_public_key()]
-    return shlex.join(download)
+    return f"XDG_CACHE_HOME=$(mktemp --directory --tmpdir=/dev/shm) {shlex.join(download)}"
+
+
+def replace_empty_store_with_tmpfs() -> None:
+    client.succeed(
+        f"mkdir --parents {EMPTY_STORE_DIR}",
+        f"if mountpoint --quiet {EMPTY_STORE_DIR}; then umount {EMPTY_STORE_DIR}; fi",
+        f"mount --types tmpfs tmpfs {EMPTY_STORE_DIR}",
+    )
 
 
 def read_client_received_bytes() -> int:
