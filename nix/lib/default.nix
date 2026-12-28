@@ -285,6 +285,14 @@ let
         echo ${lib.escapeShellArg (builtins.toJSON importCountsByRepo)} > $out/nixpkgs_import_counts.json
       '';
 
+    writeManyRemoteCachePackagesFlakeRepo =
+      { pkgs, dependencyCountsByRepo }:
+      pkgs.runCommand "remote-cache-dependency-job-flake" { } ''
+        mkdir $out
+        cp ${./remote_cache_dependency_job_flake/flake.nix} $out/flake.nix
+        echo ${lib.escapeShellArg (builtins.toJSON dependencyCountsByRepo)} > $out/dependency_counts.json
+      '';
+
     writeSelfSourceJobFlake =
       pkgs:
       pkgs.runCommand "self-source-job-flake" { } ''

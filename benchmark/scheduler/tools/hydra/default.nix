@@ -3,7 +3,7 @@
 
 { pkgs, lib, ... }:
 let
-  emptyCache = import ../../empty_cache.nix { inherit pkgs; };
+  remoteCache = import ../../simulated_remote_cache.nix { inherit pkgs; };
   buildMachines = import ../../build_machines.nix { inherit pkgs lib; };
 
   chooseBuilderByLoadAndCores = { testUseCapacityScheduler, ... }: {
@@ -26,18 +26,18 @@ in
   actions = ./actions.py;
 
   machines = {
-    client = emptyCache.clientConfiguration;
+    client = remoteCache.clientConfiguration;
 
     server = { config, timeoutSeconds, ... }: {
       imports = [
         ../../../../nix/machines/postgres_vm_settings.nix
         chooseBuilderByLoadAndCores
-        emptyCache.serverConfiguration
+        remoteCache.cacheTrustConfiguration
         buildMachines.noServerBuilds
         buildMachines.sshBuilds
       ];
 
-      nix.settings.substituters = lib.mkForce [ emptyCache.url ];
+      nix.settings.substituters = lib.mkForce [ remoteCache.url ];
 
       specialisation.server-builds-packages.configuration.services.hydra.evaluatorSettings.evaluator_max_jobs =
         lib.mkForce config.virtualisation.cores;
@@ -88,6 +88,7 @@ in
         queueRunnerAddr = "http://server:50051";
         settings = {
           maxJobs = maxBuildsPerBuilder;
+          useSubstitutes = false;
         };
       };
     };

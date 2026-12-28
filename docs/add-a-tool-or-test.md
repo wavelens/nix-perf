@@ -25,7 +25,7 @@ Tools of the same type define the same functions, so a single test works with al
 - `check_package_listed(store_path)`: fail if the server doesn't list the finished package yet. It runs right after the time measurement of a build and reads no package content.
 - `verify_delivered_package(store_path)`: read the complete package from the server and fail if its content is wrong or missing
 
-The server must not build packages itself. Tools import `noServerBuilds` from `build_machines.nix` there and use `empty_cache.nix` as their only remote binary cache.
+The server must not build packages itself. Tools import `noServerBuilds` from `build_machines.nix` there and use `simulated_remote_cache.nix` as their only remote binary cache.
 
 Each binary cache defines these functions.
 

@@ -3,7 +3,7 @@
 
 { pkgs, lib, ... }:
 let
-  emptyCache = import ../../empty_cache.nix { inherit pkgs; };
+  remoteCache = import ../../simulated_remote_cache.nix { inherit pkgs; };
   buildMachines = import ../../build_machines.nix { inherit pkgs lib; };
 in
 {
@@ -11,17 +11,17 @@ in
   actions = ./actions.py;
 
   machines = {
-    client = emptyCache.clientConfiguration;
+    client = remoteCache.clientConfiguration;
 
     server = {
       imports = [
-        emptyCache.serverConfiguration
+        remoteCache.cacheTrustConfiguration
         buildMachines.noServerBuilds
         buildMachines.sshBuilds
       ];
 
       environment.systemPackages = [ pkgs.gitMinimal ];
-      nix.settings.substituters = lib.mkForce [ emptyCache.url ];
+      nix.settings.substituters = lib.mkForce [ remoteCache.url ];
     };
 
     builder = buildMachines.sshBuilder;

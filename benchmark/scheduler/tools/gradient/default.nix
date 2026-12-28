@@ -8,7 +8,7 @@
   ...
 }:
 let
-  emptyCache = import ../../empty_cache.nix { inherit pkgs; };
+  remoteCache = import ../../simulated_remote_cache.nix { inherit pkgs; };
   buildMachines = import ../../build_machines.nix { inherit pkgs lib; };
 in
 {
@@ -19,13 +19,13 @@ in
   ];
 
   machines = {
-    client = emptyCache.clientConfiguration;
+    client = remoteCache.clientConfiguration;
 
     server = { testUseCapacityScheduler, ... }: {
       imports = [
         (import ../../../../nix/machines/gradient_ci_worker.nix inputs)
         (import ../../../../nix/machines/gradient_ci_server_benchmark.nix inputs)
-        emptyCache.serverConfiguration
+        remoteCache.cacheTrustConfiguration
         buildMachines.noServerBuilds
       ];
 
@@ -38,9 +38,9 @@ in
         state.caches.main.upstream_caches = [
           {
             type = "external";
-            display_name = "empty";
-            inherit (emptyCache) url;
-            public_key = emptyCache.publicKey;
+            display_name = "simulated";
+            inherit (remoteCache) url;
+            public_key = remoteCache.publicKey;
           }
         ];
         worker.capabilities = {
@@ -51,7 +51,10 @@ in
     };
 
     builder = { maxBuildsPerBuilder, ... }: {
-      imports = [ (import ../../../../nix/machines/gradient_ci_worker.nix inputs) ];
+      imports = [
+        (import ../../../../nix/machines/gradient_ci_worker.nix inputs)
+        remoteCache.cacheTrustConfiguration
+      ];
 
       nix.settings.max-jobs = lib.mkForce maxBuildsPerBuilder;
 

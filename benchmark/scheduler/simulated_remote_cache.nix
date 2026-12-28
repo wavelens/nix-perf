@@ -3,8 +3,9 @@
 
 { pkgs }:
 let
+  publicKey = "nix-perf-remote-cache-only-for-benchmark-machines:Ha/YV42ANO/e9IPxu5lcBdQgxbiBgbAZHfVQasC9RJU=";
   certificates =
-    pkgs.runCommand "empty-cache-certificates" { nativeBuildInputs = [ pkgs.openssl ]; }
+    pkgs.runCommand "remote-cache-certificates" { nativeBuildInputs = [ pkgs.openssl ]; }
       ''
         mkdir $out && cd $out
         new_key="-newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes"
@@ -17,10 +18,13 @@ in
 {
   url = "https://client";
 
-  # Gradient requires a key for every cache. The empty cache never signs anything.
-  publicKey = "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=";
+  inherit publicKey;
+  signingKey = "nix-perf-remote-cache-only-for-benchmark-machines:30QWirzlQ00w24MlW+xLviL21U3iAQMBFSPafJa3kModr9hXjYA07970g/G7mVwF1CDFuIGBsBkd9VBqwL1ElQ==";
 
-  serverConfiguration.security.pki.certificateFiles = [ "${certificates}/ca.crt" ];
+  cacheTrustConfiguration = {
+    security.pki.certificateFiles = [ "${certificates}/ca.crt" ];
+    nix.settings.trusted-public-keys = [ publicKey ];
+  };
 
   clientConfiguration = {
     networking.firewall.allowedTCPPorts = [ 443 ];
@@ -30,13 +34,17 @@ in
       additionalModules = [ pkgs.nginxModules.njs ];
       appendConfig = "worker_rlimit_nofile 65536;";
       eventsConfig = "worker_connections 16384;";
-      commonHttpConfig = "js_import empty_cache from ${./empty_cache.js};";
+      commonHttpConfig = "js_import simulated_remote_cache from ${./simulated_remote_cache.js};";
       virtualHosts.client = {
         onlySSL = true;
         sslCertificate = "${certificates}/client.crt";
         sslCertificateKey = "${certificates}/client.key";
         locations = {
-          "/".extraConfig = "js_content empty_cache.respondNotFoundAfterPathDelay;";
+          "/".extraConfig = "js_content simulated_remote_cache.delayThenServeFile;";
+          "@package" = {
+            root = "/srv/remote-cache";
+            extraConfig = "log_not_found off;";
+          };
           "= /nix-cache-info".return = ''200 "StoreDir: /nix/store\nWantMassQuery: 1\nPriority: 40\n"'';
         };
       };

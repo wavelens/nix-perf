@@ -8,8 +8,8 @@ function pathDelayMilliseconds(path) {
     return share < 0.01 ? 1000 : 20 + 61 * share;
 }
 
-function respondNotFoundAfterPathDelay(request) {
-    setTimeout(() => request.return(404), pathDelayMilliseconds(request.uri));
+function delayThenServeFile(request) {
+    setTimeout(() => request.internalRedirect('@package'), pathDelayMilliseconds(request.uri));
 }
 
-export default { respondNotFoundAfterPathDelay };
+export default { delayThenServeFile };

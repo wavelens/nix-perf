@@ -13,7 +13,7 @@ let
   # The Nix fork that the plugin is built against. Every machine runs it, so
   # the server's plugin and the builders' daemons speak the same protocol.
   nix = inputs.nix-scheduler-hook.inputs.determinate.inputs.nix.packages.${system}.nix-cli;
-  emptyCache = import ../../empty_cache.nix { inherit pkgs; };
+  remoteCache = import ../../simulated_remote_cache.nix { inherit pkgs; };
   buildMachines = import ../../build_machines.nix { inherit pkgs lib; };
   mungeKey = "nix-perf-munge-key-only-for-benchmark-machines-0000";
   jwtKey = "nix-perf-jwt-key-only-for-benchmark-machines-0000";
@@ -75,7 +75,7 @@ in
   actions = ./actions.py;
 
   machines = {
-    client = emptyCache.clientConfiguration;
+    client = remoteCache.clientConfiguration;
 
     server =
       {
@@ -87,7 +87,7 @@ in
       {
         imports = [
           slurmConfiguration
-          emptyCache.serverConfiguration
+          remoteCache.cacheTrustConfiguration
           buildMachines.noServerBuilds
           buildMachines.ciRootSshToBuilders
         ];
@@ -167,12 +167,12 @@ in
     builder = {
       imports = [
         slurmConfiguration
-        emptyCache.serverConfiguration
+        remoteCache.cacheTrustConfiguration
         buildMachines.sshBuilder
       ];
 
       services.slurm.client.enable = true;
-      nix.settings.substituters = lib.mkForce [ emptyCache.url ];
+      nix.settings.substituters = lib.mkForce [ remoteCache.url ];
     };
   };
 }
