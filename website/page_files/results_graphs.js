@@ -78,6 +78,7 @@ function showComparisonSentence(metric) {
   const mostText = metric.better === "lower" ? "needs the fewest" : "reaches the most";
   let sentence = best ? `${best.name} ${mostText} ${metric.unit} of ${tools.length} tools` : `No clear best of ${tools.length} tools`;
   if (blocked) sentence = blocked.sentence.replace(blocked.tools.join(" and "), `these ${tools.length} tools`);
+  if (!pairs.length) sentence = "The page of this test compares all tools";
   if (pairs.length === 1) sentence = pairs[0].sentence;
   if (failing.length) sentence = `${failing.map((tool) => tool.name).join(" and ")} failed measurements`;
   if (failing.length === 1) sentence = metric.tools[failing[0].name].sentence;

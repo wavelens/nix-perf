@@ -183,7 +183,7 @@ def test_whole_run_with_fake_machines(tmp_path: Path, benchmark_definition: Path
     monkeypatch.setattr(local_run, "check_virtualisation_usable", lambda: None)
     monkeypatch.setattr(local_run, "read_physical_cpu_cores", lambda: [(0,)])
     choices = RunChoices("small", bytes(32), 1, [0, 2], "a" * 40, 0, "app")
-    run = run_benchmark(benchmark_definition, tmp_path / "run", choices)
+    run = run_benchmark(benchmark_definition.read_text(), tmp_path / "run", choices)
     assert {item.machine_set for item in run.measurements} == {0, 2}
     assert len(run.measurements) == 24
     assert {item.tool for item in run.measurements if item.failure} == {"hydra"}

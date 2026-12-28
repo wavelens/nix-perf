@@ -35,7 +35,9 @@ Use `nix run .#upload-aws-image` to get a NixOS image into a region without an o
 
 If a computer fails or the time runs out, the run keeps all finished measurements and is marked as stopped early. Such a run can't be published.
 
-**Status:** Nobody has run this on AWS yet. All testing so far used a simulated AWS.
+## Measure Single Tools Again
+
+To measure only some tools again, use `--update` with the results folder of an earlier run of all tools. The new run uses the same inputs. It also measures one unchanged tool a second time to show whether the computer still gives the same values. The website shows the newest values of every tool together. This works only on the same computer and with an unchanged test, not on AWS.
 
 ## Publish Results
 

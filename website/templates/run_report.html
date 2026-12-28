@@ -11,6 +11,9 @@
 <span class="badge example">Stopped early</span>
 {% endif %}
 <span>{{ measurement_count }} measurement{{ "s" if measurement_count != 1 }}, {{ run.started[:10] }}</span>
+{% for tool, later in later_runs_by_tool | dictsort %}
+<span>{% if site_root %}<a href="{{ site_root }}runs/{{ later.name }}/index.html">{% endif %}{{ tool }} measured on {{ later.started[:10] }}{% if site_root %}</a>{% endif %}</span>
+{% endfor %}
 </p>
 
 {% if feature_rows %}
@@ -144,7 +147,7 @@
 <h2>Other runs</h2>
 <ul class="panel tests">
 {% for other in other_runs %}
-<li><a href="{{ site_root }}runs/{{ other.name }}/index.html">{{ other.started[:10] }} {{ other.started[11:16] }} UTC, size {{ other.size }}
+<li><a href="{{ site_root }}runs/{{ other.name }}/index.html">{{ other.started[:10] }} {{ other.started[11:16] }} UTC, size {{ other.size }}{{ ", only some tools" if other.prior_complete_run }}
 {% if not other.finished %}
 <small class="badge example">Stopped early</small>
 {% endif %}

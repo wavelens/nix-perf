@@ -21,6 +21,7 @@ from agent.aws_ami_upload import get_or_upload_nixos_image
 from agent.aws_run import MACHINE_TYPES, REGIONS, AwsRunChoices, run_benchmarks_on_rented_machines
 from agent.benchmark_definition import BenchmarkTest
 from agent.local_run import RunChoices, current_time, new_run_name, run_benchmark
+from agent.measure_again import add_later_tool_run, load_merged_run, make_rerun_benchmark
 from agent.official_run_rules import check_official_run_rules
 from agent.public_random_value import (
     fetch_round_signature,
@@ -75,12 +76,25 @@ def create_parser() -> argparse.ArgumentParser:
 
     run = commands.add_parser("run", prog=os.environ.get("NIX_PERF_APP"), help="Run a test for one or all tools.")
     run.add_argument("definition", type=Path, help=argparse.SUPPRESS)
-    run.add_argument("--size", default="small", help="How much to measure: single, small, full or a size of the test.")
+    run.add_argument("--size", help="How much to measure: single, small, full or a size of the test. The default is small.")
     run.add_argument("--output", type=Path, help="New folder for the results. The default is a folder in local-results.")
-    run.add_argument("--parallel", type=positive_number, default=1, help="Number of measurements at the same time.")
+    run.add_argument("--parallel", type=positive_number, help="Number of measurements at the same time. The default is 1.")
     run.add_argument("--interactive", metavar="TOOL", help="Start the machines of this tool and open a Python shell to control them.")
     run.add_argument("--machine-set", type=int, action="append", help="Only measure the machine set with this number.")
     run.add_argument("--random-value", type=parse_random_value, help="Value with 64 hexadecimal digits that selects the inputs and the order.")
+
+    run.add_argument(
+        "--update",
+        type=Path,
+        metavar="FOLDER",
+        help="Measure single tools again and add them to this earlier run of all tools. Needs the same computer and an unchanged test.",
+    )
+    run.add_argument(
+        "--tools",
+        nargs="+",
+        metavar="TOOL",
+        help="Tools to measure again with --update. The default is every tool that is new or has a different version.",
+    )
 
     aws = run.add_argument_group("AWS")
     aws.add_argument("--aws", action="store_true", help="Rent machines on AWS, run there and terminate them.")
@@ -162,8 +176,17 @@ def run_command(arguments: argparse.Namespace) -> None:
         raise ValueError("Official results need --aws.")
     if arguments.official_results and arguments.random_value:
         raise ValueError("Official results always use the random round that follows from the commit time.")
-    if arguments.aws and (arguments.parallel > 1 or arguments.machine_set is not None):
+    if arguments.aws and (arguments.parallel or arguments.machine_set is not None):
         raise ValueError("--parallel and --machine-set do not work together with --aws.")
+    if arguments.tools and not arguments.update:
+        raise ValueError("--tools needs --update.")
+    choices_of_earlier_run = (arguments.size, arguments.random_value, arguments.machine_set, arguments.parallel)
+    if arguments.update and (arguments.aws or any(choices_of_earlier_run)):
+        raise ValueError(
+            "--update uses the settings of the earlier run. "
+            "Don't combine it with --size, --random-value, --machine-set, --parallel or --aws."
+        )
+    size = arguments.size or "small"
     folder = arguments.output or Path("local-results") / new_run_name(benchmark)
     if folder.exists():
         raise ValueError(f"The folder {folder} already exists.")
@@ -173,7 +196,7 @@ def run_command(arguments: argparse.Namespace) -> None:
         description = RunDescription(
             name=folder.name,
             source=RunSource.AWS_PUBLISHED if arguments.official_results else RunSource.AWS_TRIAL,
-            size=arguments.size,
+            size=size,
             random_value=random_value.hex(),
             revision=app.revision,
             commit_time=app.commit_time,
@@ -186,18 +209,39 @@ def run_command(arguments: argparse.Namespace) -> None:
             arguments.aws_machine, arguments.max_runtime, app.source_path, arguments.aws_region, arguments.aws_image
         )
         run = run_benchmarks_on_rented_machines(benchmark, description, aws_choices, folder)
+        write_run_html_report(run, folder / "index.html")
     else:
         choices = RunChoices(
-            size=arguments.size,
+            size=size,
             random_value=random_value,
-            parallel_measurements=arguments.parallel,
+            parallel_measurements=arguments.parallel or 1,
             machine_sets=arguments.machine_set,
             revision=app.revision,
             commit_time=app.commit_time,
             app=app.name,
         )
-        run = run_benchmark(arguments.definition, folder, choices)
-    write_run_html_report(run, folder / "index.html")
+        definition, earlier = arguments.definition.read_text(), None
+        if arguments.update:
+            earlier = load_merged_run(arguments.update, folder.resolve().parent)
+            definition, rechecked_tool = make_rerun_benchmark(definition, earlier, arguments.tools)
+            choices = replace(
+                choices,
+                size=earlier.description.size,
+                random_value=bytes.fromhex(earlier.description.random_value),
+                parallel_measurements=max(facts["parallel_measurements"] for facts in earlier.environment.values()),
+                machine_sets=sorted(map(int, earlier.environment)),
+                prior_complete_run=earlier,
+                rechecked_tool=rechecked_tool,
+            )
+        run = run_benchmark(definition, folder, choices)
+        if earlier and run.description.finished:
+            write_run_html_report(
+                add_later_tool_run(earlier, run),
+                folder / "index.html",
+                raw_files_folder=f"{os.path.relpath(arguments.update, folder)}/",
+            )
+        else:
+            write_run_html_report(run, folder / "index.html")
     print(f"Report: {(folder / 'index.html').resolve()}")
     if run.description.finished is None:
         raise ValueError("This run stopped early, so measurements are missing.")

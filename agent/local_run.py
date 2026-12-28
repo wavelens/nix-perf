@@ -10,6 +10,7 @@ from pathlib import Path
 
 from agent.benchmark_definition import BenchmarkTest
 from agent.machine_facts import collect_machine_facts
+from agent.measure_again import ensure_same_test_setup
 from agent.measurement_order import PendingMeasurement, measurement_order_for_machine_set
 from agent.measurements import Measurement, validate_feature_support_results, validate_metric_values
 from agent.result_folders import LoadedRun, RunDescription, RunSource, load_run_folder
@@ -32,6 +33,8 @@ class RunChoices:
     revision: str
     commit_time: int
     app: str
+    prior_complete_run: LoadedRun | None = None
+    rechecked_tool: str | None = None
 
 
 def current_time() -> str:
@@ -104,9 +107,9 @@ async def measure_all(
     return machines
 
 
-def run_benchmark(definition_path: Path, folder: Path, choices: RunChoices) -> LoadedRun:
+def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedRun:
     check_virtualisation_usable()
-    benchmark = BenchmarkTest.load(definition_path)
+    benchmark = BenchmarkTest.parse(definition)
     size = benchmark.size_with_name(choices.size)
     machine_sets = choices.machine_sets if choices.machine_sets is not None else range(size.machine_sets)
     if not all(0 <= number < size.machine_sets for number in machine_sets):
@@ -122,13 +125,17 @@ def run_benchmark(definition_path: Path, folder: Path, choices: RunChoices) -> L
         commit_time=choices.commit_time,
         app=choices.app,
         started=current_time(),
+        prior_complete_run=choices.prior_complete_run.description.name if choices.prior_complete_run else None,
+        rechecked_tool=choices.rechecked_tool,
     )
-    (folder / "logs").mkdir(parents=True)
     facts = {**collect_machine_facts(), "separate_cpu_cores": None not in assignments}
     facts["parallel_measurements"] = choices.parallel_measurements
-    LoadedRun(description, definition_path.read_text(), {}, []).write(folder)
-
     environment = {str(number): {**facts, "virtual_machines": {}} for number in machine_sets}
+    if choices.prior_complete_run:
+        ensure_same_test_setup(choices.prior_complete_run, LoadedRun(description, definition, environment, []))
+    (folder / "logs").mkdir(parents=True)
+    LoadedRun(description, definition, {}, []).write(folder)
+
     for number in machine_sets:
         (folder / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
         order = measurement_order_for_machine_set(benchmark, size, choices.random_value, number)

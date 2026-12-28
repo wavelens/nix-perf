@@ -5,6 +5,7 @@ from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from agent.measure_again import MergedRun, tools_measured_again
 from agent.result_folders import LoadedRun, RunDescription
 from website.comparison_page_json import SOURCE_LABELS, run_to_page_json
 from website.render_pages import copy_page_assets, render_page
@@ -13,21 +14,26 @@ RAW_FILES = ("measurements.jsonl", "run.json", "definition.json", "environment.j
 FEATURE_TABLE_KEY = "supported_features"
 
 
-def repeat_run_command(run: RunDescription) -> str | None:
+def repeat_run_command(loaded: LoadedRun) -> str | None:
+    run = loaded.description
     if not run.has_full_commit_hash:
         return None
-    source = f"github:wavelens/nix-perf/{run.revision}#{run.app}"
-    return f"nix run {source} -- --size {run.size} --random-value {run.random_value}"
+    command = f"nix run github:wavelens/nix-perf/{run.revision}#{run.app} --"
+    if run.prior_complete_run:
+        folder = f"benchmark/{loaded.benchmark.type}/local-results/{run.prior_complete_run}"
+        return f"{command} --update {folder} --tools {' '.join(sorted(tools_measured_again(loaded)))}"
+    return f"{command} --size {run.size} --random-value {run.random_value}"
 
 
 def feature_support_table_rows(run: LoadedRun) -> list[dict[str, Any]]:
     benchmark = run.benchmark
     duplicate = benchmark.duplicate_labels
+    own_name_of_duplicate = {duplicate.duplicate: duplicate.tool} if duplicate else {}
     checked = {
         tool: [
             item
             for item in run.measurements
-            if item.failure is None and tool == (duplicate.tool if item.tool == duplicate.duplicate else item.tool)
+            if item.failure is None and tool in (item.tool, own_name_of_duplicate.get(item.tool))
         ]
         for tool in sorted(benchmark.tools)
     }
@@ -95,6 +101,7 @@ def write_run_html_report(
             raw_files=RAW_FILES,
             raw_files_folder=raw_files_folder,
             other_runs=other_runs,
-            repeat_command=repeat_run_command(run.description),
+            repeat_command=repeat_run_command(run),
+            later_runs_by_tool=run.later_runs_by_tool if isinstance(run, MergedRun) else {},
         )
     )

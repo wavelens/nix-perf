@@ -49,13 +49,12 @@ def ratio_confidence_interval(log_ratios: Sequence[float]) -> tuple[float, float
     return math.exp(center), math.exp(center - margin), math.exp(center + margin)
 
 
-def median_metric_by_machine_set_tool_input(
+def median_metric_by_machine_set_and_input(
     measurements: Sequence[Measurement], metric: str
-) -> dict[tuple[int, str], dict[str, float]]:
-    values: dict[tuple[int, str], dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+) -> dict[int, dict[str, float]]:
+    values: dict[int, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     for measurement in measurements:
-        if measurement.failure is None:
-            values[measurement.machine_set, measurement.tool][measurement.input].append(measurement.metrics[metric])
+        values[measurement.machine_set][measurement.input].append(measurement.metrics[metric])
     return {key: {name: median(found) for name, found in inputs.items()} for key, inputs in values.items()}
 
 
@@ -70,39 +69,47 @@ def pick_statement_from_ratio_interval(lower: float, upper: float, metric: Metri
     return ComparisonStatement.UNCLEAR
 
 
+def compare_measurements(
+    metric_name: str,
+    metric: Metric,
+    first: str,
+    first_measurements: Sequence[Measurement],
+    second: str,
+    second_measurements: Sequence[Measurement],
+    is_complete: bool,
+) -> ToolComparison:
+    first_own = [item for item in first_measurements if item.tool == first]
+    second_own = [item for item in second_measurements if item.tool == second]
+    if not is_complete or any(item.failure is not None for item in (*first_own, *second_own)):
+        return ToolComparison(metric_name, first, second, None, None, None, ComparisonStatement.FAILED_MEASUREMENTS)
+    first_medians = median_metric_by_machine_set_and_input(first_own, metric_name)
+    second_medians = median_metric_by_machine_set_and_input(second_own, metric_name)
+    log_ratios = [
+        fmean(math.log(value / second_medians[number][key]) for key, value in inputs.items())
+        for number, inputs in sorted(first_medians.items())
+    ]
+    ratio, lower, upper = ratio_confidence_interval(log_ratios)
+    if len(log_ratios) == 1:
+        return ToolComparison(metric_name, first, second, ratio, None, None, ComparisonStatement.SINGLE_MACHINE_SET)
+    statement = pick_statement_from_ratio_interval(lower, upper, metric)
+    return ToolComparison(metric_name, first, second, ratio, lower, upper, statement)
+
+
 def compare_tool_pairs(
     measurements: Sequence[Measurement],
     tools: Sequence[str],
     metrics: Mapping[str, Metric],
-    duplicate: DuplicateToolLabels,
+    noise_checks: Mapping[str, ToolComparison],
     is_complete: bool,
 ) -> list[ToolComparison]:
-    failed = {measurement.tool for measurement in measurements if measurement.failure is not None}
-    machine_sets = sorted({measurement.machine_set for measurement in measurements})
-
-    def compare(name: str, first: str, second: str) -> ToolComparison:
-        if not is_complete or failed & {first, second}:
-            return ToolComparison(name, first, second, None, None, None, ComparisonStatement.FAILED_MEASUREMENTS)
-        medians = median_metric_by_machine_set_tool_input(measurements, name)
-        log_ratios = [
-            fmean(math.log(value / medians[number, second][key]) for key, value in medians[number, first].items())
-            for number in machine_sets
-        ]
-        ratio, lower, upper = ratio_confidence_interval(log_ratios)
-        if len(log_ratios) == 1:
-            return ToolComparison(name, first, second, ratio, None, None, ComparisonStatement.SINGLE_MACHINE_SET)
-        statement = pick_statement_from_ratio_interval(lower, upper, metrics[name])
-        return ToolComparison(name, first, second, ratio, lower, upper, statement)
-
     comparisons = []
     for name in sorted(metrics):
-        noise = compare(name, duplicate.tool, duplicate.duplicate)
-        comparisons.append(noise)
+        noise = noise_checks.get(name)
         for first, second in combinations(tools, 2):
-            comparison = compare(name, first, second)
+            comparison = compare_measurements(name, metrics[name], first, measurements, second, measurements, is_complete)
             statement = comparison.statement
             if statement not in (ComparisonStatement.FAILED_MEASUREMENTS, ComparisonStatement.SINGLE_MACHINE_SET):
-                if noise.statement == ComparisonStatement.FAILED_MEASUREMENTS:
+                if noise is None or noise.statement == ComparisonStatement.FAILED_MEASUREMENTS:
                     statement = ComparisonStatement.NOISE_MEASUREMENTS_UNAVAILABLE
                 elif noise.statement != ComparisonStatement.NO_RELEVANT_DIFFERENCE:
                     statement = ComparisonStatement.INVALID

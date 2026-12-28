@@ -54,7 +54,7 @@ class BenchmarkTest:
     description: str
     machines: Mapping[str, MachineResources]
     tools: Mapping[str, Tool]
-    duplicate_tool: str
+    duplicate_tool: str | None
     possible_inputs: tuple[str, ...]
     timeout_seconds: int
     expected_measurement_minutes: int
@@ -81,12 +81,15 @@ class BenchmarkTest:
         return cls(**data)
 
     @property
-    def duplicate_labels(self) -> DuplicateToolLabels:
+    def duplicate_labels(self) -> DuplicateToolLabels | None:
+        if self.duplicate_tool is None:
+            return None
         return DuplicateToolLabels(self.duplicate_tool, self.duplicate_tool + DUPLICATE_SUFFIX)
 
     @property
     def tool_labels(self) -> list[str]:
-        return sorted([*self.tools, self.duplicate_labels.duplicate])
+        duplicate = self.duplicate_labels
+        return sorted([*self.tools, *([duplicate.duplicate] if duplicate else [])])
 
     def size_with_name(self, name: str) -> MeasurementSize:
         if name not in self.sizes:
@@ -94,4 +97,5 @@ class BenchmarkTest:
         return self.sizes[name]
 
     def tool_with_label(self, label: str) -> Tool:
-        return self.tools[self.duplicate_tool if label == self.duplicate_labels.duplicate else label]
+        duplicate = self.duplicate_labels
+        return self.tools[duplicate.tool if duplicate and label == duplicate.duplicate else label]

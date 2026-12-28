@@ -6,6 +6,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from agent.measure_again import MergedRun, merge_later_tool_runs
 from agent.official_run_rules import check_run_for_official_results
 from agent.result_folders import (
     LoadedRun,
@@ -71,11 +72,20 @@ def build_website(
         for group in (previews, published)
         for run in sorted(group, key=lambda run: run.description.started, reverse=True)
     ]
-    runs = [*newest_first, *incomplete]
+    loaded = [*newest_first, *incomplete]
+    later_runs: dict[str, list[LoadedRun]] = {}
+    for run in loaded:
+        if run.description.prior_complete_run:
+            later_runs.setdefault(run.description.prior_complete_run, []).append(run)
+    complete_runs = [run for run in loaded if not run.description.prior_complete_run]
+    missing = later_runs.keys() - {run.description.name for run in complete_runs}
+    if missing:
+        raise ValueError(f"Other runs update the missing run {', '.join(sorted(missing))}.")
+    runs = [merge_later_tool_runs(run, later_runs.get(run.description.name, [])) for run in complete_runs]
 
     tools = {name: set(benchmark_type.tools) for name, benchmark_type in benchmark_types.items()}
     tests = {(name, test): item for name, kind in benchmark_types.items() for test, item in kind.tests.items()}
-    runs_of_tests: dict[tuple[str, str], list[LoadedRun]] = {}
+    runs_of_tests: dict[tuple[str, str], list[MergedRun]] = {}
     for run in runs:
         benchmark = run.benchmark
         tools.setdefault(benchmark.type, set()).update(benchmark.tools)
@@ -93,7 +103,10 @@ def build_website(
     types_on_page: dict[str, list[dict[str, str | None]]] = {}
     for (type_name, test), item in sorted(tests.items()):
         measured = runs_of_tests.get((type_name, test), [])
-        write_test_page(output, type_name, test, item, measured, tools[type_name])
+        own_runs = [
+            run for run in loaded if (run.benchmark.type, run.benchmark.test) == (type_name, test)
+        ]
+        write_test_page(output, type_name, test, item, measured, own_runs, tools[type_name])
         source = measured[0].description.source if measured else None
         types_on_page.setdefault(type_name, []).append({"folder": test, "name": item.name, "source": source})
 
@@ -125,13 +138,19 @@ def type_heading(name: str) -> str:
 
 
 def write_test_page(
-    output: Path, type_name: str, test: str, item: TestDescription, runs: Sequence[LoadedRun], tools: Collection[str]
+    output: Path,
+    type_name: str,
+    test: str,
+    item: TestDescription,
+    merged_runs: Sequence[MergedRun],
+    runs: Sequence[LoadedRun],
+    tools: Collection[str],
 ) -> None:
     site_root = "../../"
     breadcrumbs = [("All tests", "index.html"), (type_heading(type_name), f"{type_name}/index.html")]
     page = output / type_name / test / "index.html"
     page.parent.mkdir(parents=True)
-    if not runs:
+    if not merged_runs:
         command = f"nix run github:wavelens/nix-perf#{type_name}-all-{test}"
         page.write_text(
             render_page(
@@ -145,15 +164,16 @@ def write_test_page(
             )
         )
         return
+    shown = merged_runs[0]
     write_run_html_report(
-        runs[0],
+        shown,
         page,
         site_root,
         tools,
         item.name,
         breadcrumbs,
-        raw_files_folder=f"{site_root}runs/{runs[0].description.name}/",
-        other_runs=[run.description for run in runs[1:]],
+        raw_files_folder=f"{site_root}runs/{shown.description.name}/",
+        other_runs=[run.description for run in runs if run.description != shown.description],
         relevance_descriptions=item.relevance_descriptions,
     )
     for run in runs:

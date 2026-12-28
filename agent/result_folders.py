@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from agent.benchmark_definition import BenchmarkTest
-from agent.comparison import ToolComparison, compare_tool_pairs
+from agent.comparison import ToolComparison, compare_measurements, compare_tool_pairs
 from agent.measurement_order import PendingMeasurement, measurement_order_for_machine_set
 from agent.measurements import Measurement, read_and_validate_measurements, write_measurements
 
@@ -36,6 +36,8 @@ class RunDescription:
     finished: str | None = None
     random_round: int | None = None
     random_signature_hex: str | None = None
+    prior_complete_run: str | None = None
+    rechecked_tool: str | None = None
 
     @property
     def has_full_commit_hash(self) -> bool:
@@ -80,11 +82,29 @@ class LoadedRun:
         ]
         return measured == planned
 
+    @property
+    def is_complete(self) -> bool:
+        return self.description.finished is not None and self.matches_planned_measurements
+
+    def compare_repeated_tool(self) -> Mapping[str, ToolComparison]:
+        benchmark = self.benchmark
+        labels = benchmark.duplicate_labels
+        if labels is None:
+            return {}
+        measurements, is_complete = self.measurements, self.is_complete
+        return {
+            name: compare_measurements(
+                name, metric, labels.tool, measurements, labels.duplicate, measurements, is_complete
+            )
+            for name, metric in benchmark.metrics.items()
+        }
+
     def compare_tools(self) -> list[ToolComparison]:
         benchmark = self.benchmark
-        is_complete = self.description.finished is not None and self.matches_planned_measurements
+        if benchmark.duplicate_tool is None:
+            return []
         return compare_tool_pairs(
-            self.measurements, sorted(benchmark.tools), benchmark.metrics, benchmark.duplicate_labels, is_complete
+            self.measurements, sorted(benchmark.tools), benchmark.metrics, self.compare_repeated_tool(), self.is_complete
         )
 
     def write(self, folder: Path) -> None:
@@ -136,7 +156,8 @@ def copy_results_to_tool_folders(run: LoadedRun, benchmark_directory: Path) -> l
         raise ValueError(f"The run {run.description.name} did not finish.")
     folders = []
     for tool in benchmark.tools:
-        labels = {tool, benchmark.duplicate_labels.duplicate} if tool == benchmark.duplicate_tool else {tool}
+        duplicate = benchmark.duplicate_labels
+        labels = {tool, duplicate.duplicate} if duplicate and tool == duplicate.tool else {tool}
         tool_directory = benchmark_directory / benchmark.type / "tools" / tool
         if not tool_directory.is_dir():
             raise ValueError(f"The folder {tool_directory} does not exist.")

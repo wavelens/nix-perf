@@ -8,6 +8,7 @@ from typing import Literal
 
 from agent.benchmark_definition import Metric
 from agent.comparison import ComparisonStatement
+from agent.measure_again import MergedRun
 from agent.result_folders import LoadedRun
 from website.comparison_page_json import SOURCE_LABELS, tool_metric_summary
 from website.render_pages import render_page
@@ -32,14 +33,13 @@ class MeasuredTableRow:
 
 
 def metric_better_and_close_pairs(run: LoadedRun, name: str, metric: Metric) -> set[tuple[str, str]]:
-    comparisons = [item for item in run.compare_tools() if item.metric == name]
-    noise = next(item for item in comparisons if item.second_tool == run.benchmark.duplicate_labels.duplicate)
-    if noise.ratio is None:
+    noise = run.compare_repeated_tool().get(name)
+    if noise is None or noise.ratio is None:
         return set()
     threshold = max(1 + metric.smallest_relevant_difference, noise.ratio, 1 / noise.ratio)
     pairs = set()
-    for item in comparisons:
-        if item is noise:
+    for item in run.compare_tools():
+        if item.metric != name:
             continue
         tools = (item.first_tool, item.second_tool)
         match item.statement:
@@ -133,8 +133,8 @@ def measured_test_table_rows(run: LoadedRun, relevance_descriptions: Mapping[str
     return [feature_table_row(run, relevance_descriptions.get(FEATURE_TABLE_KEY, "")), *rows]
 
 
-def runs_with_new_tools(runs: Sequence[LoadedRun]) -> list[LoadedRun]:
-    chosen: list[LoadedRun] = []
+def runs_with_new_tools(runs: Sequence[MergedRun]) -> list[MergedRun]:
+    chosen: list[MergedRun] = []
     shown: set[str] = set()
     for run in runs:
         measured = {item.tool for item in run.measurements if item.failure is None} & set(run.benchmark.tools)
@@ -150,7 +150,7 @@ def write_benchmark_type_page(
     heading: str,
     test_names: Mapping[str, str],
     relevance_descriptions: Mapping[str, Mapping[str, str]],
-    runs_of_tests: Mapping[str, Sequence[LoadedRun]],
+    runs_of_tests: Mapping[str, Sequence[MergedRun]],
     tools: Collection[str],
 ) -> None:
     measured = [
@@ -158,6 +158,7 @@ def write_benchmark_type_page(
             "name": name,
             "link": f"{test}/index.html" if number == 0 else f"../runs/{run.description.name}/index.html",
             "run": run.description,
+            "later_runs_by_tool": run.later_runs_by_tool,
             "rows": measured_test_table_rows(run, relevance_descriptions[test]),
         }
         for test, name in test_names.items()

@@ -46,8 +46,8 @@ def write_tool_comparison_sentence(comparison: ToolComparison, metric: Metric) -
             return f"No clear difference between {first} and {second}"
 
 
-def write_noise_sentence(noise: ToolComparison, metric: Metric) -> str | None:
-    if noise.ratio is None or noise.statement == ComparisonStatement.NO_RELEVANT_DIFFERENCE:
+def write_noise_sentence(noise: ToolComparison | None, metric: Metric) -> str | None:
+    if noise is None or noise.ratio is None or noise.statement == ComparisonStatement.NO_RELEVANT_DIFFERENCE:
         return None
     limit = metric.smallest_relevant_difference
     if noise.lower is None:
@@ -104,12 +104,10 @@ def run_to_page_json(
     benchmark = run.benchmark
     positions = {tool: number for number, tool in enumerate(sorted({*type_tools, *benchmark.tools}), start=1)}
     comparisons = run.compare_tools()
-    duplicate_comparisons = {
-        item.metric: item for item in comparisons if item.second_tool == benchmark.duplicate_labels.duplicate
-    }
+    noise_checks = run.compare_repeated_tool()
     passed_metrics = {
         name
-        for name, item in duplicate_comparisons.items()
+        for name, item in noise_checks.items()
         if item.statement == ComparisonStatement.NO_RELEVANT_DIFFERENCE
     }
     own_measurements = {
@@ -135,7 +133,7 @@ def run_to_page_json(
                     tool: tool_metric_summary(tool, own, name, metric, name not in passed_metrics)
                     for tool, own in own_measurements.items()
                 },
-                "repeatToolNoiseCheck": write_noise_sentence(duplicate_comparisons[name], metric),
+                "repeatToolNoiseCheck": write_noise_sentence(noise_checks.get(name), metric),
                 "comparisons": [
                     {
                         "tools": [item.first_tool, item.second_tool],
@@ -145,7 +143,7 @@ def run_to_page_json(
                         "sentence": write_tool_comparison_sentence(item, metric),
                     }
                     for item in comparisons
-                    if item.metric == name and item != duplicate_comparisons[name]
+                    if item.metric == name
                 ],
             }
             for name, metric in sorted(benchmark.metrics.items())
