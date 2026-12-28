@@ -21,7 +21,7 @@ S3_SERVER_ERRORS = "server errors"
 
 
 def read_s3_request_counts() -> Counter[str]:
-    metrics = storage.succeed("curl --fail --silent http://127.0.0.1:3903/metrics")
+    metrics = storage.succeed("curl --fail --silent --max-time 20 --retry 3 http://127.0.0.1:3903/metrics")
     requests = re.findall(r'^api_s3_request_counter\{api_endpoint="(\w+)"\} (\d+)', metrics, re.MULTILINE)
     server_errors = re.findall(r'^api_s3_error_counter\{.*status_code="5\d+".*\} (\d+)', metrics, re.MULTILINE)
     return Counter({name: int(count) for name, count in requests} | {S3_SERVER_ERRORS: sum(map(int, server_errors))})
