@@ -16,7 +16,7 @@ def queue_all_builds() -> None:
         jobs = f'builtins.attrValues (builtins.getFlake "{url}").hydraJobs'
         derivations = shlex.quote(f'builtins.concatStringsSep "\\n" (map (job: "${{job.drvPath}}^*") ({jobs}))')
         server.succeed(
-            f"nix eval --impure --raw --expr {derivations} >> {DERIVATION_LIST_PATH}",
+            f"nix eval --refresh --impure --raw --expr {derivations} >> {DERIVATION_LIST_PATH}",
             f"echo >> {DERIVATION_LIST_PATH}",
         )
 

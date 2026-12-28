@@ -58,7 +58,7 @@ in
     };
   };
   knownLimits = [
-    "The first result starts after the evaluation of all flakes. The second one also includes the evaluation and all requests to the remote binary cache."
+    "The time per build starts after the evaluation of all flakes. The time that includes the evaluation also covers all requests to the remote binary cache."
     "Every tool asks one remote binary cache for each package. This cache is a mock-up without packages and always answers 404. 1% of its answers take 1 second and the others 20 to 81 milliseconds, 60 on average. The delay depends only on the package, so it is the same for every tool. The cache uses HTTPS and HTTP/2. Every tool keeps its default number of parallel requests to it, and these defaults differ."
     "Hydra and Gradient ask the remote binary cache before the time starts, Nix, nix-grpc-store, tribuchet and grey-havens ask it after that. Only the result that includes the evaluation compares this fairly."
     "All builders are connected before the time starts. Gradient and grey-havens can pause builders. Hydra can't, so the benchmark sets a load limit that no builder can meet and lifts it at the start."

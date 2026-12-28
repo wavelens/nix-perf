@@ -5,6 +5,7 @@ PACKAGE_STORE_MACHINE_KIND = "builder"
 SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
 MIN_ACTIVE_BUILD_SLOT_SHARE = 1
 HYDRA_URL = "http://server:3000"
+previous_check_times: dict[str, int | None] = {}
 
 
 def call_hydra(path: str, method: str = "GET", body: Any = None) -> Any:
@@ -54,35 +55,51 @@ def set_builder_builds_enabled(enabled: bool) -> None:
 def wait_until_commits_are_queued(repository_names: list[str]) -> None:
     def evaluated_jobsets() -> list[dict[str, Any]] | None:
         statuses = [status for status in read_jobset_statuses() if status["name"] in repository_names]
-        return statuses if all(status["nrtotal"] > 0 or has_error(status) for status in statuses) else None
+        has_finished = all(
+            status["lastcheckedtime"] != previous_check_times[status["name"]]
+            and (status["nrtotal"] > 0 or has_error(status))
+            for status in statuses
+        )
+        return statuses if has_finished else None
 
     statuses = wait_for_condition(evaluated_jobsets)
     assert not any(map(has_error, statuses)), f"Hydra reported a failure: {statuses}"
-    queued_builds = sum(status["nrscheduled"] for status in statuses)
 
     def has_loaded_all_builds() -> bool:
         status = read_queue_runner_status()["queueRunner"]
         has_finished_loading = status["queueChecksStarted"] == status["queueChecksFinished"]
-        return has_finished_loading and status["buildCount"] == queued_builds
+        unfinished_builds = sum(
+            status["nrscheduled"] for status in read_jobset_statuses() if status["name"] in repository_names
+        )
+        return has_finished_loading and status["buildCount"] == unfinished_builds
 
     wait_for_condition(has_loaded_all_builds)
 
 
+def start_flake_builds(repository_names: list[str]) -> None:
+    check_times = {status["name"]: status["lastcheckedtime"] for status in read_jobset_statuses()}
+    previous_check_times.update({name: check_times[name] for name in repository_names})
+    call_hydra(f"/api/push?jobsets={','.join(f'benchmark:{name}' for name in repository_names)}", "POST")
+
+
 def queue_all_builds() -> None:
-    call_hydra(f"/api/push?jobsets={','.join(f'benchmark:{name}' for name in REPOSITORY_NAMES)}", "POST")
+    start_flake_builds(REPOSITORY_NAMES)
     wait_until_commits_are_queued(REPOSITORY_NAMES)
 
 
-def build_evaluated_flakes() -> None:
-    set_builder_builds_enabled(True)
-
+def wait_until_commits_succeed(repository_names: list[str]) -> None:
     def finished_jobsets() -> list[dict[str, Any]] | None:
-        statuses = read_jobset_statuses()
+        statuses = [status for status in read_jobset_statuses() if status["name"] in repository_names]
         has_finished = all(status["nrtotal"] > 0 and status["nrscheduled"] == 0 for status in statuses)
         return statuses if has_finished or any(map(has_error, statuses)) else None
 
     for status in wait_for_condition(finished_jobsets):
         assert status["nrfailed"] == 0 and not has_error(status), f"Hydra reported a failure: {status}"
+
+
+def build_evaluated_flakes() -> None:
+    set_builder_builds_enabled(True)
+    wait_until_commits_succeed(REPOSITORY_NAMES)
 
 
 def release_and_wait_for_failures() -> None:
@@ -106,7 +123,7 @@ def enable_local_builds_and_wait_for_ci() -> None:
 
 
 def start_flake_build(repository_name: str) -> None:
-    call_hydra(f"/api/push?jobsets=benchmark:{repository_name}", "POST")
+    start_flake_builds([repository_name])
 
 
 def get_cancel_function(repository_names: list[str]) -> Callable[[], Any]:
@@ -126,12 +143,11 @@ def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None
         [status] = [status for status in read_jobset_statuses() if status["name"] == repository_name]
         return status
 
-    previous_check = read_jobset_status()["lastcheckedtime"]
     start_flake_build(repository_name)
 
     def finished_jobset_status() -> dict[str, Any] | None:
         status = read_jobset_status()
-        if status["lastcheckedtime"] == previous_check:
+        if status["lastcheckedtime"] == previous_check_times[repository_name]:
             return None
         has_finished = status["nrtotal"] > 0 and status["nrscheduled"] == 0
         return status if has_finished or has_error(status) else None

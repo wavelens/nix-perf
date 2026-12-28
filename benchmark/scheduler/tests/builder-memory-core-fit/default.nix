@@ -67,7 +67,10 @@ in
 {
   name = "Builder Choice Test";
   description = "The builders have different numbers of CPU cores and different amounts of memory. The packages need a lot of memory or CPU time, but don't declare it. The table shows which builder each scheduler chooses and what it does after a build ran out of memory.";
-  steps = ./builder_choice_steps.py;
+  steps = [
+    ../../build_attempt_steps.py
+    ./builder_choice_steps.py
+  ];
   flake = lib-perf.writeResourceUseJobFlakeRepo { inherit pkgs packagesByRepo; };
   repositoryNames = lib.attrNames packagesByRepo;
   testUseCapacityScheduler = true;

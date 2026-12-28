@@ -21,6 +21,9 @@ in
     cpuCores = coresPerBuilder;
     memoryMiB = 8 * 1024;
     diskMiB = 16 * 1024;
-    inherit configuration;
+    configuration.imports = [
+      configuration
+      ./build_process_log.nix
+    ];
   };
 }

@@ -51,14 +51,14 @@ in
   expectedMeasurementMinutes = 10;
   knownLimits = [
     "The results are the difference between two builds. The first one writes the lines to `/dev/null`, the second one prints them. Evaluation, scheduling and the loop that creates the lines take the same time in both."
-    "The first result covers everything that happens to a line: the Nix daemon on the builder, the transfer and the storage on the server. The second result is the processor time of the whole server, until the work that follows the build has ended."
+    "The time per line covers everything that happens to a line: the Nix daemon on the builder, the transfer and the storage on the server. The CPU time is the processor time of the whole server, until the work that follows the build has ended."
     "The time ends when the tool reports the build as finished. The test then checks that the server has every line."
     "grey-havens sends the lines to the server but keeps the log only on the builder. The test checks the log there."
     "grey-havens asks Slurm for the job status at intervals that double from 0.05 to 6.4 seconds. This wait can differ by about 1 second between the two builds and the results include this difference."
     "Each log has about 27 MB. This stays below the default limits of all tools, so the benchmark changes none of them. Gradient leaves out lines above 32 MiB per minute and Hydra stops a build above 64 MiB."
     "The packages print their lines as fast as possible. Real builds print fewer lines per second, so their logs slow them down less."
     "The tools decide which builder gets a package. Two packages on the same builder share its 2 CPU cores. grey-havens builds all packages of a flake on one builder."
-    "Hydra compresses a finished log after the build. This is part of the second result, but not of the first one."
+    "Hydra compresses a finished log after the build. This is part of the CPU time, but not of the time per line."
     "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
     "Hydra looks for free builders every second, not every 120 seconds. Every builder can build 32 packages at the same time. Gradient uses its scheduling policy `round-robin`, because its default policy limits the builds to the free CPU cores of a builder. Its worker opens at most 64 connections to Nix on a builder. The default of 304 for 32 packages can need more memory than a builder has."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."

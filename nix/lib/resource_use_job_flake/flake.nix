@@ -35,38 +35,38 @@
 
       mkPackage =
         package:
+        let
+          version = if package.isShared or false then selected.shared_input else selected.input;
+        in
         derivation {
-          name = "${package.name}-${selected.input}";
+          name = "${package.name}-${version}";
           pname = package.name;
-          version = selected.input;
+          inherit version;
           inherit (selected) system;
           requiredSystemFeatures = package.requiredSystemFeatures or [ ];
+          dependencies = map (name: hydraJobs.${name}) (package.dependsOn or [ ]);
           PATH = "${coreutils}/bin";
           builder = "/bin/sh";
           args = [
             "-c"
             ''
               set -e
-              log_attempt() {
-                attempt="$PWD/build-attempt,$pname,$1,$(date +%s),$NIX_BUILD_CORES"
-                mkdir "$attempt"
-                ln -s "$PATH/true" "$attempt/true"
-                "$attempt/true"
-              }
-              log_attempt start
+              ${builtins.readFile ./build_attempt_log.sh}
               ${commands.${package.kind} package}
               log_attempt success
               echo > $out
             ''
           ];
         };
-    in
-    {
+
       hydraJobs = builtins.listToAttrs (
         map (package: {
           inherit (package) name;
           value = mkPackage package;
         }) settings.packagesByRepo.${selected.repository_name}
       );
+    in
+    {
+      inherit hydraJobs;
     };
 }

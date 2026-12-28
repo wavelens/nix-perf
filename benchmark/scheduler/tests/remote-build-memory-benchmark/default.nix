@@ -47,14 +47,14 @@ in
   timeoutSeconds = 2 * 3600;
   expectedMeasurementMinutes = 15;
   knownLimits = [
-    "The benchmark evaluates the flake first and then reads the memory use of the server. It starts the builds and reads the memory use every 0.05 seconds until all results have arrived on the server. The first result is the highest value minus the value before the builds, the second one is the highest value itself."
-    "The additional memory doesn't include the memory for the evaluation. If a tool keeps memory from the evaluation and uses it again for the builds, this result is too low. The total memory includes it."
+    "The benchmark reads the memory use of the idle server and then evaluates the flake. It starts the builds and reads the memory use every 0.05 seconds until all results have arrived on the server. The memory increase is the highest value during the builds minus the value of the idle server. The total memory is the highest value itself."
+    "Both results include memory that a tool keeps after the evaluation, such as the list of packages. They don't include memory that the tool returns before the builds start."
     "The memory includes all processes on the server and shared memory. It leaves out files that Linux keeps in memory."
     "Hydra and Gradient store their data in PostgreSQL, grey-havens uses MariaDB for Slurm. The caches of these databases fill during the builds and are part of the result. The PostgreSQL cache can use up to 4 GiB. The server of nix-grpc-store also runs its niks3 binary cache with a PostgreSQL database and Garage storage. Their memory is part of the result."
-    "Nix and tribuchet load the list of packages and ask the upstream cache for each of them after the builds have started. Hydra and Gradient do this before, so their results don't include it. nix-grpc-store and grey-havens ask the upstream cache from the builder."
+    "Nix and tribuchet load the list of packages and ask the upstream cache for each of them after the builds have started. nix-grpc-store and grey-havens ask the upstream cache from the builder."
     "tribuchet starts one small program on the server for every running or waiting build, up to 64 in this test. Their memory is part of the result."
     "The builds only wait, have no dependencies and print no log lines. Packages with large results, long logs or many dependencies can need more memory."
-    "The result of Gradient differs between measurements: two measurements on the same computer showed 402 and 618 MiB of additional memory. Compare it with a similar result only after several measurements."
+    "Two measurements on the same computer gave different totals for the memory use of Gradient, at 1,231 MiB and 1,420 MiB. Compare similar results only after several measurements."
     "With builds that finish immediately, Nix needs much more memory: it starts all of them before it collects the first result. The waiting time of 20 seconds prevents this, because Nix can start 32 builds in less time."
     "The builder can build 32 packages at the same time. More builders and more parallel builds can need more memory on the server."
     "grey-havens builds one derivation that depends on every package of the flake, as one Slurm job on one builder. It copies all results to the server after the last build. Nix, tribuchet and Hydra copy each result after its build."

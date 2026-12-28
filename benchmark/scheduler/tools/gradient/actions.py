@@ -63,9 +63,14 @@ def queue_all_builds() -> None:
     wait_until_commits_are_queued(REPOSITORY_NAMES)
 
 
+def wait_until_commits_succeed(repository_names: list[str]) -> None:
+    evaluations = [started_evaluations[name] for name in repository_names]
+    wait_for_evaluations(evaluations, lambda details: details["status"] == "Completed")
+
+
 def build_evaluated_flakes() -> None:
     set_builder_builds_enabled(True)
-    wait_for_evaluations(list(started_evaluations.values()), lambda details: details["status"] == "Completed")
+    wait_until_commits_succeed(REPOSITORY_NAMES)
 
 
 def release_and_wait_for_failures() -> None:

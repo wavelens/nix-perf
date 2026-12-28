@@ -1,21 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-from dataclasses import dataclass
-
 COMMIT_TIMEOUT_SECONDS = 900
-BUILD_ATTEMPT_LOG = "/run/build-attempts"
 BUILDER_WITH_MOST_CORES = "builder3"
 REPOSITORY_WITH_REQUIRED_SYSTEM_FEATURE = "memory-per-core"
-
-
-@dataclass
-class BuildAttempt:
-    package: str
-    builder: str
-    cores: int
-    start: int
-    end: int | None
 
 
 @dataclass
@@ -39,21 +27,6 @@ class CommitResult:
         killed = f"Linux ended {self.killed_processes} processes because the memory was full."
         timeout = [f"The scheduler had no result after {COMMIT_TIMEOUT_SECONDS} seconds."] if self.scheduler_timed_out else []
         return "\n".join([*attempts, killed, *timeout])
-
-
-def read_build_attempts() -> list[BuildAttempt]:
-    attempts: list[BuildAttempt] = []
-    for builder in running_vms_for_machine_name("builder"):
-        builder.require_unit_state("build-process-log.service")
-        running: dict[str, BuildAttempt] = {}
-        for line in builder.succeed(f"cat {BUILD_ATTEMPT_LOG}").splitlines():
-            package, event, seconds, cores = line.split()
-            if event == "start":
-                running[package] = BuildAttempt(package, builder.name, int(cores), int(seconds), None)
-                attempts.append(running[package])
-            elif package in running:
-                running[package].end = int(seconds)
-    return attempts
 
 
 def count_killed_processes() -> int:

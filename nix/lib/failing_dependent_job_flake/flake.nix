@@ -13,6 +13,8 @@
         name: command:
         derivation {
           inherit name;
+          pname = name;
+          PATH = "${coreutils}/bin";
           inherit (selected) system;
           salt = selected.input;
           builder = "/bin/sh";
@@ -22,7 +24,13 @@
           ];
         };
 
-      failingPackage = mkPackage "failing-package" "${coreutils}/bin/sleep ${toString settings.secondsUntilFailure}; exit 1";
+      failingPackage = mkPackage "failing-package" ''
+        set -e
+        ${builtins.readFile ./build_attempt_log.sh}
+        sleep ${toString settings.secondsUntilFailure}
+        log_attempt failure
+        exit 1
+      '';
     in
     {
       hydraJobs = builtins.listToAttrs (

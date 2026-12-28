@@ -9,11 +9,14 @@
       size = builtins.fromJSON (builtins.readFile ./result_size.json);
       programs = builtins.appendContext size.programs { ${size.programs}.path = true; };
 
+      saveLargeFile = "cat > $out/file";
+      saveSmallFiles = "split --bytes=${toString size.smallFileBytes} --suffix-length=4 - $out/file-";
       saveFiles =
         {
-          deleted-file = "cat > $out/file && rm $out/file";
-          large-file = "cat > $out/file";
-          small-files = "split --bytes=${toString size.smallFileBytes} --suffix-length=4 - $out/file-";
+          deleted-large-file = "${saveLargeFile} && rm $out/file";
+          deleted-small-files = "${saveSmallFiles} && rm -r $out && mkdir $out";
+          large-file = saveLargeFile;
+          small-files = saveSmallFiles;
         }
         .${selected.repository_name};
     in

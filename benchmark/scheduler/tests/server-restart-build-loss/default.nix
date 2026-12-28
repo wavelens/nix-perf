@@ -55,9 +55,9 @@ in
   expectedMeasurementMinutes = 20;
   knownLimits = [
     "Half of the packages wait for ${toString shortPackageSeconds} seconds and end while the server is off. The other half waits for ${toString longPackageSeconds} seconds and is still running when the server is back. The shutdown starts 20 seconds after the last build started."
-    "Without any lost build time, the first result is about ${
+    "Without any lost build time, the packages are finished about ${
       toString (longPackageSeconds - 20)
-    } seconds. The loss is larger for packages with longer builds."
+    } seconds after the shutdown. The loss is larger for packages with longer builds."
     "The server shuts down normally and is off for 60 seconds. The CI services and the nix build commands get the usual stop signal first. A crash or a power failure can have other results. In a trial where the nix build commands of grey-havens ended without this signal, its reservations stayed in Slurm and blocked the builders until the end of the trial."
     "Hydra and Gradient continue the commits without help after the start. Nix, nix-grpc-store, tribuchet and grey-havens need the same nix build commands again. The test starts them as soon as the server is ready, which is faster than a person. The commands of nix-grpc-store, tribuchet and grey-havens only start after all builders are connected to the server. This wait is part of the measured time."
     "The time is the median of 3 restarts per measurement. The builder time is their mean, so it includes builds that are only repeated after one of the restarts. Each restart uses new packages."

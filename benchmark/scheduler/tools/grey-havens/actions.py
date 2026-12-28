@@ -83,7 +83,10 @@ def slurm_build_command(url: str) -> str:
 
 def build_command(name: str, url: str) -> str:
     directory = f"{BUILD_DIRECTORY}/{name}"
-    return f"mkdir -p {directory} && ({slurm_build_command(url)} > {directory}/outputs 2> {directory}/log; echo $? > {directory}/status)"
+    return (
+        f"mkdir -p {directory} && {slurm_build_command(url)} > {directory}/outputs 2> {directory}/log;"
+        f" status=$?; echo $status > {directory}/status; exit $status"
+    )
 
 
 def start_flake_build(repository_name: str) -> None:
@@ -91,11 +94,18 @@ def start_flake_build(repository_name: str) -> None:
 
 
 def wait_until_commits_are_queued(repository_names: list[str]) -> None:
-    for name in repository_names:
-        server.wait_until_succeeds(f"grep --quiet '^planned ' {BUILD_DIRECTORY}/{name}/log")
+    logs = " ".join(f"{BUILD_DIRECTORY}/{name}/log" for name in repository_names)
+
+    def count_known_commits() -> int:
+        # The plugin lists the packages of a commit only after its Slurm job has a builder.
+        commits_with_builder = server.succeed(f"grep --files-with-matches '^planned ' {logs} || true").split()
+        return len(commits_with_builder) + server.succeed("squeue --noheader --format=%t").split().count("PD")
+
+    wait_for_condition(lambda: count_known_commits() == len(repository_names))
 
 
 def queue_all_builds() -> None:
+    wait_for_condition(lambda: not server.succeed("squeue --noheader").strip())
     server.succeed(f"rm -rf {BUILD_DIRECTORY}")
 
     def count_waiting_jobs() -> int:
@@ -106,6 +116,7 @@ def queue_all_builds() -> None:
         return len(states)
 
     for expected_jobs, name in enumerate(REPOSITORY_NAMES, start=1):
+        server.succeed(f"nix flake prefetch --refresh {FLAKE_URLS[name]}")
         start_flake_build(name)
         wait_for_condition(lambda expected=expected_jobs: count_waiting_jobs() == expected)
 

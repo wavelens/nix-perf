@@ -13,12 +13,6 @@ def read_package_seconds(repository_names: list[str]) -> list[int]:
     return [package["seconds"] for name in repository_names for package in settings["packagesByRepo"][name]]
 
 
-def read_package_paths(repository_name: str) -> list[str]:
-    jobs = f"{REPOSITORIES_DIRECTORY}/{repository_name}#hydraJobs"
-    paths = client.succeed(f"nix eval --json {jobs} --apply 'builtins.mapAttrs (_: job: job.outPath)'")
-    return list(json.loads(paths).values())
-
-
 def sum_builder_seconds_in_use() -> float:
     return sum(map(sum_running_build_seconds, running_vms_for_machine_name("builder")))
 
@@ -54,7 +48,7 @@ def wait_for_busy_builders_with_stable_builds() -> None:
 
 
 def restart_server_during_builds(repository_names: list[str]) -> tuple[float, float]:
-    store_paths = [path for name in repository_names for path in read_package_paths(name)]
+    store_paths = [path for name in repository_names for path in read_package_paths(name).values()]
     used_before = sum_builder_seconds_in_use()
     for name in repository_names:
         start_flake_build(name)
@@ -85,4 +79,4 @@ def measure(selected_input: str) -> None:
 
 def check(selected_input: str) -> None:
     for name in REPOSITORY_NAMES:
-        verify_delivered_package(read_package_paths(name)[0])
+        verify_delivered_package(next(iter(read_package_paths(name).values())))

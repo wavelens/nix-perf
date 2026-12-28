@@ -202,6 +202,7 @@ let
       pkgs.runCommand "resource-use-job-flake" { } ''
         mkdir $out
         cp ${./resource_use_job_flake/flake.nix} $out/flake.nix
+        cp ${./build_attempt_log.sh} $out/build_attempt_log.sh
         echo ${
           lib.escapeShellArg (
             builtins.toJSON {
@@ -221,6 +222,7 @@ let
       pkgs.runCommand "failing-dependent-job-flake" { } ''
         mkdir $out
         cp ${./failing_dependent_job_flake/flake.nix} $out/flake.nix
+        cp ${./build_attempt_log.sh} $out/build_attempt_log.sh
         echo ${
           lib.escapeShellArg (
             builtins.toJSON {

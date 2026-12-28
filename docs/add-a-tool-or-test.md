@@ -25,6 +25,7 @@ Tools of the same type define the same functions, so a single test works with al
 - `evaluate_and_build_flake(repository_name, timeout_seconds)`: evaluate one flake and build all of its `hydraJobs` while all builders run. Raise `ToolFailure` with the reason if this fails.
 - `start_flake_build(repository_name)`: start the evaluation of a new flake and the builds of all its `hydraJobs`, then return without waiting for them
 - `wait_until_commits_are_queued(repository_names)`: return when the tool has added all packages from `start_flake_build` to its queue
+- `wait_until_commits_succeed(repository_names)`: return when all builds of these repositories from `start_flake_build` or `queue_all_builds` have succeeded and fail if one of them failed
 - `get_cancel_function(repository_names)`: a function that cancels the builds of all these repositories at the same time, in the way that users of the tool do it. Look up everything it needs before you return it, because the test measures its time.
 - `continue_flake_build_after_server_restart(repository_name)`: do what users of the tool have to do after a restart of the server, so that the builds from `start_flake_build` continue. Do nothing if the tool continues without help.
 - `enable_local_builds_and_wait_for_ci()`: switch the server to its NixOS specialisation `server-builds-packages`, which allows builds on the server. Return as soon as the CI system accepts work again.

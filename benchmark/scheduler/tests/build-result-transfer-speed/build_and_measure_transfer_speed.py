@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+import statistics
+
 BUILD_TIMEOUT_SECONDS = 1200
 ROUND_COUNT = 5
 
@@ -31,9 +33,11 @@ def measure(selected_input: str) -> None:
             verify_delivered_package(package)
 
     def median_difference(values: dict[str, list[float]], name: str) -> float:
-        difference: float = sorted(values[name])[ROUND_COUNT // 2] - sorted(values["deleted-file"])[ROUND_COUNT // 2]
-        return difference
+        return statistics.median(
+            kept - deleted for kept, deleted in zip(values[name], values[f"deleted-{name}"], strict=True)
+        )
 
+    print(f"Seconds: {seconds}. CPU seconds: {cpu_seconds}.")
     mebibytes = size["totalBytes"] / 2**20
     save_metric_value(
         "build_result_transfer_mebibytes_per_second", mebibytes / median_difference(seconds, "large-file")

@@ -29,8 +29,6 @@ let
     // {
       small = [ (mkSleepPackage "small" 0) ];
     };
-
-  configuration.system.extraDependencies = [ pkgs.coreutils ];
 in
 {
   name = "Small Commit Queue Test";
@@ -39,24 +37,7 @@ in
   flake = lib-perf.writeResourceUseJobFlakeRepo { inherit pkgs packagesByRepo; };
   repositoryNames = lib.attrNames packagesByRepo;
   testUseCapacityScheduler = true;
-  machines = {
-    server = {
-      inherit configuration;
-      cpuCores = 4;
-      memoryMiB = 8 * 1024;
-      diskMiB = 32 * 1024;
-    };
-    builder = {
-      machineCount = builderCount;
-      cpuCores = coresPerBuilder;
-      memoryMiB = 8 * 1024;
-      diskMiB = 16 * 1024;
-      configuration.imports = [
-        configuration
-        ../../build_process_log.nix
-      ];
-    };
-  };
+  machines = import ../../scheduler_test_machines.nix { inherit pkgs builderCount coresPerBuilder; };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
     small_commit_seconds_with_full_queue.relevanceDescription = "A nixpkgs update can fill the queue for hours. Developers with a small fix wait for all of it if the scheduler builds the packages in the order of their arrival.";

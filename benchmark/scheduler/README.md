@@ -22,7 +22,7 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 - `dispatch-mirror-8` and `dispatch-mirror-1`: the first 8 packages of that list, and the Linux kernel alone
 - `dispatch-speed-many-quick`: the same 32 flakes with 600 packages each, for a quick comparison with `--size single`
 - `many-log-lines-build-benchmark`: 8 packages that print 400,000 log lines each, compared to the same packages without output. It uses a server with 4 CPU cores and 8 builders.
-- `build-result-transfer-speed`: one package with 1 GiB of random text, as one file and as 8,192 files, compared to a build that deletes the text. It shows how fast a result gets from the builder to the server.
+- `build-result-transfer-speed`: one package with 1 GiB of random text, as one file and as 8,192 files, compared to builds that delete the files. It shows how fast a result gets from the builder to the server.
 - `dispatch-speed-many-dependencies`: packages with 1,000 or 5,000 dependencies that the builder already has. It shows the additional time per build compared to packages without dependencies.
 - `unchanged-package-check-speed`: a commit that changes 1 of 5,001 packages. It shows the time per unchanged package, compared to a flake with 501 packages.
 - `remote-build-memory-benchmark`: 640 packages that wait for 20 seconds each, 32 at the same time. It shows how much additional memory the server needs during these builds.
@@ -36,7 +36,7 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 
 The `dispatch-speed` tests evaluate every flake first. All 16 builders are connected by then, but can't start builds. The time starts with their release and ends with the completion of the last package. For grey-havens it includes the start of the Slurm job on the resumed builder, the walk of the graph over `ssh-ng` and the copy of the finished closure back to the server. For Nix it includes the loading of the dependency graph.
 
-The first result is this time divided by the number of packages, in milliseconds per build. The second one also includes the evaluation. Packages shared across multiple flakes count once.
+One result is this time divided by the number of packages, in milliseconds per build. The other one also includes the evaluation. Packages shared across multiple flakes count once.
 
 The server never builds packages itself, so the builders also build the packages that an evaluation needs. Only `tool-feature-support` allows builds on the server, for features that don't work without them. The table shows these with a yellow check mark.
 
