@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-034743-cache-concurrent-upload-memory-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "f4d8a7903e6d27adaba763aee4d9c8bdaeb93d39e4610fa43aebd9f73858b0ee",
+  "revision": "1709d27d6974d6854a29204772a6fd03c874f6b6",
+  "commit_time": 1798429569,
+  "app": "cache-all-concurrent-upload-memory-benchmark",
+  "started": "2026-12-28T03:47:43Z",
+  "finished": "2026-12-28T04:47:23Z",
+  "random_round": null,
+  "random_signature_hex": null,
+  "prior_complete_run": null,
+  "rechecked_tool": null
+}
