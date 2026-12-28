@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-27-231510-scheduler-dispatch-speed-chain-300",
+  "source": "aws-published",
+  "size": "full",
+  "random_value": "98bc6c8b13b5af8b80ff96a10da2db0a1739824f46608b5782890d5c1bc75297",
+  "revision": "32a4aa00e2ae8ce1f27ad095fc477a038490f151",
+  "commit_time": 1798282661,
+  "app": "scheduler-all-dispatch-speed-chain-300",
+  "started": "2026-12-27T23:29:17Z",
+  "finished": "2026-12-28T00:44:56Z",
+  "random_round": 35188566,
+  "random_signature_hex": "a211673c5be6b94a6826f82b070d829d8d00a676fc281783a502f2a205acc3807638b8e12cc2a29489ec393758a34783"
+}

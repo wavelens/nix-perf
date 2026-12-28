@@ -1,0 +1,5 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-10", "machine_set": 0, "metrics": {"milliseconds_per_build": 232.11159508666697}, "position": 3, "repetition": 0, "tool": "nix"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-3", "machine_set": 1, "metrics": {"milliseconds_per_build": 238.46539908333324}, "position": 0, "repetition": 0, "tool": "nix"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-17", "machine_set": 2, "metrics": {"milliseconds_per_build": 236.50463188000003}, "position": 3, "repetition": 0, "tool": "nix"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-1", "machine_set": 3, "metrics": {"milliseconds_per_build": 238.67702844666687}, "position": 2, "repetition": 0, "tool": "nix"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-9", "machine_set": 4, "metrics": {"milliseconds_per_build": 231.8973752366674}, "position": 1, "repetition": 0, "tool": "nix"}

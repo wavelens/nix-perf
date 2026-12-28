@@ -1,0 +1,5 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-10", "machine_set": 0, "metrics": {"milliseconds_per_build": 27.042730256668317}, "position": 4, "repetition": 0, "tool": "grey-havens"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-3", "machine_set": 1, "metrics": {"milliseconds_per_build": 26.63009837333372}, "position": 4, "repetition": 0, "tool": "grey-havens"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-17", "machine_set": 2, "metrics": {"milliseconds_per_build": 26.262898003333248}, "position": 4, "repetition": 0, "tool": "grey-havens"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-1", "machine_set": 3, "metrics": {"milliseconds_per_build": 26.054399180002292}, "position": 1, "repetition": 0, "tool": "grey-havens"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-9", "machine_set": 4, "metrics": {"milliseconds_per_build": 26.6783896366663}, "position": 3, "repetition": 0, "tool": "grey-havens"}
