@@ -151,7 +151,8 @@ def test_report_shows_different_feature_results(tmp_path: Path, make_run: MakeRu
     errors = {"gradient": None, "gradient-duplicate": "not allowed", "hydra": None}
     measurements = [replace(item, metrics={}, feature_errors={"ifd": errors[item.tool]}) for item in run.measurements]
     page = write_report(replace(run, measurements=measurements), tmp_path)
-    assert page.count(">✓/✕</td>") == 1 and page.count(">✓</td>") == 1
+    results = [errors[item.tool] for item in run.measurements if item.tool != "hydra"]
+    assert page.count(f">{results.count(None)} of {len(results)}</td>") == 1 and page.count(">✓</td>") == 1
 
 
 def test_report_escapes_failures(tmp_path: Path, make_run: MakeRun) -> None:

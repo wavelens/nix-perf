@@ -28,12 +28,12 @@
 {% for row in feature_rows %}
 <tr><th scope="row">{{ row.label }}</th>
 {% for result in row.tools.values() %}
-{% if not result.checked %}
+{% if not result.measurements %}
 <td aria-label="Not checked">-</td>
-{% elif result.results_differ %}
-<td aria-label="Different results in two runs">✓/✕</td>
-{% elif result.error %}
+{% elif not result.successful_measurements %}
 <td class="unsupported" aria-label="No">✕</td>
+{% elif result.error %}
+<td class="partly-supported" aria-label="Successful in {{ result.successful_measurements }} of {{ result.measurements }} measurements">{{ result.successful_measurements }} of {{ result.measurements }}</td>
 {% elif result.partial_reason %}
 <td class="partly-supported" aria-label="Partly">✓</td>
 {% else %}

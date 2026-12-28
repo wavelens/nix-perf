@@ -42,15 +42,12 @@ def feature_support_table_rows(run: LoadedRun) -> list[dict[str, Any]]:
             "label": label,
             "tools": {
                 tool: {
-                    "checked": bool(results),
+                    "measurements": len(results),
+                    "successful_measurements": sum(item.feature_errors[name] is None for item in results),
                     "error": next(filter(None, (item.feature_errors[name] for item in results)), None),
                     "partial_reason": next(
                         filter(None, (item.feature_partial_reasons.get(name) for item in results)), None
                     ),
-                    "results_differ": len(
-                        {(item.feature_errors[name] is None, name in item.feature_partial_reasons) for item in results}
-                    )
-                    > 1,
                 }
                 for tool, results in checked.items()
             },

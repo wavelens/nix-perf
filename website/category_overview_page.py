@@ -99,11 +99,11 @@ def feature_table_row(run: LoadedRun, relevance: str) -> MeasuredTableRow:
     features = feature_support_table_rows(run)
     supported = {
         tool: sum(
-            not (result["error"] or result["partial_reason"] or result["results_differ"])
+            not (result["error"] or result["partial_reason"])
             for result in (row["tools"][tool] for row in features)
         )
         for tool in run.benchmark.tools
-        if all(row["tools"][tool]["checked"] for row in features)
+        if all(row["tools"][tool]["measurements"] for row in features)
     }
     own = {tool: [item for item in run.measurements if item.tool == tool] for tool in run.benchmark.tools}
     failed = {tool: sum(item.failure is not None for item in items) for tool, items in own.items()}
