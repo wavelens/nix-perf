@@ -25,7 +25,7 @@ inputs:
 
   services.gradient = {
     proto.public = true;
-    outbound.allowedNonPublicNetworkTargets = [ "client" ];
+    outbound.allowedNonPublicNetworkTargets = lib.attrNames nodes;
 
     state = {
       projects.benchmark = {

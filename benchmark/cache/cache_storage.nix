@@ -19,6 +19,13 @@ rec {
     { storageVmDelayMs }:
     { config, ... }:
     {
+      imports = [
+        (import ../../nix/machines/network_delay_before_service.nix {
+          serviceName = "garage";
+          delayMs = storageVmDelayMs;
+        })
+      ];
+
       services.garage = {
         enable = true;
         package = pkgs.garage_2;
@@ -50,22 +57,6 @@ rec {
           garage bucket create ${bucket}
           garage bucket allow --read --write --owner ${bucket} --key benchmark
         '';
-      };
-
-      systemd.services.delay-storage-answers = lib.mkIf (storageVmDelayMs > 0) {
-        requiredBy = [ "garage.service" ];
-        before = [ "garage.service" ];
-        bindsTo = [ "sys-subsystem-net-devices-eth1.device" ];
-        after = [
-          "network.target"
-          "sys-subsystem-net-devices-eth1.device"
-        ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          # The default limit of 1000 packets can drop packets at this delay and limit the speed.
-          ExecStart = "${pkgs.iproute2}/bin/tc qdisc add dev eth1 root netem delay ${toString storageVmDelayMs}ms limit 1000000";
-        };
       };
     };
 
