@@ -47,7 +47,7 @@ def linked_pages(page: Path) -> list[Path]:
 
 def sentences(run: dict[str, Any]) -> list[str]:
     metric = run["metrics"]["seconds"]
-    return [item["sentence"] for item in (metric["repeatToolNoiseCheck"], *metric["comparisons"])]
+    return [item["sentence"] for item in metric["comparisons"]]
 
 
 def create_tool_folders(folder: Path) -> Path:
@@ -113,10 +113,7 @@ def test_report_data_has_every_measurement_and_comparison(tmp_path: Path, make_r
     tools = data["metrics"]["seconds"]["tools"]
     shown = [item for item in run.measurements if item.tool != "gradient-duplicate"]
     assert sum(len(tool["measurements"]) for tool in tools.values()) == len(shown)
-    assert sentences(data) == [
-        "Noise check passed: gradient differs from itself by less than 5%.",
-        "gradient needs 50% fewer seconds than hydra",
-    ]
+    assert sentences(data) == ["gradient needs 50% fewer seconds than hydra"]
     page = (tmp_path / "index.html").read_text()
     assert f"{len(shown)} measurements" in page and "gradient-duplicate" not in page
     assert "Incomplete Benchmark" in page and "Stopped early" not in page
@@ -493,10 +490,13 @@ def test_feature_table_shows_its_explanation(tmp_path: Path, make_run: MakeRun) 
         assert "Flakes need features." in (tmp_path / "site/scheduler" / page).read_text()
 
 
-@pytest.mark.parametrize(("size", "is_shown"), [("single", False), ("small", True)])
-def test_noise_check_needs_several_machine_sets(tmp_path: Path, make_run: MakeRun, size: str, is_shown: bool) -> None:
-    data = report_data(make_run(SECONDS, size=size), tmp_path)
-    assert (data["metrics"]["seconds"]["repeatToolNoiseCheck"]["sentence"] is not None) == is_shown
+@pytest.mark.parametrize("size", ["single", "small"])
+@pytest.mark.parametrize(("repeated_seconds", "is_shown"), [(1.04, False), (1.3, True)])
+def test_report_mentions_only_failed_noise_checks(
+    tmp_path: Path, make_run: MakeRun, size: str, repeated_seconds: float, is_shown: bool
+) -> None:
+    data = report_data(make_run({**SECONDS, "gradient-duplicate": repeated_seconds}, size=size), tmp_path)
+    assert (data["metrics"]["seconds"]["repeatToolNoiseCheck"] is not None) == is_shown
 
 
 def test_overview_shows_failed_and_missing_results(tmp_path: Path, make_run: MakeRun) -> None:

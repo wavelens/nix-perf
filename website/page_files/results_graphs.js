@@ -92,10 +92,8 @@ function showRelevance(metric) {
 }
 
 function showNoiseCheck(metric) {
-  const { sentence, passed } = metric.repeatToolNoiseCheck;
-  place("noise").hidden = !sentence;
-  place("noise").textContent = sentence;
-  place("noise").classList.toggle("failed", !passed);
+  place("noise").hidden = !metric.repeatToolNoiseCheck;
+  place("noise").textContent = metric.repeatToolNoiseCheck;
 }
 
 function pageColor(name) {

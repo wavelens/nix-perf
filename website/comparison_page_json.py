@@ -47,19 +47,16 @@ def write_tool_comparison_sentence(comparison: ToolComparison, metric: Metric) -
 
 
 def write_noise_sentence(noise: ToolComparison, metric: Metric) -> str | None:
-    limit = f"{metric.smallest_relevant_difference:.0%}"
-    match noise.statement:
-        case ComparisonStatement.NO_RELEVANT_DIFFERENCE:
-            return f"Noise check passed: {noise.first_tool} differs from itself by less than {limit}."
-        case ComparisonStatement.FAILED_MEASUREMENTS:
-            return "No noise check: some of its measurements failed or are missing."
-        case ComparisonStatement.SINGLE_MACHINE_SET:
+    if noise.ratio is None or noise.statement == ComparisonStatement.NO_RELEVANT_DIFFERENCE:
+        return None
+    limit = metric.smallest_relevant_difference
+    if noise.lower is None:
+        if 1 / (1 + limit) <= noise.ratio <= 1 + limit:
             return None
-        case _:
-            return (
-                f"Noise check failed: {noise.first_tool} against itself gives "
-                f"{noise.lower:.2f}× to {noise.upper:.2f}×. Less than {limit} is allowed."
-            )
+        values = f"{noise.ratio:.2f}×"
+    else:
+        values = f"{noise.lower:.2f}× to {noise.upper:.2f}×"
+    return f"Noise check failed: {noise.first_tool} against itself gives {values}. Less than {limit:.0%} is allowed."
 
 
 def write_tool_metric_sentence(
@@ -138,10 +135,7 @@ def run_to_page_json(
                     tool: tool_metric_summary(tool, own, name, metric, name not in passed_metrics)
                     for tool, own in own_measurements.items()
                 },
-                "repeatToolNoiseCheck": {
-                    "sentence": write_noise_sentence(duplicate_comparisons[name], metric),
-                    "passed": name in passed_metrics,
-                },
+                "repeatToolNoiseCheck": write_noise_sentence(duplicate_comparisons[name], metric),
                 "comparisons": [
                     {
                         "tools": [item.first_tool, item.second_tool],
