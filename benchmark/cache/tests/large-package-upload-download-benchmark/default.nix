@@ -62,7 +62,7 @@ in
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 8;
   knownLimits = [
-    "The speeds are the size of the package before compression divided by the time. Every tool compresses with its own default settings. The last result shows how much data the client received compared to the size of the package."
+    "The speeds are the size of the package before compression divided by the time. Every tool compresses with its own default settings. The result in percent shows how much data the client received compared to the size of the package."
     "Gradient refuses uploads above 512 MiB by default. The benchmark raises this limit to 4 GiB with the setting `nar.maxUploadSize`."
     "nix-s3-direct uses zstd like Gradient and niks3, because the default of Nix is the slower xz."
     "The processor time covers the client, the server and the S3 storage, because some tools compress on the client and others on the server. It includes the work that follows the upload."

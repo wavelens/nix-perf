@@ -74,7 +74,7 @@ in
   knownLimits = [
     "The test measures only the answers for missing packages. It downloads and builds nothing."
     "Nix sends the requests with `nix-store --realise --dry-run`. It uses only 1 connection, so the result is the time the cache needs for one answer. Nix uses 25 connections by default. With 25 connections Nix itself was the limit and all tested tools were almost equal."
-    "The second result is the same lookup with an nginx web server without packages. It shows how much of the first result comes from Nix and the virtual network. It should be the same for every tool."
+    "The result for nginx is the same lookup with an nginx web server without packages. It shows how much of the time for the cache comes from Nix and the virtual network. It should be the same for every tool."
     "The requests use HTTP without encryption, so the connection handles one request at a time. Caches on the internet usually use HTTPS with HTTP/2 and get many requests at once over one connection."
     "Public caches can have millions of packages. Lookups in a larger database or storage can take longer."
     "Clients of niks3 and nix-s3-direct ask the S3 storage. The other tools answer on the server."
