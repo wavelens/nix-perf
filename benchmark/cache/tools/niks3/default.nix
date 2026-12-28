@@ -24,31 +24,10 @@ in
   actions = ./actions.py;
 
   machines = {
-    server = {
-      imports = [
-        inputs.niks3.nixosModules.niks3
-        ../../test_signing_key.nix
-        ../../../../nix/machines/postgres_vm_settings.nix
-        (storage.serviceAfterBucket "niks3")
-        cacheUploadMachine
-      ];
-
-      services.niks3 = {
-        enable = true;
-        package = packages.niks3;
-        serverPackage = packages.niks3-server;
-        httpAddr = "0.0.0.0:5751";
-        database.createLocally = true;
-        signKeyFiles = [ "/etc/package-signing-keys/secret" ];
-        inherit apiTokenFile;
-        s3 = {
-          inherit (storage) bucket region endpoint;
-          useSSL = false;
-          accessKeyFile = pkgs.writeText "s3-access-key-id" storage.accessKeyId;
-          secretKeyFile = pkgs.writeText "s3-secret-access-key" storage.secretAccessKey;
-        };
-      };
-    };
+    server.imports = [
+      (import ../../../../nix/machines/niks3_cache_server.nix { inherit inputs storage apiTokenFile; })
+      cacheUploadMachine
+    ];
 
     client.imports = [
       storage.s3CacheAccess

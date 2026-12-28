@@ -61,9 +61,9 @@ in
   knownLimits = [
     "The first result starts after the evaluation of all flakes. The second one also includes the evaluation and all requests to the remote binary cache."
     "Every tool asks one remote binary cache for each package. This cache is a mock-up without packages and always answers 404. 1% of its answers take 1 second and the others 20 to 81 milliseconds, 60 on average. The delay depends only on the package, so it is the same for every tool. The cache uses HTTPS and HTTP/2. Every tool keeps its default number of parallel requests to it, and these defaults differ."
-    "Hydra and Gradient ask the remote binary cache before the builds start, Nix and grey-havens ask it during the builds. Only the result that includes the evaluation compares this fairly."
+    "Hydra and Gradient ask the remote binary cache before the time starts, Nix, nix-grpc-store and grey-havens ask it after that. Only the result that includes the evaluation compares this fairly."
     "All builders are connected before the time starts. Gradient and grey-havens can pause builders. Hydra can't, so the benchmark sets a load limit that no builder can meet and lifts it at the start."
-    "The measured time includes loading the dependency graph for Nix. Hydra and Gradient load it before."
+    "The measured time includes loading the dependency graph for Nix and nix-grpc-store. For nix-grpc-store, it also includes the upload of every .drv file and every result to its niks3 binary cache on the server. Hydra and Gradient load the graph before."
     "Hydra looks for free builders every second, not every 120 seconds. Otherwise the first build could start up to 120 seconds late. Its time still includes a wait of up to 1 second."
     "Every builder can build 32 packages at the same time with 2 CPU cores, which makes 512 on all builders."
     "Gradient uses its scheduling policy `round-robin`. Its default policy also limits the builds to the free CPU cores of a builder. Its worker opens at most 64 connections to Nix on a builder. The default of 304 for 32 packages can need more memory than a builder has."

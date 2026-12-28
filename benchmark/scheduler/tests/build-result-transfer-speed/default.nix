@@ -74,7 +74,7 @@ in
     "Every measurement builds each package 5 times in a changing order and uses the median."
     "The transfer time is the difference to a build that writes the same text as one file and deletes it. It includes everything that Nix does with a finished package on the builder, such as the calculation of its hash."
     "The third result is the processor time of all machines for the package with one file, also as the difference to the build that deletes it. It includes the work that follows the build."
-    "Nix, Hydra and grey-havens copy the package into the Nix store of the server. Gradient compresses it and saves it in its own binary cache on the server. The time stops when the tool reports a finished build. The test then checks that the server lists the package and can deliver it unchanged."
+    "Nix, Hydra and grey-havens copy the package into the Nix store of the server. Gradient compresses it and saves it in its own binary cache on the server. nix-grpc-store does the same with its niks3 binary cache. The time stops when the tool reports a finished build. The test then checks that the server lists the package and can deliver it unchanged."
     "grey-havens asks Slurm for the job status at intervals that double from 0.05 to 6.4 seconds. This wait can differ by about 1 second between the two builds and the results include this difference."
     "The text compresses to about 75% of its size. Most real packages compress better."
     "One builder sends one package at a time. The results say nothing about many transfers at the same time."

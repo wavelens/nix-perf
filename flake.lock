@@ -380,6 +380,32 @@
         "type": "github"
       }
     },
+    "nix-grpc-store": {
+      "inputs": {
+        "niks3": [
+          "niks3"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "nixpkgs-stable": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798452076,
+        "narHash": "sha256-kTAv+jQ1vWpgDo7eDZbCjqPbN/jqEVnOadk2vvq3/Jo=",
+        "owner": "Mic92",
+        "repo": "nix-grpc-store",
+        "rev": "bbde0b214517f8e42254995f29178fe970454d51",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "nix-grpc-store",
+        "type": "github"
+      }
+    },
     "nix-scheduler-hook": {
       "inputs": {
         "determinate": "determinate",
@@ -642,6 +668,7 @@
         "gradient": "gradient",
         "iets": "iets",
         "niks3": "niks3",
+        "nix-grpc-store": "nix-grpc-store",
         "nix-scheduler-hook": "nix-scheduler-hook",
         "nixpkgs": "nixpkgs_9"
       }

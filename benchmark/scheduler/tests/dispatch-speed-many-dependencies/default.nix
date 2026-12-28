@@ -49,7 +49,7 @@
   expectedMeasurementMinutes = 35;
   knownLimits = [
     "The benchmark builds the dependencies before the measurement. Then it builds 3 chains of 32 packages, one package after the other. Every package writes its start time. The results compare the time between two starts. Every measurement does this 7 times and uses the median."
-    "The time between two starts includes what the tool and Nix do for every build with existing dependencies, for example asking the builder for them and adding them to the sandbox. The results don't show these parts separately."
+    "The time between two starts includes what the tool and Nix do for every build with existing dependencies, for example asking the builder for them and adding them to the sandbox. The results don't show these parts separately. For nix-grpc-store, this includes the upload of the result to its niks3 binary cache on the server."
     "One-time work before the first build doesn't count. grey-havens checks direct dependencies at that point, while Hydra and Gradient load the dependency graph."
     "Packages with 1,000 dependencies have 10 direct dependencies. Packages with 5,000 dependencies have 50. The others are indirect."
     "The chain without dependencies always comes first, then the chain with 1,000 and the chain with 5,000 dependencies. Every package depends on the package before it. In another order, Gradient would also process the dependencies of the earlier chains, even for packages without dependencies."

@@ -127,6 +127,7 @@ in
     "Every builder can build as many packages at the same time as it has CPU cores."
     "Nix can't read how many CPU cores a builder has. In its settings, the speed factor of each builder is its number of CPU cores, as an admin would enter it by hand. Hydra sorts builders by CPU cores and pauses builders under high CPU or memory load. Gradient uses its default scheduler settings, which consider free memory, CPU cores and earlier builds."
     "grey-havens reserves a whole builder for each commit, so all packages of one commit run on the same builder. Slurm gets no preferred builder. Its manual advises to use small builders first and the smallest one is already first in the list."
+    "nix-grpc-store sends a build to a builder that already has many of its dependencies, or to the one with the most free build slots. Memory doesn't affect the choice, and it doesn't repeat builds that ran out of memory. It has no setting for either."
     "The table doesn't show how long the retries take. A commit without a result after 15 minutes counts as failed. The test doesn't cancel it, so it can still use a builder during the next commits."
   ];
 }

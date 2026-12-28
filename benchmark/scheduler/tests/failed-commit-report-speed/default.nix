@@ -41,9 +41,9 @@ in
   timeoutSeconds = 3600;
   expectedMeasurementMinutes = 10;
   knownLimits = [
-    "The time starts when the failing build ends on the builder. It ends when Hydra or Gradient reports the final result, or when the command of Nix or grey-havens ends."
+    "The time starts when the failing build ends on the builder. It ends when Hydra or Gradient reports the final result, or when the command of Nix, nix-grpc-store or grey-havens ends."
     "The result includes the way of the failure from the builder to the server."
-    "Hydra and Gradient save in a database that each waiting package failed. Nix ends all waiting builds and lists the packages in its error message. grey-havens stops the whole build at the first failure and doesn't handle the waiting packages one by one."
+    "Hydra and Gradient save in a database that each waiting package failed. Nix and nix-grpc-store end all waiting builds and list the packages in their error message. grey-havens stops the whole build at the first failure and doesn't handle the waiting packages one by one."
     "Every waiting package is a job of the flake and depends directly on the failing package. Longer dependency chains can take more time."
     "The test asks Hydra, Gradient and grey-havens for the result with pauses of up to 0.2 seconds. This and the request itself make the measured time slightly too long."
     "The test looks for the failing build on the builder every 0.01 seconds, so the recorded failure can be a few hundredths of a second late."

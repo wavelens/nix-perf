@@ -59,7 +59,7 @@ in
       toString (longPackageSeconds - 20)
     } seconds. The loss is larger for packages with longer builds."
     "The server shuts down normally and is off for 60 seconds. The CI services and the nix build commands get the usual stop signal first. A crash or a power failure can have other results. In a trial where the nix build commands of grey-havens ended without this signal, its reservations stayed in Slurm and blocked the builders until the end of the trial."
-    "Hydra and Gradient continue the commits without help after the start. Nix and grey-havens need the same nix build commands again. The test starts them as soon as the server is ready, which is faster than a person."
+    "Hydra and Gradient continue the commits without help after the start. Nix, nix-grpc-store and grey-havens need the same nix build commands again. The test starts them as soon as the server is ready, which is faster than a person."
     "The time is the median of 3 restarts per measurement. The builder time is their mean, so it includes builds that are only repeated after one of the restarts. Each restart uses new packages."
     "There is one commit per builder because grey-havens reserves a whole builder for each commit in this benchmark."
     "All packages run when the server shuts down. The test doesn't show what happens to waiting packages."

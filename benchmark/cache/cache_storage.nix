@@ -1,11 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-{ pkgs, lib }:
+{
+  pkgs,
+  lib,
+  storageHost ? "storage",
+}:
 rec {
   bucket = "packages";
   region = "garage";
-  endpoint = "storage:3900";
+  endpoint = "${storageHost}:3900";
 
   # Fixed keys for the virtual machines of the benchmark. Never use them anywhere else.
   accessKeyId = "GK000102030405060708090a0b";
@@ -39,6 +43,7 @@ rec {
         };
         script = ''
           until garage status; do sleep 0.5; done
+          if garage bucket info ${bucket}; then exit; fi
           garage layout assign --zone main --capacity 10G "$(garage node id --quiet | cut -d@ -f1)"
           garage layout apply --version 1
           garage key import --yes -n benchmark ${accessKeyId} ${secretAccessKey}

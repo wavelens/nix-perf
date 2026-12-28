@@ -13,6 +13,14 @@
     gradient.url = "github:wavelens/gradient/main";
     niks3.url = "github:Mic92/niks3";
     nix-scheduler-hook.url = "git+https://codeberg.org/lisanna/nix-scheduler-hook?ref=dev-saronic";
+    nix-grpc-store = {
+      url = "github:Mic92/nix-grpc-store";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        nixpkgs-stable.follows = "nixpkgs";
+        niks3.follows = "niks3";
+      };
+    };
     iets.url = "github:numtide/iets";
     evix.url = "github:manic-systems/evix";
     fix.url = "github:psyclyx/fix";

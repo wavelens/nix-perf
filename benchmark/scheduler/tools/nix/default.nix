@@ -10,6 +10,7 @@ in
   inherit (pkgs.nix) version;
   actions = [
     ../../nix_build_service_steps.py
+    ../../nix_build_commands.py
     ./actions.py
   ];
 
