@@ -41,9 +41,14 @@ done > {MEMORY_USE_FILE}
 """
 
 
+def clean_result_text(text: str) -> str:
+    without_terminal_codes = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", text)
+    return re.sub(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", "[login token]", without_terminal_codes)
+
+
 class ToolFailure(Exception):
     def __init__(self, reason: str) -> None:
-        super().__init__(re.sub(r"\x1b\[[0-9;]*m", "", reason).strip()[-2000:])
+        super().__init__(clean_result_text(reason).strip()[-2000:])
 
 
 def run_client_command_with_timeout(command: str, timeout_seconds: float) -> str:
@@ -266,6 +271,18 @@ def print_last_vm_logs() -> None:
     signal.alarm(0)
 
 
+def console_text_since_failed_step() -> str:
+    # Error messages of commands reach the console slightly later than their exit status.
+    time.sleep(1)
+    text = ""
+    for vm in machines_qemu:
+        # Progress displays clear the line instead of starting a new one.
+        lines = "\n".join(vm.full_console_log[-10:]).replace("\x1b[K", "\n").splitlines()
+        if last_lines := [line for line in lines if line.strip()][-10:]:
+            text += f"\nConsole of {vm.name}:\n" + "\n".join(clean_result_text(line)[-300:] for line in last_lines)
+    return text
+
+
 def run_vm_measurements(
     steps: dict[str, Callable[[str], None]], flake_directory: str | None, system: str, timeout_seconds: int
 ) -> None:
@@ -293,15 +310,18 @@ def run_vm_measurements(
         return
     steps["check_cpu_cores"] = lambda _: check_thread_cpu_affinity(request["cpu_threads"])
     for name, step in steps.items():
+        for vm in machines_qemu:
+            vm.full_console_log.clear()
         signal.alarm(timeout_seconds)
         try:
             step(request["input"])
         except Exception as error:
-            failure = f"{name}: {type(error).__name__}: {error}"
-            result["failure"] = re.sub(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", "[login token]", failure)[:4000]
+            result["failure"] = clean_result_text(f"{name}: {type(error).__name__}: {error}")[:4000]
             break
         finally:
             signal.alarm(0)
+    if result["failure"] is not None:
+        result["failure"] += console_text_since_failed_step()
 
     Path(request["directory"], "result.json").write_text(json.dumps(result))
     if result["failure"] is not None:
