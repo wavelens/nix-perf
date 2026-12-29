@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-015323-cache-ci-network-delay-upload-benchmark",
+  "source": "aws-published",
+  "size": "full",
+  "random_value": "1de01c2f93d3bc6e35f940a8447e5f41b29168fe623c84cd8ec1a070372fe208",
+  "revision": "7be30afe803d5de67a452af8108c4c45ef9d22fc",
+  "commit_time": 1798422178,
+  "app": "cache-all-ci-network-delay-upload-benchmark",
+  "started": "2026-12-29T02:05:43Z",
+  "finished": "2026-12-29T18:57:35Z",
+  "random_round": 35235072,
+  "random_signature_hex": "a0de871cf53457acd82fc16b0702f6db1c3e0d973def04622f38a09bd88a31e9f8944c3ea659bed570b6aa51f704b3f5",
+  "prior_complete_run": null,
+  "rechecked_tool": null
+}
