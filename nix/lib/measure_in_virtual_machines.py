@@ -12,6 +12,7 @@ import signal
 import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager, suppress
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -109,6 +110,18 @@ def read_vm_cpu_time_ms(vm: Any) -> float:
 
 def sum_vm_cpu_time_seconds() -> float:
     return sum(map(read_vm_cpu_time_ms, machines_qemu)) / 1000
+
+
+def set_vm_clocks_to_host(vms: list[Any]) -> None:
+    def set_clock_and_check_difference(vm: Any) -> bool:
+        vm.succeed(f"date --set=@{time.time()}")
+        before = time.time()
+        vm_time = float(vm.succeed("date +%s.%N"))
+        after = time.time()
+        return after - before < 0.03 and before - 0.02 < vm_time < after
+
+    for vm in vms:
+        wait_for_condition(partial(set_clock_and_check_difference, vm), timeout_seconds=60)
 
 
 def sync_and_wait_for_vms_idle(vms: list[Any]) -> None:

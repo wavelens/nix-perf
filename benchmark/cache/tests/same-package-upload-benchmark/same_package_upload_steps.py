@@ -3,7 +3,6 @@
 
 import statistics
 from dataclasses import dataclass
-from functools import partial
 
 SAME_PACKAGE_ROUNDS = 20
 DIFFERENT_PACKAGE_ROUNDS = 10
@@ -19,18 +18,6 @@ class RoundResult:
     seconds: float
     sent_bytes_by_client: list[int]
     started_commands: int
-
-
-def sync_client_clocks() -> None:
-    def set_clock_and_check_difference(vm: Any) -> bool:
-        vm.succeed(f"date --set=@{time.time()}")
-        before = time.time()
-        vm_time = float(vm.succeed("date +%s.%N"))
-        after = time.time()
-        return after - before < 0.1 and before - 0.1 < vm_time < after + 0.1
-
-    for vm in running_vms_for_machine_name("client"):
-        wait_for_condition(partial(set_clock_and_check_difference, vm), timeout_seconds=60)
 
 
 def create_package_set(name: str, salt: str) -> None:
@@ -74,7 +61,7 @@ def run_parallel_client_uploads(upload_command: str, package_set: str) -> RoundR
 
 def prepare(selected_input: str) -> None:
     wait_until_cache_accepts_uploads()
-    sync_client_clocks()
+    set_vm_clocks_to_host(running_vms_for_machine_name("client"))
     create_package_set("warm-up", f"{selected_input}-warm-up")
     for round_number in range(SAME_PACKAGE_ROUNDS):
         create_package_set(f"same-{round_number}", f"{selected_input}-same-{round_number}")
