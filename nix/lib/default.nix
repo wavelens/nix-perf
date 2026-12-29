@@ -159,7 +159,8 @@ let
         pkgs,
         programs,
         secondsPerPackage,
-        dependencyBytes,
+        smallPackagesPerBuild,
+        dependencies,
       }:
       pkgs.runCommand "shared-dependency-job-flake" { } ''
         mkdir $out
@@ -169,7 +170,7 @@ let
           lib.escapeShellArg (
             builtins.toJSON {
               programs = "${programs}";
-              inherit secondsPerPackage dependencyBytes;
+              inherit secondsPerPackage smallPackagesPerBuild dependencies;
             }
           )
         } > $out/package_settings.json
