@@ -7,7 +7,10 @@
   coresPerBuilder,
 }:
 let
-  configuration.system.extraDependencies = [ pkgs.coreutils ];
+  configuration.system.extraDependencies = [
+    pkgs.coreutils
+    pkgs.util-linux
+  ];
 in
 {
   server = {

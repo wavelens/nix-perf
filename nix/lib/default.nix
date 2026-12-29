@@ -230,6 +230,7 @@ let
           lib.escapeShellArg (
             builtins.toJSON {
               coreutils = "${pkgs.coreutils}";
+              utilLinux = "${pkgs.util-linux}";
               inherit packagesByRepo;
             }
           )

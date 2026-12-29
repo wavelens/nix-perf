@@ -7,7 +7,8 @@
     let
       selected = builtins.fromJSON (builtins.readFile ./benchmark.json);
       settings = builtins.fromJSON (builtins.readFile ./package_settings.json);
-      coreutils = builtins.appendContext settings.coreutils { ${settings.coreutils}.path = true; };
+      readStorePath = path: builtins.appendContext path { ${path}.path = true; };
+      coreutils = readStorePath settings.coreutils;
 
       # The program tail keeps a line without an end in memory until its input ends.
       fillMemory = mebibytes: ''
@@ -25,6 +26,17 @@
           for process_id in $process_ids; do wait $process_id; done
         '';
         sleep = package: "sleep ${toString package.seconds}";
+        disk = package: ''
+          reserve_disk_space() {
+            ${readStorePath settings.utilLinux}/bin/fallocate --length ${toString package.mebibytes}MiB large-file
+          }
+          sleep ${toString package.secondsBeforeDiskUse}
+          if ! reserve_disk_space; then
+            sleep ${toString package.secondsUntilFailure}
+            reserve_disk_space || cat /dev/zero > rest-of-disk
+          fi
+          sleep ${toString (package.seconds - package.secondsBeforeDiskUse)}
+        '';
         text = package: ''
           mkdir $out
           base64 --wrap=0 /dev/urandom | head --bytes=${toString (package.mebibytes * 256)}K \
