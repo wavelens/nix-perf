@@ -33,12 +33,20 @@
         '';
       };
 
+      # Hashes need almost no memory. nix-eval-jobs restarts processes that use too much of it.
+      oneMiBText = builtins.concatStringsSep "" (builtins.genList (_: "0123456789abcdef") (64 * 1024));
+      hashTextRepeatedly =
+        count:
+        builtins.foldl' (_: _: builtins.hashString "sha512" oneMiBText) "" (
+          builtins.genList (number: number) count
+        );
+
       mkPackage =
         package:
         let
           version = if package.isShared or false then selected.shared_input else selected.input;
         in
-        derivation {
+        builtins.seq (hashTextRepeatedly (package.evalHashCount or 0)) derivation {
           name = "${package.name}-${version}";
           pname = package.name;
           inherit version;
