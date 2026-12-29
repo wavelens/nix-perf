@@ -60,11 +60,9 @@ def measure(selected_input: str) -> None:
             check_no_new_derivations(known_derivations)
 
     print(f"Seconds: {seconds}")
-    counts = read_file_counts()
-    selected_files = counts["folderCount"] * (counts["filesPerFolder"] // 2)
     filtered, reference = seconds["filtered-sources"], seconds["no-sources"]
-    first_seconds = statistics.median(filtered["all files"]) - statistics.median(reference["all files"])
-    save_metric_value("first_eval_us_per_file_empty_store", first_seconds * 1e6 / selected_files)
+    save_metric_value("first_eval_with_source_files_seconds", statistics.median(filtered["all files"]))
+    save_metric_value("first_eval_without_source_files_seconds", statistics.median(reference["all files"]))
     save_metric_value("changed_source_file_eval_seconds", statistics.median(filtered["one file"]))
     save_metric_value("no_source_change_eval_seconds", statistics.median(filtered["no file"]))
     without_sources = [*reference["one file"], *reference["no file"]]
