@@ -64,6 +64,7 @@ let
           AccountingStorageType=accounting_storage/slurmdbd
           AccountingStorageHost=server
           SchedulerParameters=sched_interval=1,bf_interval=1
+          ReturnToService=2
         '';
       };
       systemd.tmpfiles.rules = [ "f /etc/munge/munge.key 0400 munge munge - ${mungeKey}" ];
@@ -175,6 +176,13 @@ in
       ];
 
       services.slurm.client.enable = true;
+      systemd.services.slurmd.after = [
+        "munged.service"
+        "network-addresses-eth1.service"
+      ];
+      systemd.services.slurmd.postStop = ''
+        timeout 60 scontrol update NodeName="$(</proc/sys/kernel/hostname)" State=DOWN Reason="shut down" || true
+      '';
       nix.settings.substituters = lib.mkForce (remoteCache.urls config.simulatedRemoteCacheCount);
     };
   };
