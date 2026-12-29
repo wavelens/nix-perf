@@ -23,7 +23,7 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 - `dispatch-speed-many-quick`: the same 32 flakes with 600 packages each, for a quick comparison with `--size single`
 - `many-log-lines-build-benchmark`: 8 packages that print 400,000 log lines each, compared to the same packages without output. It uses a server with 4 CPU cores and 8 builders.
 - `build-result-transfer-speed`: one package with 1 GiB of random text, as one file and as 8,192 files, compared to builds that delete the files. It shows how fast a result gets from the builder to the server.
-- `dispatch-speed-many-dependencies`: packages with 1,000 or 5,000 dependencies that the builder already has. It shows the additional time per build compared to packages without dependencies.
+- `dispatch-speed-many-dependencies`: packages with 0, 1,000 or 5,000 dependencies that the builder already has. It shows the time per build for each group.
 - `unchanged-package-check-speed`: a commit that changes 1 of 5,001 packages. It shows the time per unchanged package, compared to a flake with 501 packages.
 - `remote-build-memory-benchmark`: 640 packages that wait for 20 seconds each, 32 at the same time. It shows how much additional memory the server needs during these builds.
 - `remote-binary-cache-speed`: a package with 200 or 2,200 dependencies that a remote binary cache offers. It shows the additional time and the number of requests per dependency.

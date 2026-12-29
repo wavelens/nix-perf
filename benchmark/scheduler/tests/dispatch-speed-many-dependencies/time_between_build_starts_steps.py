@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+import statistics
+
 BUILD_TIMEOUT_SECONDS = 3600
 ROUND_COUNT = 7
 
@@ -46,12 +48,9 @@ def measure(selected_input: str) -> None:
             build_count = dependencies_per_chain.count(dependencies) * (builds_per_chain - 1)
             milliseconds[dependencies].append(total * 1000 / build_count)
 
-    medians = {dependencies: sorted(values)[ROUND_COUNT // 2] for dependencies, values in milliseconds.items()}
-    for dependencies in sorted(milliseconds):
-        print(f"{dependencies} dependencies: {milliseconds[dependencies]} ms between two starts")
-        if dependencies > 0:
-            metric = f"extra_milliseconds_per_build_{dependencies}_dependencies"
-            save_metric_value(metric, medians[dependencies] - medians[0])
+    for dependencies, values in milliseconds.items():
+        print(f"{dependencies} dependencies: {values} ms between two starts")
+        save_metric_value(f"milliseconds_per_build_{dependencies}_dependencies", statistics.median(values))
 
 
 def check(selected_input: str) -> None:

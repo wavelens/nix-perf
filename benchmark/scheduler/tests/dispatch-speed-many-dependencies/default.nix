@@ -9,8 +9,8 @@
 }:
 {
   name = "Dispatch Speed Test with Many Dependencies";
-  description = "Build packages with 1,000 or 5,000 dependencies that the builder already has. The result is the additional time per build compared to packages without dependencies.";
-  steps = ./build_dependency_overhead_steps.py;
+  description = "Build small packages with 0, 1,000 or 5,000 dependencies that the builder already has. The results show the time per build.";
+  steps = ./time_between_build_starts_steps.py;
   flake = lib-perf.writeDependencyChainJobFlakeRepo {
     inherit pkgs;
     packagesPerDependencyGroup = 100;
@@ -36,19 +36,23 @@
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
-    extra_milliseconds_per_build_1000_dependencies = {
+    milliseconds_per_build_0_dependencies = {
+      unit = "ms/build";
+      relevanceDescription = "The time per build that doesn't depend on the number of dependencies. The other two results include this time as well.";
+    };
+    milliseconds_per_build_1000_dependencies = {
       unit = "ms/build";
       relevanceDescription = "Desktop programs and NixOS systems can have this many dependencies. A CI system checks or sends the whole list for each of these builds.";
     };
-    extra_milliseconds_per_build_5000_dependencies = {
+    milliseconds_per_build_5000_dependencies = {
       unit = "ms/build";
-      relevanceDescription = "Shows how the additional time grows for very large systems. If it grows faster than the number of dependencies, such builds become a problem.";
+      relevanceDescription = "Shows how the time per build grows for very large systems. If the additional time grows faster than the number of dependencies, such builds become a problem.";
     };
   };
   timeoutSeconds = 4 * 3600;
   expectedMeasurementMinutes = 35;
   knownLimits = [
-    "The benchmark builds the dependencies before the measurement. Then it builds 3 chains of 32 packages, one package after the other. Every package writes its start time. The results compare the time between two starts. Every measurement does this 7 times and uses the median."
+    "The benchmark builds the dependencies before the measurement. Then it builds 3 chains of 32 packages, one package after the other. Every package writes its start time. The results are the average times between two starts. Every measurement does this 7 times and uses the median."
     "The time between two starts includes what the tool and Nix do for every build with existing dependencies, for example asking the builder for them and adding them to the sandbox. The results don't show these parts separately. For nix-grpc-store, this includes the upload of the result to its niks3 binary cache on the server."
     "One-time work before the first build doesn't count. grey-havens checks direct dependencies at that point, while Hydra and Gradient load the dependency graph."
     "Packages with 1,000 dependencies have 10 direct dependencies. Packages with 5,000 dependencies have 50. The others are indirect."
@@ -56,7 +60,7 @@
     "The dependencies are tiny and never copied during the measurement."
     "Only one package builds at a time. The results say nothing about many builds with these dependencies at the same time."
     "grey-havens reserves the builder once for all packages of a flake. Slurm does nothing between two builds."
-    "Hydra looks for free builders every second, not every 120 seconds. Hydra waits at least 0.5 seconds between two rounds of starting builds. Additional time that fits into this wait doesn't show up in its results."
+    "Hydra looks for free builders every second, not every 120 seconds. Hydra waits at least 0.5 seconds between two rounds of starting builds. Work that fits into this wait doesn't make its builds slower."
     "Gradient uses its scheduling policy `round-robin`. Its default policy also limits the builds to the free CPU cores of a builder. Its worker opens at most 64 connections to Nix on a builder. The default of 304 for 32 packages can need more memory than a builder has."
     "Gradient and Hydra share the same PostgreSQL settings for memory, connections and disk writes, sized for this server. The Gradient developers chose them, not the Hydra developers. Gradient requires PostgreSQL 19 and its NixOS module sets a few more values. Hydra uses the default PostgreSQL version of NixOS."
     "All virtual machines run on the same computer. The results don't include the delays of a real network."
