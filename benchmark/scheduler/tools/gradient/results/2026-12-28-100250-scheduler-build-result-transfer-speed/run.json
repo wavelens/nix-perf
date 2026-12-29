@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-100250-scheduler-build-result-transfer-speed",
+  "source": "aws-published",
+  "size": "full",
+  "random_value": "965d80d877f1793fa7da15c89a21076367d0db9f5b31dfee68405f2ac38417bf",
+  "revision": "38cccc5858b1d97be2ea8a572dad04c0cb5b2845",
+  "commit_time": 1798365166,
+  "app": "scheduler-all-build-result-transfer-speed",
+  "started": "2026-12-28T10:44:25Z",
+  "finished": "2026-12-29T03:52:18Z",
+  "random_round": 35216068,
+  "random_signature_hex": "a3e0631fdc07341dd9bd20e80a43529381fa8fa0595c4aa69746bb646274cf2c4a7802e0dd275a88162a5d4996e034ea",
+  "prior_complete_run": null,
+  "rechecked_tool": null
+}
