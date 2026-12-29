@@ -30,3 +30,11 @@ def configure_cache_retention() -> None:
 
 def delete_unused_cache_packages(used_packages: list[str]) -> None:
     server.succeed("systemctl start delete-unused-packages.service")
+
+
+def upload_with_build_data(output: str, derivation: str | None = None) -> None:
+    run_client_command_with_timeout(f"{get_upload_command()} {output}", UPLOAD_TIMEOUT_SECONDS)
+
+
+def protect_package_from_deletion(store_path: str) -> None:
+    raise ToolFailure("attic has no command that protects a single package. It only has a retention period per cache.")

@@ -10,18 +10,20 @@ let
     echo ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64="$(${lib.getExe pkgs.openssl} genrsa -traditional 4096 | base64 -w0)" > $out
   '';
 
+  chunking = {
+    nar-size-threshold = 65536;
+    min-size = 16384;
+    avg-size = 65536;
+    max-size = 262144;
+  };
+
   atticadmTokenCreationServerConfig = toml.generate "attic-token-creation.toml" {
     database.url = "sqlite://:memory:";
     storage = {
       type = "local";
       path = "/tmp";
     };
-    chunking = {
-      nar-size-threshold = 65536;
-      min-size = 16384;
-      avg-size = 65536;
-      max-size = 262144;
-    };
+    inherit chunking;
   };
 
   atticClientConfig = pkgs.runCommand "attic-client.toml" { } ''
@@ -72,6 +74,13 @@ in
         ExecStart =
           lib.replaceStrings [ "--mode monolithic" ] [ "--mode garbage-collector-once" ]
             config.systemd.services.atticd.serviceConfig.ExecStart;
+      };
+
+      specialisation.resumed-downloads.configuration = {
+        environment.etc.feature-setting.text = "`nar-size-threshold = 0`, which stops attic from sharing equal parts between packages";
+        services.atticd.settings.chunking = chunking // {
+          nar-size-threshold = 0;
+        };
       };
 
       services.atticd = {

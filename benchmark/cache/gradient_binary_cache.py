@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+from functools import cache
+
 GRADIENT_URL = "http://server"
 
 
@@ -9,14 +11,23 @@ def wait_until_cache_accepts_uploads() -> None:
     server.wait_for_open_port(80)
 
 
-def log_in_as_admin() -> str:
+@cache
+def create_admin_session(date: str) -> str:
     login = {"loginname": "admin", "password": "admin_password"}
     return str(call_api_from_vm(f"{GRADIENT_URL}/api/v1/auth/basic/login", "POST", login)["message"])
 
 
-def get_upload_command() -> str:
+def log_in_as_admin() -> str:
+    return create_admin_session(server.succeed("date --iso-8601"))
+
+
+def create_gradient_command(subcommand: str) -> str:
     token = shlex.quote(log_in_as_admin())
-    return f"env GRADIENT_SERVER={GRADIENT_URL} GRADIENT_TOKEN={token} gradient cache upload main"
+    return f"env GRADIENT_SERVER={GRADIENT_URL} GRADIENT_TOKEN={token} gradient {subcommand}"
+
+
+def get_upload_command() -> str:
+    return create_gradient_command("cache upload main")
 
 
 def restart_cache_and_database() -> None:
@@ -46,3 +57,12 @@ def delete_unused_cache_packages(used_packages: list[str]) -> None:
     headers = {"Authorization": f"Bearer {log_in_as_admin()}"}
     call_api_from_vm(f"{GRADIENT_URL}/api/v1/admin/maintenance/gc", "POST", headers=headers)
     wait_for_condition(lambda: (run := read_last_run())[0] != previous_start and run[1] == "t")
+
+
+def upload_with_build_data(output: str, derivation: str | None = None) -> None:
+    run_client_command_with_timeout(f"{get_upload_command()} {output}", UPLOAD_TIMEOUT_SECONDS)
+
+
+def protect_package_from_deletion(store_path: str) -> None:
+    pin = create_gradient_command(f"cache nar pin main {Path(store_path).name[:32]}")
+    run_client_command_with_timeout(pin, UPLOAD_TIMEOUT_SECONDS)

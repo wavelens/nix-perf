@@ -26,6 +26,10 @@ in
       enable = true;
       settings.MaxStartups = 1000;
     };
+    specialisation.resumed-downloads.configuration = {
+      environment.etc.feature-setting.text = "`enable_compression = false`, which sends every package uncompressed";
+      services.harmonia.cache.settings.enable_compression = false;
+    };
     users.users.root.openssh.authorizedKeys.keys = [ keys.snakeOilEd25519PublicKey ];
     services.harmonia.cache = {
       enable = true;

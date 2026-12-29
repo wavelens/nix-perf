@@ -42,6 +42,12 @@ Each binary cache defines these functions.
 - `restart_cache_and_database()`: restart the cache software and its database to clear anything that the upload left in memory
 - `get_binary_cache_url()`: address that Nix clients use as `substituters`
 - `nix_signing_public_key()`: key that Nix clients use to check the signatures of the packages
+- `configure_cache_retention()`: prepare the cache so that a cleanup deletes packages older than 14 days
+- `delete_unused_cache_packages(used_packages)`: run the cleanup, keep the packages in the list and wait for the end
+- `upload_with_build_data(output, derivation)`: upload a package with everything else the tool can upload, such as the build log and the file list
+- `protect_package_from_deletion(store_path)`: make the cleanup keep this package forever
+
+If a feature of `tool-feature-support-benchmark` needs another setting, add it to the server as a NixOS specialisation with the name of the feature. Describe the setting in `/etc/feature-setting`.
 
 Each evaluator defines these functions.
 

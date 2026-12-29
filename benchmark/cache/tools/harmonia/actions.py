@@ -33,3 +33,15 @@ def delete_unused_cache_packages(used_packages: list[str]) -> None:
         f"rm --recursive --force {roots} && mkdir {roots} && ln --symbolic --target-directory={roots} {shlex.join(used_packages)}",
         "nix-store --gc",
     )
+
+
+def upload_with_build_data(output: str, derivation: str | None = None) -> None:
+    upload = f"{get_upload_command()} {output}"
+    if derivation:
+        copy_log = f"nix store copy-log --to ssh-ng://server {derivation}"
+        upload = f"{get_upload_command()} {derivation} '{derivation}^*' && {copy_log}"
+    run_client_command_with_timeout(upload, UPLOAD_TIMEOUT_SECONDS)
+
+
+def protect_package_from_deletion(store_path: str) -> None:
+    server.succeed(f"nix-store --realise {store_path} --add-root /nix/var/nix/gcroots/protected")

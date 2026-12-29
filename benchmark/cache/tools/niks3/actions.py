@@ -38,3 +38,12 @@ def delete_unused_cache_packages(used_packages: list[str]) -> None:
     result = wait_for_condition(read_result)
     if result["state"] != "succeeded":
         raise ToolFailure(result.get("error", "The deletion failed."))
+
+
+def upload_with_build_data(output: str, derivation: str | None = None) -> None:
+    package = f"'{derivation}^*'" if derivation else output
+    run_client_command_with_timeout(f"{get_upload_command()} {package}", UPLOAD_TIMEOUT_SECONDS)
+
+
+def protect_package_from_deletion(store_path: str) -> None:
+    run_client_command_with_timeout(f"niks3 pins create protected {store_path}", UPLOAD_TIMEOUT_SECONDS)

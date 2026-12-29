@@ -4,6 +4,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 EMPTY_STORE_DIR = "/root/empty-store"
+UPLOAD_TIMEOUT_SECONDS = 300
 
 
 def create_packages_command(package_count: int, password: str) -> str:
