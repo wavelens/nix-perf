@@ -49,8 +49,9 @@ def wait_for_uploads_or_fail(half: int) -> None:
     clients = running_vms_for_machine_name("client")
     wait_for_condition(lambda: len(get_finished_upload_results(half)) == len(clients))
     if "failed" in get_finished_upload_results(half):
-        logs = run_command_on_all_clients("sed '/Uploading/d;/Uploaded/d;/✅/d' /root/upload.log | tail --lines=5")
-        raise RuntimeError(f"Uploads failed. The last log lines of each client: {logs}")
+        find_errors = "grep --text --ignore-case --extended-regexp 'error|fail|❌|[45][0-9]{2} [a-z]' /root/upload.log"
+        logs = run_command_on_all_clients(f"({find_errors} || cat /root/upload.log) | tail --lines=5")
+        raise RuntimeError(f"Upload failed. Last errors in each client log: {logs}")
 
 
 def combined_upload_rate_all_programs_running(half: int) -> float:
