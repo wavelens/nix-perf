@@ -396,6 +396,20 @@ let
         }
       '';
 
+    writeLockFileJobFlakeRepo =
+      {
+        pkgs,
+        lockFileCount,
+        packagesPerLockFile,
+      }:
+      pkgs.runCommand "lock-file-job-flake" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+        mkdir $out
+        cp ${./lock_file_job_flake/flake.nix} $out/flake.nix
+        python3 -I ${./lock_file_job_flake/write_lock_files.py} $out/lock-files ${
+          lib.escapeShellArg (builtins.toJSON { inherit lockFileCount packagesPerLockFile; })
+        }
+      '';
+
     writeManyInputUsageFlakes =
       {
         pkgs,
