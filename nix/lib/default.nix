@@ -412,6 +412,21 @@ let
         }
       '';
 
+    writePackageTextJobFlakeRepo =
+      {
+        pkgs,
+        packageCount,
+        textKiBByRepo,
+      }:
+      pkgs.runCommand "package-text-job-flake" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+        mkdir $out
+        cp ${./package_text_job_flake/flake.nix} $out/flake.nix
+        echo ${toString packageCount} > $out/package_count.json
+        ${lib.concatMapAttrsStringSep "\n" (name: textKiB: ''
+          python3 -I ${./package_text_job_flake/write_npm_lock_file.py} $out/${name}.json ${toString (textKiB * 1024)}
+        '') textKiBByRepo}
+      '';
+
     writeManyInputUsageFlakes =
       {
         pkgs,
