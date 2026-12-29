@@ -25,6 +25,13 @@
           for process_id in $process_ids; do wait $process_id; done
         '';
         sleep = package: "sleep ${toString package.seconds}";
+        text = package: ''
+          mkdir $out
+          base64 --wrap=0 /dev/urandom | head --bytes=${toString (package.mebibytes * 256)}K \
+            | split --bytes=64K --filter='cat > block; cat block block block block' \
+            | split --bytes=1M --suffix-length=4 - $out/file-
+          sleep ${toString package.seconds}
+        '';
         cpu = package: ''
           for core in $(seq $NIX_BUILD_CORES); do
             { i=$((${toString package.additions} / NIX_BUILD_CORES)); while [ $i -gt 0 ]; do i=$((i-1)); done; } &
@@ -62,7 +69,7 @@
               ${builtins.readFile ./build_attempt_log.sh}
               ${commands.${package.kind} package}
               log_attempt success
-              echo > $out
+              test -e $out || echo > $out
             ''
           ];
         };
