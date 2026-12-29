@@ -36,6 +36,7 @@ in
   description = "A commit has ${toString packageCount} packages and Nix needs about 2 seconds to evaluate each of them. The results show when the first build starts and when all packages are built, compared to a commit with one package.";
   steps = [
     ../../build_attempt_steps.py
+    ../../commit_build_time_steps.py
     ./first_build_start_steps.py
   ];
   flake = lib-perf.writeResourceUseJobFlakeRepo { inherit pkgs packagesByRepo; };
@@ -45,14 +46,7 @@ in
     server = machines.server // {
       configuration.imports = [
         machines.server.configuration
-        (
-          { options, ... }:
-          {
-            config = lib.optionalAttrs (options.services.hydra ? evaluatorSettings) {
-              services.hydra.evaluatorSettings.evaluator_workers = machines.server.cpuCores;
-            };
-          }
-        )
+        ../../hydra_evaluator_workers.nix
       ];
     };
   };

@@ -52,27 +52,36 @@
         package:
         let
           version = if package.isShared or false then selected.shared_input else selected.input;
+          readPackages = map (read: builtins.readFile (mkPackage read)) (package.readByEvaluation or [ ]);
         in
-        builtins.seq (hashTextRepeatedly (package.evalHashCount or 0)) derivation {
-          name = "${package.name}-${version}";
-          pname = package.name;
-          inherit version;
-          inherit (selected) system;
-          requiredSystemFeatures = package.requiredSystemFeatures or [ ];
-          dependencies = map (name: hydraJobs.${name}) (package.dependsOn or [ ]);
-          PATH = "${coreutils}/bin";
-          builder = "/bin/sh";
-          args = [
-            "-c"
-            ''
-              set -e
-              ${builtins.readFile ./build_attempt_log.sh}
-              ${commands.${package.kind} package}
-              log_attempt success
-              test -e $out || echo > $out
-            ''
-          ];
-        };
+        builtins.deepSeq
+          [
+            (hashTextRepeatedly (package.evalHashCount or 0))
+            readPackages
+          ]
+          derivation
+          {
+            name = "${package.name}-${version}";
+            pname = package.name;
+            inherit version;
+            inherit (selected) system;
+            requiredSystemFeatures = package.requiredSystemFeatures or [ ];
+            dependencies =
+              map (name: hydraJobs.${name}) (package.dependsOn or [ ])
+              ++ map mkPackage (package.dependenciesWithoutJob or [ ]);
+            PATH = "${coreutils}/bin";
+            builder = "/bin/sh";
+            args = [
+              "-c"
+              ''
+                set -e
+                ${builtins.readFile ./build_attempt_log.sh}
+                ${commands.${package.kind} package}
+                log_attempt success
+                test -e $out || echo > $out
+              ''
+            ];
+          };
 
       hydraJobs = builtins.listToAttrs (
         map (package: {
