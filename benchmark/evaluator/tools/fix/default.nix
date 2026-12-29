@@ -7,6 +7,9 @@ let
 in
 {
   version = "${package.version} ${inputs.fix.shortRev}";
-  actions = ./actions.py;
+  actions = [
+    ../../command_line_evaluator_actions.py
+    ./actions.py
+  ];
   machines.client.environment.systemPackages = [ package ];
 }

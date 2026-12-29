@@ -8,9 +8,8 @@ def wait_until_service_ready() -> None:
     pass
 
 
-def evaluate_flake(repository_name: str, timeout_seconds: float) -> None:
-    command = f"fix instantiate {FIX_OPTIONS} --flake {get_job_address(repository_name)}"
-    evaluate_flake_as_user(command, timeout_seconds)
+def flake_evaluation_command(repository_name: str) -> str:
+    return f"fix instantiate {FIX_OPTIONS} --flake {get_job_address(repository_name)}"
 
 
 def evaluate_all_flake_jobs(repository_name: str, timeout_seconds: float) -> None:

@@ -84,7 +84,8 @@ def check_all_job_derivations_reported(repository_name: str) -> None:
 
 def count_known_derivations() -> int:
     query = "SELECT count(*) FROM ValidPaths WHERE path GLOB '*.drv'"
-    return int(client.succeed(f'sqlite3 -readonly /nix/var/nix/db/db.sqlite "{query}"'))
+    wait_for_lock = "-cmd '.timeout 60000'"
+    return int(client.succeed(f"sqlite3 -readonly {wait_for_lock} /nix/var/nix/db/db.sqlite {shlex.quote(query)}"))
 
 
 def check_no_new_derivations(known_derivations: int) -> None:

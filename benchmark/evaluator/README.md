@@ -28,12 +28,13 @@ Every command line tool gets the address of the flake with its commit, for examp
 - `flake-evaluation-memory`: 50,000 jobs with 20 environment variables and 5 dependencies each. It shows the highest memory use and its growth with every additional job.
 - `module-option-eval-speed`: 1,000 modules with 80 options each, compared to 1,000 modules with 4 options each. It shows how fast a tool evaluates the module system of NixOS.
 - `parallel-eval-speed`: 32 independent configurations, as one job each and as one large job, with 8 CPU cores and with 1. It shows how much faster more CPU cores make an evaluation.
+- `simultaneous-evaluation-speed`: 8 flakes with 1,000 packages each, all evaluated at once and one after another. It shows how fast several evaluations read and write .drv files in the same Nix store.
 - `repeated-nixpkgs-import-speed`: 240 jobs that each import nixpkgs with their own overlay, compared to 40 such jobs. It shows the additional time for every further import.
 - `monorepo-flake-evaluation-speed`: 1,000 packages from a Git repository with all files of nixpkgs. It shows how long a tool needs to load and evaluate a large repository.
 - `real-package-evaluation-speed`: 32 large packages such as Linux, Firefox and GHC. nixpkgs is an input of the flake.
 - `tool-feature-support`: a table that shows which tool supports which Nix feature
 
-`derivation-graph-write-speed`, `ifd-import-speed`, `shared-dependency-evaluation-speed`, `monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` measure four states: no .drv files known, some known after a commit, all known after a commit and the same commit again. Before that, each tool evaluates a different flake or commit once, so the first start of the program doesn't count.
+`derivation-graph-write-speed`, `ifd-import-speed`, `shared-dependency-evaluation-speed`, `simultaneous-evaluation-speed`, `monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` measure four states: no .drv files known, some known after a commit, all known after a commit and the same commit again. Before that, each tool evaluates a different flake or commit once, so the first start of the program doesn't count.
 
 Most tests repeat their evaluations, use the median and wait until the machine is idle before every timed evaluation. There are these exceptions:
 

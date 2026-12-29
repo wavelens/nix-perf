@@ -4,6 +4,9 @@
 { pkgs, ... }:
 {
   version = pkgs.nix-eval-jobs.version;
-  actions = ./actions.py;
+  actions = [
+    ../../command_line_evaluator_actions.py
+    ./actions.py
+  ];
   machines.client.environment.systemPackages = [ pkgs.nix-eval-jobs ];
 }

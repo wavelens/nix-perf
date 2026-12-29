@@ -4,5 +4,8 @@
 { pkgs, ... }:
 {
   version = pkgs.nix.version;
-  actions = ./actions.py;
+  actions = [
+    ../../command_line_evaluator_actions.py
+    ./actions.py
+  ];
 }

@@ -4,7 +4,10 @@
 { pkgs, inputs, ... }:
 {
   inherit (inputs.evix.packages.${pkgs.stdenv.hostPlatform.system}.default) version;
-  actions = ./actions.py;
+  actions = [
+    ../../command_line_evaluator_actions.py
+    ./actions.py
+  ];
   machines.client = {
     imports = [ inputs.evix.nixosModules.default ];
 

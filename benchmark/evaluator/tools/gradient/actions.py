@@ -13,6 +13,15 @@ def evaluate_flake(repository_name: str, timeout_seconds: float) -> None:
     wait_until_evaluation_succeeds(repository_name, started_evaluations[repository_name], timeout_seconds)
 
 
+def evaluate_flakes(repository_names: list[str], at_once: bool, timeout_seconds: float) -> None:
+    end = time.monotonic() + timeout_seconds
+    for names in [repository_names] if at_once else [[name] for name in repository_names]:
+        for name in names:
+            started_evaluations[name] = start_evaluation(name)
+        for name in names:
+            wait_until_evaluation_succeeds(name, started_evaluations[name], end - time.monotonic())
+
+
 def evaluate_all_flake_jobs(repository_name: str, timeout_seconds: float) -> None:
     evaluate_flake(repository_name, timeout_seconds)
 
