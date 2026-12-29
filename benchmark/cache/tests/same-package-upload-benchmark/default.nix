@@ -3,7 +3,7 @@
 
 { pkgs, lib, ... }:
 let
-  storage = import ../../cache_storage.nix { inherit pkgs lib; };
+  machines = import ../../same_package_test_machines.nix { inherit pkgs lib; };
 in
 {
   name = "Same Package Upload Test";
@@ -12,26 +12,9 @@ in
     ../../cache_benchmark_setup.py
     ./same_package_upload_steps.py
   ];
-  machines = {
-    server = {
-      cpuCores = 8;
-      memoryMiB = 32 * 1024;
-      diskMiB = 32 * 1024;
-    };
-    storage = {
-      cpuCores = 4;
-      memoryMiB = 8 * 1024;
-      diskMiB = 32 * 1024;
-      configuration = storage.garageSettings { storageVmDelayMs = 0; };
-    };
-    client = {
-      machineCount = 8;
-      cpuCores = 2;
-      memoryMiB = 4 * 1024;
-      diskMiB = 16 * 1024;
-      configuration.environment.etc."random-text-dependency-packages.nix".source =
-        ../../random_text_dependency_packages.nix;
-    };
+  machines = lib.recursiveUpdate machines {
+    client.configuration.environment.etc."random-text-dependency-packages.nix".source =
+      ../../random_text_dependency_packages.nix;
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {

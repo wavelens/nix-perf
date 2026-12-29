@@ -17,6 +17,18 @@ def create_packages_command(package_count: int, password: str) -> str:
     )
 
 
+def create_large_package(vm: Any, password: str, size_bytes: int) -> None:
+    list_packages = "nix-store --query --requisites $(realpath /etc/package-links/*) | sort"
+    list_files = "xargs -I% sh -c 'find % -type f -print0 | sort --zero-terminated'"
+    random_bytes = f"openssl enc -aes-256-ctr -nosalt -pbkdf2 -pass pass:{password} < /dev/zero"
+    vm.succeed(
+        f"({list_packages} | shuf --random-source=<({random_bytes}) | {list_files} | xargs --null cat || true)"
+        f" 2> /dev/null | head --bytes={size_bytes} > /root/large-package",
+        f"test $(stat --format=%s /root/large-package) -eq {size_bytes}",
+        "nix-store --add /root/large-package > /root/large-package-path",
+    )
+
+
 def run_command_on_all_clients(command: str) -> list[str]:
     clients = running_vms_for_machine_name("client")
     remaining_time = dt.timedelta(seconds=signal.getitimer(signal.ITIMER_REAL)[0]) or None
@@ -63,10 +75,10 @@ def create_download_command(*store_paths: str) -> str:
 
 
 def replace_empty_store_with_tmpfs() -> None:
-    client.succeed(
-        f"mkdir --parents {EMPTY_STORE_DIR}",
-        f"if mountpoint --quiet {EMPTY_STORE_DIR}; then umount {EMPTY_STORE_DIR}; fi",
-        f"mount --types tmpfs tmpfs {EMPTY_STORE_DIR}",
+    run_command_on_all_clients(
+        f"mkdir --parents {EMPTY_STORE_DIR}\n"
+        f"if mountpoint --quiet {EMPTY_STORE_DIR}; then umount {EMPTY_STORE_DIR}; fi\n"
+        f"mount --types tmpfs tmpfs {EMPTY_STORE_DIR}"
     )
 
 

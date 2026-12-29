@@ -9,14 +9,8 @@ DOWNLOAD_COUNT = 3
 
 def prepare(selected_input: str) -> None:
     wait_until_cache_accepts_uploads()
-    list_packages = "nix-store --query --requisites $(realpath /etc/package-links/*) | sort"
-    list_files = "xargs -I% sh -c 'find % -type f -print0 | sort --zero-terminated'"
-    random_bytes = f"openssl enc -aes-256-ctr -nosalt -pbkdf2 -pass pass:{selected_input} < /dev/zero"
+    create_large_package(client, selected_input, PACKAGE_BYTES)
     client.succeed(
-        f"({list_packages} | shuf --random-source=<({random_bytes}) | {list_files} | xargs --null cat || true)"
-        f" 2> /dev/null | head --bytes={PACKAGE_BYTES} > /root/large-package",
-        f"test $(stat --format=%s /root/large-package) -eq {PACKAGE_BYTES}",
-        "nix-store --add /root/large-package > /root/large-package-path",
         "echo small > /root/small-package",
         f"{get_upload_command()} $(nix-store --add /root/small-package)",
     )
