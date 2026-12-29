@@ -19,6 +19,7 @@ Every command line tool gets the address of the flake with its commit, for examp
 - `ifd-import-speed`: one package that imports 500 files from other builds, 50 of them one after another
 - `shared-dependency-evaluation-speed`: 20,000 jobs that share 20,000 dependencies, and 20,000 jobs with one dependency of their own each. The difference shows how much work parallel workers repeat.
 - `git-repo-copy-speed`: a flake in a Git repository with 50,000 files, compared to the same flake in a repository with 2 files. It shows how fast a tool copies a repository into the Nix store.
+- `commit-history-eval-time`: a small flake in a Git repository with 1,000,000 commits, compared to the same flake in a repository with a few commits. It shows how much time a long history costs for every new commit.
 - `filtered-source-copy-speed`: 200 packages that select 10,000 files of their repository with a filter function, compared to the same packages without source files. It shows how fast a tool filters source files and copies them into the Nix store.
 - `import-file-count-speed`: the code of 24,576 generated packages in 8 large files or in one small file per package, compared to the same flake without imports. It shows how long a tool needs to read the files after a commit that changes all of them or only one.
 - `flake-input-eval-time`: a flake with 100 inputs that its package reads, one with 100 unused inputs and one without inputs. It shows how long the first evaluation with new inputs takes, how long an update of half of the inputs takes and whether inputs slow down later evaluations.
@@ -35,7 +36,7 @@ Every command line tool gets the address of the flake with its commit, for examp
 
 Most tests repeat their evaluations, use the median and wait until the machine is idle before every timed evaluation. There are these exceptions:
 
-- `monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` run the first evaluation only once per measurement.
+- `commit-history-eval-time`, `monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` run the first evaluation only once per measurement.
 - `git-repo-copy-speed` and `flake-evaluation-memory` run every evaluation only once per measurement.
 - `tool-feature-support` doesn't wait for an idle machine.
 
