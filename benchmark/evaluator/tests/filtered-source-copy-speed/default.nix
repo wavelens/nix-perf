@@ -45,7 +45,7 @@ in
     "Every result is the time of a whole evaluation. The packages with source files select ${toString selectedFileCount} files in total."
     "Every measurement repeats all steps 3 times with new random files and takes the median. All files have 4 KiB. With larger files, the hash function needs a larger share of the time."
     "The filter starts in the root folder of the repository, like `lib.fileset`. It also runs for the names of the other folders, but not for their files. It uses only `builtins` and `lib.fileset` itself needs more time per file."
-    "Every tool also copies the whole repository into the Nix store once. Both repositories have the same number of files, so this takes the same time in both. The Git Repository Copy Speed Test measures it."
+    "Some tools also copy the whole repository into the Nix store once. Both repositories have the same number of files. The Git Repository Copy Speed Test measures this copy."
     "Tools with several workers can copy the files of several packages at the same time."
   ];
 }
