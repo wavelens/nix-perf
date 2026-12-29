@@ -191,11 +191,21 @@ def get_qemu_thread_ids(machine: Any) -> list[int]:
     return [int(task.name) for task in Path(f"/proc/{virtual_cpus[0]['thread-id']}/task").iterdir()]
 
 
-def restrict_vm_to_cpu_threads(machine: Any, cpu_threads: list[int]) -> None:
-    # The second pass also covers threads that started during the first one.
-    for thread in [*get_qemu_thread_ids(machine), *get_qemu_thread_ids(machine)]:
+def get_threads_outside_cpu_threads(machine: Any, cpu_threads: list[int]) -> dict[int, set[int]]:
+    unassigned_cpu_threads = {}
+    for thread in get_qemu_thread_ids(machine):
         with suppress(ProcessLookupError):
-            os.sched_setaffinity(thread, cpu_threads)
+            if unassigned := os.sched_getaffinity(thread) - set(cpu_threads):
+                unassigned_cpu_threads[thread] = unassigned
+    return unassigned_cpu_threads
+
+
+def restrict_vm_to_cpu_threads(machine: Any, cpu_threads: list[int]) -> None:
+    # Threads started during a pass can still have the old CPU threads, so this repeats until none remain.
+    while threads := get_threads_outside_cpu_threads(machine, cpu_threads):
+        for thread in threads:
+            with suppress(ProcessLookupError):
+                os.sched_setaffinity(thread, cpu_threads)
 
 
 def restart_vm_on_same_cpu_threads(machine: Any, seconds_off: float = 0) -> None:
@@ -210,10 +220,9 @@ def restart_vm_on_same_cpu_threads(machine: Any, seconds_off: float = 0) -> None
 
 def check_thread_cpu_affinity(cpu_threads: dict[str, list[int]]) -> None:
     for machine in machines_qemu:
-        for thread in get_qemu_thread_ids(machine) if machine.name in cpu_threads else []:
-            with suppress(ProcessLookupError):
-                used = os.sched_getaffinity(thread)
-                assert used <= set(cpu_threads[machine.name]), f"{machine.name} also used the CPU threads {used}"
+        if machine.name in cpu_threads:
+            threads = get_threads_outside_cpu_threads(machine, cpu_threads[machine.name])
+            assert not threads, f"{machine.name} has threads that can use unassigned CPU threads: {threads}"
 
 
 def start_virtual_machines(
