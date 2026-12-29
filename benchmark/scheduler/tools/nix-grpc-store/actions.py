@@ -51,8 +51,8 @@ def build_log_command(derivation: str) -> str:
     return f"nix log --store {NIKS3_CACHE_ADDRESS} {derivation}"
 
 
-def check_package_listed(store_path: str) -> None:
-    client.succeed(f"nix path-info --refresh --store {NIKS3_CACHE_ADDRESS} {store_path}")
+def check_packages_listed(store_paths: list[str]) -> None:
+    client.succeed(f"nix path-info --refresh --store {NIKS3_CACHE_ADDRESS} {shlex.join(store_paths)}")
 
 
 def verify_delivered_package(store_path: str) -> None:

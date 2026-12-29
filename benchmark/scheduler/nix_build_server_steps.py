@@ -24,8 +24,8 @@ def build_log_command(derivation: str) -> str:
     return f"nix log {derivation}"
 
 
-def check_package_listed(store_path: str) -> None:
-    server.succeed(f"nix-store --check-validity {store_path}")
+def check_packages_listed(store_paths: list[str]) -> None:
+    server.succeed(f"nix-store --check-validity {shlex.join(store_paths)}")
 
 
 def verify_delivered_package(store_path: str) -> None:

@@ -139,8 +139,8 @@ def build_log_command(derivation: str) -> str:
     return shlex.join(["curl", "--fail", "--silent", *headers, f"{GRADIENT_URL}/builds/{build}/log"])
 
 
-def check_package_listed(store_path: str) -> None:
-    client.succeed(f"nix path-info --refresh --store http://server/cache/main {store_path}")
+def check_packages_listed(store_paths: list[str]) -> None:
+    client.succeed(f"nix path-info --refresh --store http://server/cache/main {shlex.join(store_paths)}")
 
 
 def verify_delivered_package(store_path: str) -> None:

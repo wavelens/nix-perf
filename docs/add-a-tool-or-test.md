@@ -30,7 +30,7 @@ Tools of the same type define the same functions, so a single test works with al
 - `continue_flake_build_after_server_restart(repository_name)`: do what users of the tool have to do after a restart of the server, so that the builds from `start_flake_build` continue. Do nothing if the tool continues without help.
 - `enable_local_builds_and_wait_for_ci()`: switch the server to its NixOS specialisation `server-builds-packages`, which allows builds on the server. Return as soon as the CI system accepts work again.
 - `build_log_command(derivation)`: the shell command that prints the complete log of a finished build. It runs on the server after `evaluate_and_build_flake` and gets the path of the `.drv` file.
-- `check_package_listed(store_path)`: fail if the server doesn't list the finished package yet. It runs right after the time measurement of a build and reads no package content.
+- `check_packages_listed(store_paths)`: fail if the server doesn't list all of these finished packages yet. It runs right after the time measurement of a build and reads no package content.
 - `verify_delivered_package(store_path)`: read the complete package from the server and fail if its content is wrong or missing
 
 The server must not build packages itself. Tools import `noServerBuilds` from `build_machines.nix` there and use `simulated_remote_cache.nix` as their only remote binary cache.

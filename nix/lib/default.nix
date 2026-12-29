@@ -139,6 +139,7 @@ let
         programs,
         totalBytes,
         smallFileBytes,
+        jobNames ? [ "job" ],
       }:
       pkgs.runCommand "random-files-job-flake" { } ''
         mkdir $out
@@ -147,7 +148,7 @@ let
           lib.escapeShellArg (
             builtins.toJSON {
               programs = "${programs}";
-              inherit totalBytes smallFileBytes;
+              inherit totalBytes smallFileBytes jobNames;
             }
           )
         } > $out/result_size.json

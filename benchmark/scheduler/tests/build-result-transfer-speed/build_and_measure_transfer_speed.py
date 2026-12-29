@@ -27,7 +27,7 @@ def measure(selected_input: str) -> None:
             start = time.monotonic()
             evaluate_and_build_flake(name, BUILD_TIMEOUT_SECONDS)
             seconds[name].append(time.monotonic() - start)
-            check_package_listed(package)
+            check_packages_listed([package])
             sync_and_wait_for_vms_idle(machines_qemu)
             cpu_seconds[name].append(sum_vm_cpu_time_seconds() - cpu_start)
             verify_delivered_package(package)

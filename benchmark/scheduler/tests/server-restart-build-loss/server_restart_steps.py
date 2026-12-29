@@ -23,7 +23,7 @@ def wait_for_listed_packages(store_paths: list[str]) -> None:
     def are_all_listed() -> bool:
         with suppress(AssertionError):
             while remaining:
-                check_package_listed(remaining[0])
+                check_packages_listed([remaining[0]])
                 remaining.pop(0)
         return not remaining
 
