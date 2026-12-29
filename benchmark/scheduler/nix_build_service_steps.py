@@ -4,6 +4,7 @@
 
 def start_build_service(repository_name: str, command: str) -> None:
     unit = f"nix-perf-build-{repository_name}"
+    download_newest_commit = f"nix flake prefetch --refresh {FLAKE_URLS[repository_name]} > /dev/null"
     server.succeed(
         f"systemctl stop {unit} 2> /dev/null || true",
         f"systemctl reset-failed {unit} 2> /dev/null || true",
@@ -11,7 +12,7 @@ def start_build_service(repository_name: str, command: str) -> None:
         f"systemd-run --quiet --remain-after-exit --unit={unit}"
         " --property=After=multi-user.target --property=SuccessExitStatus=1"
         " --setenv=HOME=/root --setenv=PATH=/run/current-system/sw/bin"
-        f" /bin/sh -c {shlex.quote(command)}",
+        f" /bin/sh -c {shlex.quote(f'{download_newest_commit} && {command}')}",
     )
 
 

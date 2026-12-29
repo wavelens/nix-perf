@@ -8,14 +8,7 @@
   ...
 }:
 let
-  programs = pkgs.buildEnv {
-    name = "random-file-programs";
-    paths = [
-      pkgs.coreutils
-      pkgs.openssl.bin
-    ];
-    pathsToLink = [ "/bin" ];
-  };
+  programs = import ../../random_file_programs.nix { inherit pkgs; };
   configuration.system.extraDependencies = [ programs ];
 in
 {

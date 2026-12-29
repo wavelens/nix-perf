@@ -21,6 +21,12 @@ def has_error(status: dict[str, Any]) -> bool:
     return bool(status["haserrormsg"] or status["fetcherrormsg"])
 
 
+def has_finished_new_commit(status: dict[str, Any]) -> bool:
+    if status["lastcheckedtime"] == previous_check_times[status["name"]]:
+        return False
+    return has_error(status) or (status["nrtotal"] > 0 and status["nrscheduled"] == 0)
+
+
 def read_queue_runner_status(path: str = "") -> dict[str, Any]:
     status: dict[str, Any] = json.loads(server.succeed(f"curl --fail --silent http://[::1]:8080/status{path}"))
     return status
@@ -90,7 +96,7 @@ def queue_all_builds() -> None:
 def wait_until_commits_succeed(repository_names: list[str]) -> None:
     def finished_jobsets() -> list[dict[str, Any]] | None:
         statuses = [status for status in read_jobset_statuses() if status["name"] in repository_names]
-        has_finished = all(status["nrtotal"] > 0 and status["nrscheduled"] == 0 for status in statuses)
+        has_finished = all(map(has_finished_new_commit, statuses))
         return statuses if has_finished or any(map(has_error, statuses)) else None
 
     for status in wait_for_condition(finished_jobsets):
@@ -147,10 +153,7 @@ def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None
 
     def finished_jobset_status() -> dict[str, Any] | None:
         status = read_jobset_status()
-        if status["lastcheckedtime"] == previous_check_times[repository_name]:
-            return None
-        has_finished = status["nrtotal"] > 0 and status["nrscheduled"] == 0
-        return status if has_finished or has_error(status) else None
+        return status if has_finished_new_commit(status) else None
 
     try:
         status = wait_for_condition(finished_jobset_status, timeout_seconds)

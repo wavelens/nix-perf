@@ -153,6 +153,27 @@ let
         } > $out/result_size.json
       '';
 
+    writeSharedDependencyJobFlakeRepo =
+      {
+        pkgs,
+        programs,
+        secondsPerPackage,
+        dependencyBytes,
+      }:
+      pkgs.runCommand "shared-dependency-job-flake" { } ''
+        mkdir $out
+        cp ${./shared_dependency_job_flake/flake.nix} $out/flake.nix
+        cp ${./build_attempt_log.sh} $out/build_attempt_log.sh
+        echo ${
+          lib.escapeShellArg (
+            builtins.toJSON {
+              programs = "${programs}";
+              inherit secondsPerPackage dependencyBytes;
+            }
+          )
+        } > $out/package_settings.json
+      '';
+
     writeDependencyChainJobFlakeRepo =
       {
         pkgs,

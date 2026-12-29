@@ -41,7 +41,7 @@ def build_command(repository_name: str) -> str:
 
 
 def start_flake_build(repository_name: str) -> None:
-    start_build_service(repository_name, build_command(repository_name))
+    start_build_service(repository_name, f"exec {build_command(repository_name)}")
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
