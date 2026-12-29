@@ -271,12 +271,30 @@ let
       pkgs.runCommand "generated-option-values-job-flake" { } ''
         mkdir $out
         cp ${./generated_option_values_job_flake/flake.nix} $out/flake.nix
+        cp ${./generated_module_configuration.nix} $out/generated_module_configuration.nix
         cp -r ${pkgs.path + "/lib"} $out/lib
         echo ${
           lib.escapeShellArg (
             builtins.toJSON { inherit moduleCount optionsPerGroup optionGroupCountsByRepo; }
           )
         } > $out/module_option_group_counts.json
+      '';
+
+    writeConfigJobsFlakeRepo =
+      {
+        pkgs,
+        configurationCount,
+        moduleCount,
+        groupCount,
+      }:
+      pkgs.runCommand "independent-configuration-job-flake" { } ''
+        mkdir $out
+        cp ${./independent_configuration_job_flake/flake.nix} $out/flake.nix
+        cp ${./generated_module_configuration.nix} $out/generated_module_configuration.nix
+        cp -r ${pkgs.path + "/lib"} $out/lib
+        echo ${
+          lib.escapeShellArg (builtins.toJSON { inherit configurationCount moduleCount groupCount; })
+        } > $out/configuration_module_option_counts.json
       '';
 
     writeOverlayJobFlakeRepo =

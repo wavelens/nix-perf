@@ -5,7 +5,7 @@ A comparison of programs that evaluate Nix code.
 ## Tools
 
 - `nix`: `nix path-info --derivation`, because `nix eval` doesn't use the evaluation cache. Tests that don't measure the cache use `nix eval` for many jobs, because it needs less time per job.
-- `nix-eval-jobs`: Nix with many parallel workers
+- `nix-eval-jobs`: Nix with many parallel workers. All `nix-eval-jobs` workers share 32 GiB of memory. With 8 workers this is the default of 4 GiB for each one.
 - `gradient`: a Gradient server with one worker. The tasks only evaluate and don't build. The worker has the sizes that the Gradient guide [Tune Evaluation Speed](https://github.com/wavelens/gradient/blob/main/docs/src/guides/tune-evaluations.md) recommends for 8 CPU cores and 32 GB of memory. It restarts evaluation processes above 2 GiB. The default of `nix-eval-jobs`, `iets` and `evix` is 4 GiB.
 - `iets`: `iets build --no-build`, because `iets eval-jobs` doesn't use the evaluation cache. Tests that don't measure the cache use `iets eval-jobs` for many jobs. It never falls back to Nix.
 - `evix`: `evix eval` with its daemon. The option `--replay` repeats an earlier result without a check for changes. That is safe because the address of the flake contains the commit.
@@ -24,6 +24,7 @@ Every command line tool gets the address of the flake with its commit, for examp
 - `many-downloaded-inputs-eval-time`: a flake with 20 inputs, evaluated before and after the machine downloads 700 inputs of other flakes. It shows whether a tool becomes slower with the number of inputs that it has ever downloaded.
 - `flake-evaluation-memory`: 50,000 jobs with 20 environment variables and 5 dependencies each. It shows the highest memory use and its growth with every additional job.
 - `module-option-eval-speed`: 1,000 modules with 80 options each, compared to 1,000 modules with 4 options each. It shows how fast a tool evaluates the module system of NixOS.
+- `parallel-eval-speed`: 32 independent configurations, as one job each and as one large job, with 8 CPU cores and with 1. It shows how much faster more CPU cores make an evaluation.
 - `repeated-nixpkgs-import-speed`: 240 jobs that each import nixpkgs with their own overlay, compared to 40 such jobs. It shows the additional time for every further import.
 - `monorepo-flake-evaluation-speed`: 1,000 packages from a Git repository with all files of nixpkgs. It shows how long a tool needs to load and evaluate a large repository.
 - `real-package-evaluation-speed`: 32 large packages such as Linux, Firefox and GHC. nixpkgs is an input of the flake.

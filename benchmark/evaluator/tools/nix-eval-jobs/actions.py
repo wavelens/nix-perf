@@ -6,8 +6,9 @@ def wait_until_service_ready() -> None:
 
 
 def evaluate_flake(repository_name: str, timeout_seconds: float) -> None:
-    command = f'nix-eval-jobs --workers $(nproc) --flake "{get_flake_address(repository_name)}#hydraJobs"'
-    evaluate_flake_as_user(command, timeout_seconds)
+    address = f"{get_flake_address(repository_name)}#hydraJobs"
+    options = f'--workers $(nproc) --max-memory-size $((32768 / $(nproc))) --flake "{address}"'
+    evaluate_flake_as_user(f"nix-eval-jobs {options}", timeout_seconds)
 
 
 def evaluate_all_flake_jobs(repository_name: str, timeout_seconds: float) -> None:
