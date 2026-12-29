@@ -85,7 +85,7 @@ def build_command(name: str, url: str) -> str:
     directory = f"{BUILD_DIRECTORY}/{name}"
     return (
         f"mkdir -p {directory} && {slurm_build_command(url)} > {directory}/outputs 2> {directory}/log;"
-        f" status=$?; echo $status > {directory}/status; exit $status"
+        f" status=$?; [ $status = 0 ] || tail -n 30 {directory}/log; echo $status > {directory}/status; exit $status"
     )
 
 
