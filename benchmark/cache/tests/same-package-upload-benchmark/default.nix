@@ -43,7 +43,7 @@ in
     "Errors that need an exact order of events are rare. A cache without errors in this test can still have them."
     "Some upload programs retry failed requests themselves. The test counts only errors that end the upload command."
     "The copies sent per package are the bytes that all machines send for the same packages, divided by the bytes that one machine sends for its own packages. They include requests and repeated uploads."
-    "Each package set has 250 packages of 8 KiB and 50 packages of 256 KiB in 10 levels of dependencies below one package. The content is random text in which every line appears twice. All tools compress it to about 30% of its size, similar to real programs."
+    "Each package set has 250 packages of 8 KiB and 50 packages of 256 KiB in 10 levels of dependencies below one package. The content is random text in which every line appears twice. It compresses to about 30% of its size, similar to real programs. attic and harmonia send it without compression."
     "The network has no additional delay and no bandwidth limit, so sending a package several times costs little time in this test. With a slow connection, it costs more."
     "Every upload starts without saved data from earlier uploads, like on a new CI machine."
     "harmonia has no upload. The machines copy the packages with Nix over SSH into the Nix store of the server."

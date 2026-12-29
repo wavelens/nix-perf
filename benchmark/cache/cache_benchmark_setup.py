@@ -4,6 +4,7 @@
 from concurrent.futures import ThreadPoolExecutor
 
 EMPTY_STORE_DIR = "/root/empty-store"
+READ_SENT_BYTES_COMMAND = "cat /sys/class/net/eth1/statistics/tx_bytes"
 UPLOAD_TIMEOUT_SECONDS = 300
 
 
@@ -80,6 +81,10 @@ def replace_empty_store_with_tmpfs() -> None:
         f"if mountpoint --quiet {EMPTY_STORE_DIR}; then umount {EMPTY_STORE_DIR}; fi\n"
         f"mount --types tmpfs tmpfs {EMPTY_STORE_DIR}"
     )
+
+
+def read_client_sent_bytes() -> int:
+    return int(client.succeed(READ_SENT_BYTES_COMMAND))
 
 
 def read_client_received_bytes() -> int:

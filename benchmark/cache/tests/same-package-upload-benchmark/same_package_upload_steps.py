@@ -27,8 +27,7 @@ def create_package_set(name: str, salt: str) -> None:
 
 def run_parallel_client_uploads(upload_command: str, package_set: str) -> RoundResult:
     sync_and_wait_for_vms_idle(machines_qemu)
-    read_sent_bytes = "cat /sys/class/net/eth1/statistics/tx_bytes"
-    bytes_before = run_command_on_all_clients(read_sent_bytes)
+    bytes_before = run_command_on_all_clients(READ_SENT_BYTES_COMMAND)
     start = time.time() + 2
     outputs = run_command_on_all_clients(
         f"sleep $(awk \"BEGIN {{ print {start} - $(date +%s.%N) }}\") && date +%s.%N\n"
@@ -40,7 +39,7 @@ def run_parallel_client_uploads(upload_command: str, package_set: str) -> RoundR
         "done\n"
         "echo failed"
     )
-    bytes_after = run_command_on_all_clients(read_sent_bytes)
+    bytes_after = run_command_on_all_clients(READ_SENT_BYTES_COMMAND)
 
     lines_by_client = [output.splitlines() for output in outputs]
     errors = [error for lines in lines_by_client for error in lines[1:-1]]

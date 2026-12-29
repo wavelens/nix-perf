@@ -7,10 +7,6 @@ FULL_UPLOAD_REPEAT_COUNT = 10
 ONE_PACKAGE_COMMAND_COUNT = 100
 
 
-def get_sent_bytes() -> int:
-    return int(client.succeed("cat /sys/class/net/eth1/statistics/tx_bytes"))
-
-
 def time_cached_package_uploads(package_count: int, packages_per_command: int, repeat_count: int = 1) -> float:
     print_paths = f"for repeat in $(seq {repeat_count}); do shuf --head-count={package_count} /root/package-paths; done"
     milliseconds = upload_paths_from_command(get_upload_command(), print_paths, packages_per_command)
@@ -28,12 +24,12 @@ def prepare(selected_input: str) -> None:
 
 
 def measure(selected_input: str) -> None:
-    sent_before = get_sent_bytes()
+    sent_before = read_client_sent_bytes()
     milliseconds = time_cached_package_uploads(
         PACKAGE_COUNT, PACKAGES_PER_UPLOAD_COMMAND, FULL_UPLOAD_REPEAT_COUNT
     )
     save_metric_value("ms_per_cached_package", milliseconds)
-    save_metric_value("sent_bytes_per_cached_package", (get_sent_bytes() - sent_before) / (PACKAGE_COUNT * FULL_UPLOAD_REPEAT_COUNT))
+    save_metric_value("sent_bytes_per_cached_package", (read_client_sent_bytes() - sent_before) / (PACKAGE_COUNT * FULL_UPLOAD_REPEAT_COUNT))
 
     milliseconds = time_cached_package_uploads(ONE_PACKAGE_COMMAND_COUNT, 1)
     save_metric_value("ms_per_upload_command_with_one_cached_package", milliseconds)
