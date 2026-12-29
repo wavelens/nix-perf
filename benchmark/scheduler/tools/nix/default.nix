@@ -18,7 +18,7 @@ in
   machines = {
     client = remoteCache.clientConfiguration;
 
-    server = {
+    server = { config, ... }: {
       imports = [
         remoteCache.cacheTrustConfiguration
         buildMachines.noServerBuilds
@@ -26,7 +26,7 @@ in
       ];
 
       environment.systemPackages = [ pkgs.gitMinimal ];
-      nix.settings.substituters = lib.mkForce [ remoteCache.url ];
+      nix.settings.substituters = lib.mkForce (remoteCache.urls config.simulatedRemoteCacheCount);
     };
 
     builder = buildMachines.sshBuilder;

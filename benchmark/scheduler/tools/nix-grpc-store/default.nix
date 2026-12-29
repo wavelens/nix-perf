@@ -19,15 +19,18 @@ let
   cacheAddress = "http://server:5751";
   schedulerAddress = "server:50052";
 
-  sharedNixosConfig = { nodes, ... }: {
+  sharedNixosConfig = { nodes, config, ... }: {
     imports = [
       inputs.nix-grpc-store.nixosModules.default
       remoteCache.cacheTrustConfiguration
     ];
 
-    nix.settings.substituters = lib.mkForce [
-      cacheAddress
-      remoteCache.url
+    nix.settings.substituters = lib.mkForce (
+      [ cacheAddress ] ++ remoteCache.urls config.simulatedRemoteCacheCount
+    );
+
+    systemd.services.nix-grpc-daemon.restartTriggers = [
+      config.environment.etc."nix/nix.conf".source
     ];
 
     services.nix-grpc-daemon = {

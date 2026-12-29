@@ -21,7 +21,7 @@ in
   machines = {
     client = remoteCache.clientConfiguration;
 
-    server = { testUseCapacityScheduler, ... }: {
+    server = { config, testUseCapacityScheduler, ... }: {
       imports = [
         (import ../../../../nix/machines/gradient_ci_worker.nix inputs)
         (import ../../../../nix/machines/gradient_ci_server_benchmark.nix inputs)
@@ -35,14 +35,12 @@ in
       services.gradient = {
         # The default policy also limits builds to the free CPU cores of a builder.
         scheduler.scoringPolicy = if testUseCapacityScheduler then "resource-aware" else "round-robin";
-        state.caches.main.upstream_caches = [
-          {
-            type = "external";
-            display_name = "simulated";
-            inherit (remoteCache) url;
-            public_key = remoteCache.publicKey;
-          }
-        ];
+        state.caches.main.upstream_caches = lib.imap1 (number: url: {
+          type = "external";
+          display_name = "simulated-${toString number}";
+          inherit url;
+          public_key = remoteCache.publicKey;
+        }) (remoteCache.urls config.simulatedRemoteCacheCount);
         worker.capabilities = {
           eval = true;
           build = false;

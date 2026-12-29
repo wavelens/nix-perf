@@ -14,15 +14,6 @@ def read_dependency_counts() -> dict[str, int]:
     return counts
 
 
-def build_signed_dependencies(repository_name: str) -> None:
-    packages = shlex.quote(f'(builtins.getFlake "{FLAKE_URLS[repository_name]}").remoteCachePackages')
-    cache = "file:///srv/remote-cache?compression=zstd&secret-key=/etc/remote-cache-signing-key"
-    client.succeed(
-        f"nix build --refresh --impure --no-link --print-out-paths --option substitute false --expr {packages} > /tmp/packages",
-        f"nix copy --to {shlex.quote(cache)} --stdin < /tmp/packages",
-    )
-
-
 def count_remote_cache_requests() -> int:
     return int(client.succeed("wc --lines < /var/log/nginx/access.log"))
 

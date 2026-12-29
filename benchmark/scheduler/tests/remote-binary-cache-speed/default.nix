@@ -8,7 +8,6 @@
   ...
 }:
 let
-  remoteCache = import ../../simulated_remote_cache.nix { inherit pkgs; };
   dependencyCountsByRepo = {
     many-dependencies = 2200;
     few-dependencies = 200;
@@ -17,33 +16,13 @@ in
 {
   name = "Remote Binary Cache Speed Test";
   description = "A commit needs one build with 2,200 small dependencies that a remote binary cache offers. The result is the additional time per dependency compared to a build with 200 dependencies.";
-  steps = ./remote_cache_timing_steps.py;
+  steps = [
+    ../../build_sign_cache_steps.py
+    ./remote_cache_timing_steps.py
+  ];
   flake = lib-perf.writeManyRemoteCachePackagesFlakeRepo { inherit pkgs dependencyCountsByRepo; };
   repositoryNames = lib.attrNames dependencyCountsByRepo;
-  machines = {
-    server = {
-      cpuCores = 4;
-      memoryMiB = 16 * 1024;
-      diskMiB = 32 * 1024;
-    };
-    builder = {
-      cpuCores = 2;
-      memoryMiB = 4 * 1024;
-      diskMiB = 32 * 1024;
-    };
-    client = {
-      cpuCores = 4;
-      memoryMiB = 8 * 1024;
-      diskMiB = 16 * 1024;
-      configuration = {
-        environment.etc.remote-cache-signing-key.text = remoteCache.signingKey;
-        nix.settings = {
-          max-jobs = 4;
-          extra-sandbox-paths = [ "/remote-cache-package-builds-allowed=${pkgs.emptyFile}" ];
-        };
-      };
-    };
-  };
+  machines = import ../../remote_cache_test_machines.nix { inherit pkgs; };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
     additional_ms_per_remote_cache_dependency = {

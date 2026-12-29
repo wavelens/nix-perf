@@ -37,7 +37,7 @@ in
         buildMachines.sshBuilds
       ];
 
-      nix.settings.substituters = lib.mkForce [ remoteCache.url ];
+      nix.settings.substituters = lib.mkForce (remoteCache.urls config.simulatedRemoteCacheCount);
 
       specialisation.server-builds-packages.configuration.services.hydra.evaluatorSettings.evaluator_max_jobs =
         lib.mkForce config.virtualisation.cores;

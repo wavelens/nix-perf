@@ -167,7 +167,7 @@ in
         };
       };
 
-    builder = {
+    builder = { config, ... }: {
       imports = [
         slurmConfiguration
         remoteCache.cacheTrustConfiguration
@@ -175,7 +175,7 @@ in
       ];
 
       services.slurm.client.enable = true;
-      nix.settings.substituters = lib.mkForce [ remoteCache.url ];
+      nix.settings.substituters = lib.mkForce (remoteCache.urls config.simulatedRemoteCacheCount);
     };
   };
 }

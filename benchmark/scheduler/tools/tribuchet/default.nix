@@ -49,7 +49,7 @@ in
         environment.systemPackages = [ pkgs.gitMinimal ];
 
         nix.settings = {
-          substituters = lib.mkForce [ remoteCache.url ];
+          substituters = lib.mkForce (remoteCache.urls config.simulatedRemoteCacheCount);
           max-jobs = maxJobsPerCommand;
           cores = lib.foldl' (cores: builder: lib.max cores builder.virtualisation.cores) 1 (
             lib.attrValues builders
