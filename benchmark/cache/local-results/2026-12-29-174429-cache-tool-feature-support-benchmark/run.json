@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-174429-cache-tool-feature-support-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "3e784844b8774db5b318239067f840f92834f6a50c782f4b2749f6e0dbbf7ee6",
+  "revision": "910583ed0999b392934944189e1f3d4bc272c9ec",
+  "commit_time": 1798564524,
+  "app": "cache-all-tool-feature-support-benchmark",
+  "started": "2026-12-29T17:44:29Z",
+  "finished": "2026-12-29T17:58:01Z",
+  "random_round": null,
+  "random_signature_hex": null,
+  "prior_complete_run": null,
+  "rechecked_tool": null
+}
