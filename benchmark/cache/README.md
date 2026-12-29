@@ -28,6 +28,7 @@ Gradient and niks3 come from their `main` branches. attic and harmonia come from
 - `s3-request-count-benchmark`: One client uploads a program with all its dependencies and downloads it again. The results show how many requests to the S3 storage each package needs.
 - `large-package-upload-download-benchmark`: One client uploads and downloads a package with a single file of 2 GiB. The results are speed, processor time and compression.
 - `tool-feature-support-benchmark`: One client uses build logs, content-addressed packages, file lists, debug symbols, interrupted downloads and protected packages. The result is a table that shows which cache supports which feature.
+- `many-files-package-benchmark`: One client uploads and downloads the source code of nixpkgs, a package with 56,000 small files, and a package with the same amount of data in a single file.
 - `concurrent-upload-memory-benchmark`: One client uploads 16 packages of 256 MiB at the same time. The results show how much additional memory the server and the client need.
 - `same-package-upload-benchmark`: 8 clients upload the same 301 new packages at the same time. Other rounds have each client upload its own packages. Results show the time, how many times each package was sent and the number of successful upload commands.
 - `garbage-collection-benchmark`: One client uploads 60,100 packages and the cache deletes the 10,100 packages that are older than 14 days, in two runs. The results are the time per deleted package and the time to find a few unused packages.

@@ -44,6 +44,9 @@ def upload_paths_from_command(upload_command: str, print_paths: str, packages_pe
 
 
 def restart_cache_and_clear_file_caches() -> None:
+    # systemd refuses to start a service again after several restarts within a short time.
+    for machine in (server, storage):
+        machine.succeed("systemctl reset-failed")
     storage.succeed("systemctl restart garage.service")
     storage.wait_for_open_port(3900)
     restart_cache_and_database()
