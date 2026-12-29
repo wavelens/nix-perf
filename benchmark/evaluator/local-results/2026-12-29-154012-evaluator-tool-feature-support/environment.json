@@ -5,7 +5,7 @@
     "cpu_model": "AMD EPYC 7702P 64-Core Processor",
     "cpu_threads": 128,
     "kernel": "6.18.65",
-    "load_average_at_start": 97.25,
+    "load_average_at_start": 51.37,
     "machine_type": "Super Server",
     "memory_gib": 504,
     "parallel_measurements": 1,
@@ -14,37 +14,43 @@
       "evix": {
         "client": {
           "kernel": "6.18.68",
-          "nixos_system": "/nix/store/i4qq960x0y2hldyi0cpwqprlym97y90y-nixos-system-client-test"
+          "nixos_system": "/nix/store/53vyya6nmhn4qp2403m32iv1p7fdphm8-nixos-system-client-test"
         }
       },
       "evix-duplicate": {
         "client": {
           "kernel": "6.18.68",
-          "nixos_system": "/nix/store/i4qq960x0y2hldyi0cpwqprlym97y90y-nixos-system-client-test"
+          "nixos_system": "/nix/store/53vyya6nmhn4qp2403m32iv1p7fdphm8-nixos-system-client-test"
+        }
+      },
+      "fix": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/jbk6d1qsdn3nhyb44ayxlwjj0y5daykn-nixos-system-client-test"
         }
       },
       "gradient": {
         "client": {
           "kernel": "6.18.68",
-          "nixos_system": "/nix/store/664d9j4is5h5cxdhw7nikghwzw9lxn53-nixos-system-client-test"
+          "nixos_system": "/nix/store/is98xx1s5b6vg6jkdxkn27gf5l3cjr7b-nixos-system-client-test"
         }
       },
       "iets": {
         "client": {
           "kernel": "6.18.68",
-          "nixos_system": "/nix/store/5dfc9aj8zyjivqm2l1c3dcdk2g6y9zpy-nixos-system-client-test"
+          "nixos_system": "/nix/store/gm0mk4j5gqaihgimwcx6j70md8vvwg5c-nixos-system-client-test"
         }
       },
       "nix": {
         "client": {
           "kernel": "6.18.68",
-          "nixos_system": "/nix/store/y8grwkfq1mcgxm1azizpm6xvlcring6j-nixos-system-client-test"
+          "nixos_system": "/nix/store/0w3y493rp66y30674nw2f2rmknwnpy5b-nixos-system-client-test"
         }
       },
       "nix-eval-jobs": {
         "client": {
           "kernel": "6.18.68",
-          "nixos_system": "/nix/store/8caypq3jdf323nk51wc1g8ib84v1jhf1-nixos-system-client-test"
+          "nixos_system": "/nix/store/5xnri03qyjzni4yjf6asv7v8cpmjhvsv-nixos-system-client-test"
         }
       }
     }

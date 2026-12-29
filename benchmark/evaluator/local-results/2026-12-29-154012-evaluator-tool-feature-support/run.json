@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-154012-evaluator-tool-feature-support",
+  "source": "local",
+  "size": "single",
+  "random_value": "0e399059214ba53c3ad2ee59207f9bb11092dda99d704d20637b5c2ee7d1f20e",
+  "revision": "f669d4df4b997598b19d381e70b66196cd7b8fdf",
+  "commit_time": 1798558727,
+  "app": "evaluator-all-tool-feature-support",
+  "started": "2026-12-29T15:40:12Z",
+  "finished": "2026-12-29T15:51:10Z",
+  "random_round": null,
+  "random_signature_hex": null,
+  "prior_complete_run": null,
+  "rechecked_tool": null
+}
