@@ -10,7 +10,6 @@
 }:
 let
   archiveServerDelayMs = 20;
-  archiveServer = "flake-input-archive-server";
   inputCountsByRepo = {
     no-inputs = 0;
     unused-inputs = inputCount;
@@ -18,7 +17,7 @@ let
   };
   flake = lib-perf.writeManyInputUsageFlakes {
     inherit pkgs inputCountsByRepo;
-    archiveServerUrl = "http://${archiveServer}";
+    archiveServerUrl = "http://flake-input-archive-server";
     roundCount = 4;
     filesPerInput = 50;
     bytesPerFile = 2048;
@@ -26,45 +25,24 @@ let
 in
 {
   name = "Flake Input Evaluation Time Test";
-  description = "Evaluate a flake with ${toString inputCount} inputs that a web server offers as archives. The network has a round trip time of ${toString archiveServerDelayMs} ms. The results show how long the first evaluation needs per input and whether inputs slow down later evaluations.";
+  description = "Evaluate a flake with ${toString inputCount} inputs that a web server offers as archives. The network has a round trip time of ${toString archiveServerDelayMs} ms. The results show how long the first evaluation with new inputs takes and whether inputs slow down later evaluations.";
   steps = [
     ../../evaluator_test_steps.py
+    ../../flake_input_timing_steps.py
     ./flake_input_steps.py
   ];
   inherit flake;
   repositoryNames = lib.attrNames inputCountsByRepo;
   machines = {
     client = import ../../evaluator_machine.nix;
-    ${archiveServer} = {
-      cpuCores = 4;
-      memoryMiB = 4096;
-      configuration = {
-        imports = [
-          (import ../../../../nix/machines/network_delay_before_service.nix {
-            serviceName = "nginx";
-            delayMs = archiveServerDelayMs;
-            networkSpeed = "1gbit";
-          })
-        ];
-        services.nginx = {
-          enable = true;
-          virtualHosts.default = {
-            default = true;
-            root = flake.archives;
-            extraConfig = "access_log /var/log/nginx/access.log;";
-          };
-        };
-      };
+    flake-input-archive-server = import ../../evaluator_archive_server_machine.nix {
+      inherit (flake) archives;
+      delayMs = archiveServerDelayMs;
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
-  metrics = {
-    first_eval_ms_per_input = {
-      unit = "ms/input";
-      relevanceDescription = "A new CI machine downloads all inputs before it can evaluate the packages. A tool that downloads several inputs at the same time needs less time.";
-    };
-  }
-  // lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
+  metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
+    used_inputs_first_eval_seconds = "A new CI machine downloads all inputs before it can evaluate the packages. A tool that downloads several inputs at the same time needs less time.";
     unused_inputs_first_eval_seconds = "A `flake.lock` file often lists many inputs that the selected packages don't need. A tool that skips them needs about as long as for a flake without inputs.";
     first_eval_no_inputs_seconds = "Shows how long the first evaluation takes without inputs. The first evaluation with unused inputs can't be much faster.";
     all_inputs_package_change_same_lock_eval_seconds = "Most commits don't change `flake.lock`. This value shows how long a tool needs if all inputs are already on the machine.";
@@ -77,10 +55,10 @@ in
   timeoutSeconds = 7200;
   expectedMeasurementMinutes = 20;
   knownLimits = import ../../evaluator_one_job_limits.nix ++ [
-    "The time per input is the first evaluation of the flake with used inputs minus the first evaluation of the flake without inputs, divided by ${toString inputCount}. All other results are the time of a whole evaluation."
+    "Every result is the time of a whole evaluation."
     "In a first evaluation, the machine has never downloaded the inputs of the flake. After the update of half of the inputs, it already has the other half. Later commits don't change `flake.lock`, so the machine already has all inputs that the tool needs."
     "All measurements use three different input sets, and each result is the median. The three sets each receive one commit that updates half of the inputs. Three commits then change only the package, and three commits change neither the package nor `flake.lock`."
-    "Inputs from all previous rounds remain on the machine. More downloaded inputs mean more time for each known input in Nix (NixOS/nix#16396), so the numbers climb with each round."
+    "Inputs from all previous rounds remain on the machine. More downloaded inputs mean more time for each known input in Nix (NixOS/nix#11444), so the numbers climb with each round."
     "The package of the flake with used inputs reads one file from every input."
     "The inputs are archives with 50 text files of 2 KiB. Inputs from GitHub use the same kind of archive, but also need a redirect and an encrypted connection. A large input such as nixpkgs takes longer to unpack."
     "The inputs aren't flakes. The evaluation of their `flake.nix` files isn't part of the result."

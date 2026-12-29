@@ -373,9 +373,6 @@ let
         ''
           python3 -I ${./flake_inputs_job_flake/create_flake_input_archives.py} "$settings" $out/rounds $archives
           cp ${./flake_inputs_job_flake/packages.nix} $out/packages.nix
-          echo ${
-            toString (lib.foldl' lib.max 0 (lib.attrValues inputCountsByRepo))
-          } > $out/flake_lock_input_count.json
         '';
 
     writeSingleFeatureFlake =

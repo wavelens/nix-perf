@@ -20,7 +20,8 @@ Every command line tool gets the address of the flake with its commit, for examp
 - `shared-dependency-evaluation-speed`: 20,000 jobs that share 20,000 dependencies, and 20,000 jobs with one dependency of their own each. The difference shows how much work parallel workers repeat.
 - `git-repo-copy-speed`: a flake in a Git repository with 50,000 files, compared to the same flake in a repository with 2 files. It shows how fast a tool copies a repository into the Nix store.
 - `filtered-source-copy-speed`: 200 packages that select 10,000 files of their repository with a filter function, compared to the same packages without source files. It shows how fast a tool filters source files and copies them into the Nix store.
-- `flake-input-eval-time`: a flake with 100 inputs that its package reads, one with 100 unused inputs and one without inputs. It shows how long the first evaluation needs per input, how long an update of half of the inputs takes and whether inputs slow down later evaluations.
+- `flake-input-eval-time`: a flake with 100 inputs that its package reads, one with 100 unused inputs and one without inputs. It shows how long the first evaluation with new inputs takes, how long an update of half of the inputs takes and whether inputs slow down later evaluations.
+- `many-downloaded-inputs-eval-time`: a flake with 20 inputs, evaluated before and after the machine downloads 700 inputs of other flakes. It shows whether a tool becomes slower with the number of inputs that it has ever downloaded.
 - `flake-evaluation-memory`: 50,000 jobs with 20 environment variables and 5 dependencies each. It shows the highest memory use and its growth with every additional job.
 - `module-option-eval-speed`: 1,000 modules with 80 options each, compared to 1,000 modules with 4 options each. It shows how fast a tool evaluates the module system of NixOS.
 - `repeated-nixpkgs-import-speed`: 240 jobs that each import nixpkgs with their own overlay, compared to 40 such jobs. It shows the additional time for every further import.
@@ -40,4 +41,4 @@ All graphs work at any size. The arguments at the top of each `default.nix` set 
 
 The features are small flakes in `nix/lib/single_feature_flake/`. A new file there and a new line in `feature_labels.nix` add a row to the table.
 
-All tests use one machine with 8 CPU cores and 48 GiB of memory. `flake-input-eval-time` has a second machine that offers the inputs over HTTP.
+All tests use one machine with 8 CPU cores and 48 GiB of memory. `flake-input-eval-time` and `many-downloaded-inputs-eval-time` have a second machine that offers the inputs over HTTP.

@@ -4,13 +4,11 @@
 inputs:
 let
   selected = builtins.fromJSON (builtins.readFile ./benchmark.json);
-  inputCount = builtins.fromJSON (builtins.readFile ./flake_lock_input_count.json);
-
-  usedInputs = {
-    no-inputs = [ ];
-    unused-inputs = [ ];
-    used-inputs = builtins.genList (index: inputs."input-${toString index}") inputCount;
-  };
+  usedInputs =
+    if selected.repository_name == "unused-inputs" then
+      [ ]
+    else
+      builtins.attrValues (removeAttrs inputs [ "self" ]);
 in
 {
   hydraJobs.job = derivation {
@@ -19,7 +17,7 @@ in
     salt = selected.input;
     fileHashes = map (
       input: builtins.hashString "sha256" (builtins.readFile "${input}/file-0")
-    ) usedInputs.${selected.repository_name};
+    ) usedInputs;
     builder = "/bin/sh";
     args = [
       "-c"
