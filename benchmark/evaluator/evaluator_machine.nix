@@ -5,5 +5,8 @@
   cpuCores = 8;
   memoryMiB = 48 * 1024;
   diskMiB = 40 * 1024;
-  configuration.users.users.evaluator.isNormalUser = true;
+  configuration = {
+    imports = [ ({ pkgs, ... }: { environment.systemPackages = [ pkgs.sqlite ]; }) ];
+    users.users.evaluator.isNormalUser = true;
+  };
 }

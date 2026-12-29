@@ -83,7 +83,8 @@ def check_all_job_derivations_reported(repository_name: str) -> None:
 
 
 def count_known_derivations() -> int:
-    return int(client.succeed("nix path-info --all | grep --count '\\.drv$' || true"))
+    query = "SELECT count(*) FROM ValidPaths WHERE path GLOB '*.drv'"
+    return int(client.succeed(f'sqlite3 -readonly /nix/var/nix/db/db.sqlite "{query}"'))
 
 
 def check_no_new_derivations(known_derivations: int) -> None:
