@@ -91,7 +91,7 @@ def wait_for_condition[T](
 
 
 def running_vms_for_machine_name(machine_name: str) -> list[Any]:
-    return [vm for vm in machines_qemu if re.fullmatch(rf"{re.escape(machine_name)}\d*", vm.name)]
+    return [vm for vm in machines_qemu if vm.booted and re.fullmatch(rf"{re.escape(machine_name)}\d*", vm.name)]
 
 
 def count_builder_slots() -> int:
@@ -191,6 +191,13 @@ def create_client_git_repository(repository_name: str, flake_directory: str, sys
     )
 
 
+def read_package_paths(repository_name: str) -> dict[str, str]:
+    jobs = f"{REPOSITORIES_DIRECTORY}/{repository_name}#hydraJobs"
+    output = client.succeed(f"nix eval --json {jobs} --apply 'builtins.mapAttrs (_: job: job.outPath)'")
+    paths: dict[str, str] = json.loads(output)
+    return paths
+
+
 def commit_new_input(repository_name: str, changed_keys: list[str]) -> None:
     repository = f"{REPOSITORIES_DIRECTORY}/{repository_name}"
     selected = json.loads(client.succeed(f"cat {repository}/benchmark.json"))
@@ -238,7 +245,7 @@ def restart_vm_on_same_cpu_threads(machine: Any, seconds_off: float = 0) -> None
 
 def check_thread_cpu_affinity(cpu_threads: dict[str, list[int]]) -> None:
     for machine in machines_qemu:
-        if machine.name in cpu_threads:
+        if machine.booted and machine.name in cpu_threads:
             threads = get_threads_outside_cpu_threads(machine, cpu_threads[machine.name])
             assert not threads, f"{machine.name} has threads that can use unassigned CPU threads: {threads}"
 
@@ -266,7 +273,7 @@ def start_virtual_machines(
 def print_last_vm_logs() -> None:
     signal.alarm(120)
     with suppress(Exception):
-        for machine in machines_qemu:
+        for machine in filter(lambda machine: machine.booted, machines_qemu):
             machine.log(machine.execute("journalctl --boot --no-pager --lines=200")[1])
     signal.alarm(0)
 

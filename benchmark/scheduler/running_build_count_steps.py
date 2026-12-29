@@ -46,10 +46,3 @@ def sum_running_build_seconds(builder: Any, start: float = 0) -> float:
 
 def count_running_builds() -> int:
     return sum(read_running_builds(builder)[-1][1] for builder in running_vms_for_machine_name("builder"))
-
-
-def read_package_paths(repository_name: str) -> dict[str, str]:
-    jobs = f"{REPOSITORIES_DIRECTORY}/{repository_name}#hydraJobs"
-    output = client.succeed(f"nix eval --json {jobs} --apply 'builtins.mapAttrs (_: job: job.outPath)'")
-    paths: dict[str, str] = json.loads(output)
-    return paths
