@@ -359,6 +359,21 @@ let
         } > $out/folder_file_counts_and_name_prefix.json
       '';
 
+    writeManyGeneratedFilesJobFlakeRepo =
+      {
+        pkgs,
+        packageCount,
+        fileCounts,
+      }:
+      assert lib.all (count: lib.mod packageCount count == 0) (lib.attrValues fileCounts);
+      pkgs.runCommand "generated-nix-flake" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+        mkdir $out
+        cp ${./generated_nix_flake/flake.nix} $out/flake.nix
+        python3 -I ${./generated_nix_flake/write_nix_files.py} $out ${
+          lib.escapeShellArg (builtins.toJSON { inherit packageCount fileCounts; })
+        }
+      '';
+
     writeManyInputUsageFlakes =
       {
         pkgs,
