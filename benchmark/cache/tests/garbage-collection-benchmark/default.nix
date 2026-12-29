@@ -2,38 +2,15 @@
 # SPDX-License-Identifier: MIT
 
 { pkgs, lib, ... }:
-let
-  storage = import ../../cache_storage.nix { inherit pkgs lib; };
-in
 {
   name = "Unused Package Deletion Test";
   description = "Delete 10,000 packages of 3 KB that nobody used for 14 days from a binary cache with 60,100 packages. The results are the time per deleted package and the time of a run with only 100 packages to delete.";
   steps = [
     ../../cache_benchmark_setup.py
+    ../../package_cleanup_steps.py
     ./unused_package_deletion_steps.py
   ];
-  machines = {
-    server = {
-      cpuCores = 4;
-      memoryMiB = 32 * 1024;
-      diskMiB = 32 * 1024;
-    };
-    storage = {
-      cpuCores = 4;
-      memoryMiB = 8 * 1024;
-      diskMiB = 32 * 1024;
-      configuration = storage.garageSettings { storageVmDelayMs = 0; };
-    };
-    client = {
-      cpuCores = 4;
-      memoryMiB = 8 * 1024;
-      diskMiB = 16 * 1024;
-      configuration.environment = {
-        etc."dependent-random-packages.nix".source = ./dependent_random_packages.nix;
-        systemPackages = [ pkgs.jq ];
-      };
-    };
-  };
+  machines = import ../../deletion_test_machines.nix { inherit pkgs lib; };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
   metrics = {
     ms_per_deleted_package = {
