@@ -11,7 +11,7 @@
 {% for test in type.tests %}
 <li><a href="{{ type.name }}/{{ test.folder }}/index.html">{{ test.name }}
 {% if test.source %}
-<small class="badge{{ " example" if test.source != "aws-published" }}">{{ source_labels[test.source] }}</small>
+<small class="badge{{ " example" if test.source not in published_sources }}">{{ source_labels[test.source] }}</small>
 {% else %}
 <small>No results yet</small>
 {% endif %}

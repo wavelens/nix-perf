@@ -20,6 +20,7 @@ from botocore.exceptions import BotoCoreError, ClientError, WaiterError
 from agent.aws_ami_upload import get_or_upload_nixos_image
 from agent.aws_run import MACHINE_TYPES, REGIONS, AwsRunChoices, run_benchmarks_on_rented_machines
 from agent.benchmark_definition import BenchmarkTest
+from agent.gradient_run import GradientRunChoices, own_nix_system, pack_results, run_benchmarks_on_gradient
 from agent.local_run import RunChoices, current_time, new_run_name, run_benchmark
 from agent.measure_again import add_later_tool_run, load_merged_run, make_rerun_benchmark
 from agent.official_run_rules import check_official_run_rules
@@ -97,6 +98,16 @@ def create_parser() -> argparse.ArgumentParser:
         "Choose the tools yourself if the test code changed.",
     )
 
+    remote = run.add_argument_group("Remote machines", "Measure on AWS or on the exec workers of a Gradient instance.")
+    remote.add_argument(
+        "--max-runtime",
+        type=float,
+        default=24.0,
+        metavar="HOURS",
+        help="Maximum runtime for each machine or exec job in hours. This also limits the cost. The default is 24.",
+    )
+    remote.add_argument("--official-results", action="store_true", help="Follow all rules for results on the website.")
+
     aws = run.add_argument_group("AWS")
     aws.add_argument("--aws", action="store_true", help="Rent machines on AWS, run there and terminate them.")
     aws.add_argument("--aws-machine", choices=sorted(MACHINE_TYPES), default="c6gd.metal", help="Machine type to rent.")
@@ -106,14 +117,43 @@ def create_parser() -> argparse.ArgumentParser:
         metavar="ID",
         help="ID of the NixOS image for the machines. The default is the newest official image.",
     )
-    aws.add_argument(
-        "--max-runtime",
-        type=float,
-        default=24.0,
-        metavar="HOURS",
-        help="Maximum runtime for each machine in hours. This also limits the cost. The default is 24.",
+
+    gradient = run.add_argument_group(
+        "Gradient", "Run each machine set as an exec job with KVM. Needs the gradient command line tool and an API key."
     )
-    aws.add_argument("--official-results", action="store_true", help="Follow all rules for results on the website.")
+    gradient.add_argument("--gradient", action="store_true", help="Run on the exec workers of a Gradient instance.")
+    gradient.add_argument(
+        "--gradient-server", metavar="URL", default=os.environ.get("GRADIENT_SERVER"), help="Server URL. The default is GRADIENT_SERVER."
+    )
+    gradient.add_argument(
+        "--gradient-token-file", type=Path, metavar="FILE", help="File with the API key. The default is GRADIENT_TOKEN."
+    )
+    gradient.add_argument("--gradient-project", metavar="NAME", help="Project whose exec workers run the jobs.")
+    gradient.add_argument("--gradient-task", metavar="TASK", help="Task to submit the jobs to. The default is the build request task.")
+    gradient.add_argument(
+        "--gradient-system", metavar="SYSTEM", help="Nix system of the exec workers, like x86_64-linux. The default is this machine's."
+    )
+    gradient.add_argument(
+        "--gradient-flake",
+        metavar="URL",
+        help="Flake with the benchmark that the server evaluates. The default is github:wavelens/nix-perf/<commit>.",
+    )
+    gradient.add_argument(
+        "--gradient-cache",
+        metavar="NAME",
+        help="Build the job program here and upload its closure to this cache of the project, so the workers build nothing.",
+    )
+    gradient.add_argument("--gradient-cpus", type=positive_number, metavar="N", help="CPUs of each exec job. The default fits the test.")
+    gradient.add_argument("--gradient-memory", type=positive_number, metavar="MB", help="Memory of each exec job in MB.")
+    gradient.add_argument("--gradient-disk", type=positive_number, metavar="MB", help="Work disk of each exec job in MB.")
+    gradient.add_argument("--gradient-labels", nargs="+", default=[], metavar="LABEL", help="Labels the exec workers must have.")
+    gradient.add_argument(
+        "--gradient-queue-hours",
+        type=float,
+        default=48.0,
+        metavar="HOURS",
+        help="How long an exec job may wait for a worker before the run fails. The default is 48.",
+    )
 
     report = commands.add_parser("report", help="Write the report of a results folder again.")
     report.add_argument("folder", type=Path)
@@ -121,6 +161,10 @@ def create_parser() -> argparse.ArgumentParser:
     copy = commands.add_parser("copy-results", help="Copy the results of a run into the benchmark folder. The website shows them.")
     copy.add_argument("folder", type=Path)
     copy.add_argument("benchmark_directory", type=Path, nargs="?", default=Path("benchmark"))
+
+    pack = commands.add_parser("pack-results", help="Write a results folder as one archive. Exec jobs upload it.")
+    pack.add_argument("folder", type=Path)
+    pack.add_argument("archive", type=Path)
 
     upload = commands.add_parser(
         "upload-aws-image", prog="upload-aws-image", help="Copy the newest NixOS image into your AWS account."
@@ -173,19 +217,24 @@ def run_command(arguments: argparse.Namespace) -> None:
             raise ValueError(f"Unknown tool {arguments.interactive}. Known tools: {', '.join(sorted(benchmark.tools))}")
         measure_with_shell(benchmark.tools[arguments.interactive].start_program, benchmark.possible_inputs[0])
         return
-    if arguments.official_results and not arguments.aws:
-        raise ValueError("Official results need --aws.")
+    remote = arguments.aws or arguments.gradient
+    if arguments.aws and arguments.gradient:
+        raise ValueError("Choose --aws or --gradient, not both.")
+    if arguments.official_results and not remote:
+        raise ValueError("Official results need --aws or --gradient.")
     if arguments.official_results and arguments.random_value:
         raise ValueError("Official results always use the random round that follows from the commit time.")
-    if arguments.aws and (arguments.parallel or arguments.machine_set is not None):
-        raise ValueError("--parallel and --machine-set do not work together with --aws.")
+    if remote and (arguments.parallel or arguments.machine_set is not None):
+        raise ValueError("--parallel and --machine-set do not work together with --aws or --gradient.")
+    if arguments.gradient and not (arguments.gradient_server and arguments.gradient_project):
+        raise ValueError("--gradient needs --gradient-server (or GRADIENT_SERVER) and --gradient-project.")
     if arguments.tools and not arguments.update:
         raise ValueError("--tools needs --update.")
     choices_of_earlier_run = (arguments.size, arguments.random_value, arguments.machine_set, arguments.parallel)
-    if arguments.update and (arguments.aws or any(choices_of_earlier_run)):
+    if arguments.update and (remote or any(choices_of_earlier_run)):
         raise ValueError(
             "--update uses the settings of the earlier run. "
-            "Don't combine it with --size, --random-value, --machine-set, --parallel or --aws."
+            "Don't combine it with --size, --random-value, --machine-set, --parallel, --aws or --gradient."
         )
     size = arguments.size or "small"
     folder = arguments.output or Path("local-results") / new_run_name(benchmark)
@@ -193,10 +242,14 @@ def run_command(arguments: argparse.Namespace) -> None:
         raise ValueError(f"The folder {folder} already exists.")
     app = NixAppEnv.load()
     random_value = arguments.random_value or secrets.token_bytes(32)
-    if arguments.aws:
+    if remote:
+        if arguments.aws:
+            source = RunSource.AWS_PUBLISHED if arguments.official_results else RunSource.AWS_TRIAL
+        else:
+            source = RunSource.GRADIENT_PUBLISHED if arguments.official_results else RunSource.GRADIENT_TRIAL
         description = RunDescription(
             name=folder.name,
-            source=RunSource.AWS_PUBLISHED if arguments.official_results else RunSource.AWS_TRIAL,
+            source=source,
             size=size,
             random_value=random_value.hex(),
             revision=app.revision,
@@ -206,10 +259,28 @@ def run_command(arguments: argparse.Namespace) -> None:
         )
         if arguments.official_results:
             description = add_official_random_value(description, benchmark, app)
-        aws_choices = AwsRunChoices(
-            arguments.aws_machine, arguments.max_runtime, app.source_path, arguments.aws_region, arguments.aws_image
-        )
-        run = run_benchmarks_on_rented_machines(benchmark, description, aws_choices, folder)
+        if arguments.aws:
+            aws_choices = AwsRunChoices(
+                arguments.aws_machine, arguments.max_runtime, app.source_path, arguments.aws_region, arguments.aws_image
+            )
+            run = run_benchmarks_on_rented_machines(benchmark, description, aws_choices, folder)
+        else:
+            gradient_choices = GradientRunChoices(
+                server=arguments.gradient_server,
+                project=arguments.gradient_project,
+                system=arguments.gradient_system or own_nix_system(),
+                flake_url=arguments.gradient_flake or f"github:wavelens/nix-perf/{app.revision}",
+                max_runtime_hours=arguments.max_runtime,
+                token_file=arguments.gradient_token_file,
+                task=arguments.gradient_task,
+                cache=arguments.gradient_cache,
+                cpus=arguments.gradient_cpus,
+                memory_mb=arguments.gradient_memory,
+                disk_mb=arguments.gradient_disk,
+                labels=tuple(arguments.gradient_labels),
+                queue_hours=arguments.gradient_queue_hours,
+            )
+            run = run_benchmarks_on_gradient(benchmark, description, gradient_choices, folder)
         write_run_html_report(run, folder / "index.html")
     else:
         choices = RunChoices(
@@ -270,9 +341,11 @@ def main() -> None:
                 run_command(arguments)
             case "report":
                 write_run_html_report(load_run_folder(arguments.folder), arguments.folder / "index.html")
+            case "pack-results":
+                pack_results(arguments.folder, arguments.archive)
             case "copy-results":
                 run = load_run_folder(arguments.folder)
-                if run.description.source == RunSource.AWS_PUBLISHED:
+                if run.description.source.is_published:
                     print(*copy_results_to_tool_folders(run, arguments.benchmark_directory), sep="\n")
                 else:
                     print(copy_run_to_local_results(run, arguments.benchmark_directory))

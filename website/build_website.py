@@ -10,13 +10,12 @@ from agent.measure_again import MergedRun, merge_later_tool_runs
 from agent.official_run_rules import check_run_for_official_results
 from agent.result_folders import (
     LoadedRun,
-    RunSource,
     load_run_folder,
     load_runs_from_local_results,
     load_runs_from_tool_folders,
 )
 from website.category_overview_page import write_benchmark_type_page
-from website.comparison_page_json import SOURCE_LABELS
+from website.comparison_page_json import PUBLISHED_SOURCE_NAMES, SOURCE_LABELS
 from website.render_pages import copy_page_assets, render_page
 from website.run_report import write_run_html_report
 
@@ -55,16 +54,16 @@ def build_website(
         raise ValueError(f"The folder {output} already exists.")
     published = load_runs_from_tool_folders(benchmark_directory)
     for run in published:
-        if run.description.source != RunSource.AWS_PUBLISHED or run.description.finished is None:
+        if not run.description.source.is_published or run.description.finished is None:
             raise ValueError(
                 f"{run.description.name} is a run of the kind {run.description.source}. "
-                f"Only finished runs of the kind {RunSource.AWS_PUBLISHED} belong on the website."
+                f"Only finished runs of the kinds {', '.join(PUBLISHED_SOURCE_NAMES)} belong on the website."
             )
         check_run_for_official_results(run)
     previews = [load_run_folder(folder) for folder in preview_folders]
     incomplete = sorted(
         load_runs_from_local_results(benchmark_directory),
-        key=lambda run: (run.description.source == RunSource.AWS_TRIAL, len(run.measurements), run.description.started),
+        key=lambda run: (run.description.source.is_trial, len(run.measurements), run.description.started),
         reverse=True,
     )
     newest_first = [

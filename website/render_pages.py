@@ -6,6 +6,8 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
+from agent.result_folders import PUBLISHED_SOURCES
+
 TEMPLATES = Path(__file__).parent / "templates"
 PAGE_FILES = Path(__file__).parent / "page_files"
 
@@ -19,7 +21,10 @@ def render_page(template: str, site_root: str | None, **values: object) -> str:
         lstrip_blocks=True,
     )
     return environment.get_template(template).render(
-        site_root=site_root, page_files=f"{site_root or ''}page_files", **values
+        site_root=site_root,
+        page_files=f"{site_root or ''}page_files",
+        published_sources=sorted(str(source) for source in PUBLISHED_SOURCES),
+        **values,
     )
 
 

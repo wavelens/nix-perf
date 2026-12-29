@@ -21,6 +21,20 @@ class RunSource(StrEnum):
     LOCAL = "local"
     AWS_TRIAL = "aws-trial"
     AWS_PUBLISHED = "aws-published"
+    GRADIENT_TRIAL = "gradient-trial"
+    GRADIENT_PUBLISHED = "gradient-published"
+
+    @property
+    def is_published(self) -> bool:
+        """Official results, measured on rented machines or on exec workers, published on the website."""
+        return self in PUBLISHED_SOURCES
+
+    @property
+    def is_trial(self) -> bool:
+        return self in (RunSource.AWS_TRIAL, RunSource.GRADIENT_TRIAL)
+
+
+PUBLISHED_SOURCES = frozenset({RunSource.AWS_PUBLISHED, RunSource.GRADIENT_PUBLISHED})
 
 
 @dataclass(frozen=True)
@@ -173,7 +187,7 @@ def copy_results_to_tool_folders(run: LoadedRun, benchmark_directory: Path) -> l
 def check_run_can_be_stored_locally(description: RunDescription) -> None:
     if description.finished is None:
         raise ValueError(f"The run {description.name} did not finish.")
-    if description.source == RunSource.AWS_PUBLISHED:
+    if description.source.is_published:
         raise ValueError(f"{description.name} is an official run. Official runs don't belong in local-results.")
 
 

@@ -24,6 +24,9 @@ nix run .#scheduler-gradient-dispatch-speed-many
 - `-- --update benchmark/evaluator/local-results/<run> --tools fix`: measure only `fix` again and add it to an earlier run of all tools.
 - `-- --interactive hydra`: start the machines of this tool and control them from a Python shell.
 - `-- --help`: show all options.
+- `-- --aws`: rent one machine per machine set on AWS, measure there and terminate the machines.
+- `-- --gradient --gradient-project <name> --gradient-token-file <file>`: run each machine set as an exec job on the exec workers of a [Gradient](https://github.com/wavelens/gradient) instance. The server is `GRADIENT_SERVER` or `--gradient-server`. Each job gets KVM and the CPUs, memory and disk of the test's virtual machines, runs the benchmark program of the published commit and uploads its results as an archive. `--gradient-cache <name>` builds the program here and uploads its closure to that cache of the project first, so the workers build nothing. Needs the `gradient` command line tool.
+- `-- --official-results`: follow all rules for results on the website, with `--aws` or `--gradient`.
 
 The report and all measurements are in a new folder in `local-results`.
 

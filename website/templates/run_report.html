@@ -6,7 +6,7 @@
 <h2 class="short-heading">Testing setup</h2>
 <p class="description">{{ benchmark.description }}</p>
 <p class="facts">
-<span class="badge{{ " example" if run.source != "aws-published" }}">{{ source_labels[run.source] }}</span>
+<span class="badge{{ " example" if run.source not in published_sources }}">{{ source_labels[run.source] }}</span>
 {% if not run.finished %}
 <span class="badge example">Stopped early</span>
 {% endif %}
@@ -154,7 +154,7 @@
 {% if not other.finished %}
 <small class="badge example">Stopped early</small>
 {% endif %}
-<small class="badge{{ " example" if other.source != "aws-published" }}">{{ source_labels[other.source] }}</small></a></li>
+<small class="badge{{ " example" if other.source not in published_sources }}">{{ source_labels[other.source] }}</small></a></li>
 {% endfor %}
 </ul>
 {% endif %}

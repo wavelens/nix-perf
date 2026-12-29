@@ -8,13 +8,16 @@ from typing import Any
 from agent.benchmark_definition import Metric
 from agent.comparison import ComparisonStatement, ToolComparison
 from agent.measurements import Measurement
-from agent.result_folders import LoadedRun, RunSource
+from agent.result_folders import PUBLISHED_SOURCES, LoadedRun, RunSource
 
 SOURCE_LABELS = {
     RunSource.LOCAL: "Incomplete Benchmark",
     RunSource.AWS_TRIAL: "Trial on AWS, not a result",
     RunSource.AWS_PUBLISHED: "Published",
+    RunSource.GRADIENT_TRIAL: "Trial on an exec worker, not a result",
+    RunSource.GRADIENT_PUBLISHED: "Published",
 }
+PUBLISHED_SOURCE_NAMES = sorted(str(source) for source in PUBLISHED_SOURCES)
 
 
 def format_number(value: float) -> str:
