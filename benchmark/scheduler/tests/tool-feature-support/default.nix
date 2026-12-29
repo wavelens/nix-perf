@@ -8,7 +8,9 @@
   ...
 }:
 let
-  features = removeAttrs lib-perf.nixFeatureLabels [ "evaluation-cache" ];
+  features = lib-perf.nixFeatureLabels // {
+    recursive-nix = "Recursive Nix";
+  };
   configuration = {
     imports = [ ../../../../nix/machines/all_nix_features.nix ];
     system.extraDependencies = [ pkgs.nix ];

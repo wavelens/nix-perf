@@ -128,7 +128,8 @@ def continue_flake_build_after_server_restart(repository_name: str) -> None:
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:
     started_evaluations.clear()
-    started_evaluations[repository_name] = evaluate_repository(repository_name, timeout_seconds)
+    started_evaluations[repository_name] = start_evaluation(repository_name)
+    wait_until_evaluation_succeeds(repository_name, started_evaluations[repository_name], timeout_seconds)
 
 
 def build_log_command(derivation: str) -> str:

@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: MIT
 
 {
-  evaluation-cache = "Evaluation cache";
   import-from-derivation = "Import from derivation";
   dynamic-derivations = "Dynamic derivations";
-  recursive-nix = "Recursive Nix";
   content-addressed-derivations = "Content-addressed derivations";
   impure-derivations = "Impure derivations";
   git-hashing = "Git hashing";

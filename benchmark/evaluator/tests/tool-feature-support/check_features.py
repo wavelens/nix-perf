@@ -15,11 +15,29 @@ def check_second_evaluation_over_half_time(repository_name: str) -> None:
         raise ToolFailure(f"The first evaluation took {first:.2f} seconds, the second one {second:.2f} seconds.")
 
 
+def check_other_jobs_after_error(repository_name: str) -> None:
+    error = "The tool didn't report the job without an error."
+    start = time.monotonic()
+    try:
+        evaluate_all_flake_jobs(repository_name, FEATURE_EVALUATION_TIMEOUT_SECONDS)
+    except ToolFailure as failure:
+        error = str(failure)
+    timed_out = time.monotonic() - start >= FEATURE_EVALUATION_TIMEOUT_SECONDS
+    expected = client.succeed(f"nix eval --raw --read-only {get_job_address(repository_name)}.drvPath")
+    list_derivations = last_reported_drv_store_paths_command(repository_name) or "find /nix/store -maxdepth 1"
+    status, _ = client.execute(f"({list_derivations}) | grep --fixed-strings --line-regexp --quiet {expected}")
+    if timed_out or status != 0:
+        raise ToolFailure(error)
+
+
 def find_feature_error(repository_name: str) -> str | None:
     try:
         if repository_name == "evaluation-cache":
             check_second_evaluation_over_half_time(repository_name)
-        evaluate_flake(repository_name, FEATURE_EVALUATION_TIMEOUT_SECONDS)
+        if repository_name == "other-jobs-after-error":
+            check_other_jobs_after_error(repository_name)
+        else:
+            evaluate_flake(repository_name, FEATURE_EVALUATION_TIMEOUT_SECONDS)
         check_derivation_matches_nix(repository_name)
     except ToolFailure as error:
         return str(error)

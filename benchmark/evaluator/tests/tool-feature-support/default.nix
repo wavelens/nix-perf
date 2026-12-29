@@ -9,7 +9,11 @@
 }:
 let
   machine = import ../../evaluator_machine.nix;
-  features = removeAttrs lib-perf.nixFeatureLabels [ "recursive-nix" ];
+  features = lib-perf.nixFeatureLabels // {
+    evaluation-cache = "Evaluation cache";
+    git-commit-count = "Commit count (self.revCount)";
+    other-jobs-after-error = "Other jobs after a broken job";
+  };
 in
 {
   name = "Feature Support Test";
@@ -41,9 +45,11 @@ in
     "The tools only evaluate the packages. Nix builds each package once before the test to show that the example works."
     "A tool has an evaluation cache if the second evaluation of an unchanged flake takes less than half the time of the first one."
     "All experimental features are on in the Nix settings of the machine."
+    "The flake for other jobs after a broken job has two jobs. One stops with `throw`. A tool has a check mark if it still evaluates the other job. Nix runs `nix eval` for both jobs, which stops at the first error unless the expression catches it with `builtins.tryEval`. fix runs `fix eval` and iets runs `iets eval-jobs`. `iets build --no-build` also stops at the first error."
+    "Flakes can use the number of commits as a version number. Gradient evaluates the flake from a folder in the Nix store without the Git history, so `self.revCount` is missing."
     "gradient is a Gradient server with one worker on the same machine."
     "Recursive Nix isn't in the table, because it only matters during a build. The scheduler test checks it."
-    "iets runs `iets build --no-build`, because `iets eval-jobs` has no evaluation cache."
+    "For all other features, iets runs `iets build --no-build`, because `iets eval-jobs` has no evaluation cache."
     "evix runs with its daemon and `--replay`. The daemon doesn't check for changes, which is safe because the address of the flake contains the commit."
     "`fix` follows Nix 2.18. It reads the experimental features from the Nix settings, but only knows `flakes`, `fetch-tree` and `pipe-operators`."
   ];

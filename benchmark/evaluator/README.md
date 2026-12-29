@@ -42,6 +42,6 @@ Most tests repeat their evaluations, use the median and wait until the machine i
 
 All graphs work at any size. The arguments at the top of each `default.nix` set it. Only the list of large packages in `real-package-evaluation-speed` ends at 32.
 
-The features are small flakes in `nix/lib/single_feature_flake/`. A new file there and a new line in `feature_labels.nix` add a row to the table.
+The features are small flakes in `nix/lib/single_feature_flake/`. A new file there and a new line in `feature_labels.nix` add a row to the tables of the evaluators and schedulers. For a row in only one table, the line belongs in the `default.nix` of that test.
 
 All tests use one machine with 8 CPU cores and 48 GiB of memory. `flake-input-eval-time` and `many-downloaded-inputs-eval-time` have a second machine that offers the inputs over HTTP.

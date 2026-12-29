@@ -3,13 +3,12 @@
 
 {
   outputs =
-    _:
+    { self }:
     let
       selected = builtins.fromJSON (builtins.readFile ./benchmark.json);
       nixPackage = builtins.fromJSON (builtins.readFile ./nix_package.json);
-    in
-    {
-      hydraJobs.job = import (./features + "/${selected.repository_name}.nix") {
+      feature = import (./features + "/${selected.repository_name}.nix") {
+        inherit self;
         nix = builtins.appendContext nixPackage { ${nixPackage}.path = true; };
         mkShellDerivation =
           script: attributes:
@@ -27,5 +26,8 @@
             // attributes
           );
       };
+    in
+    {
+      hydraJobs = feature.hydraJobs or { job = feature; };
     };
 }

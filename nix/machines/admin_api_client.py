@@ -35,9 +35,7 @@ def start_evaluation(repository_name: str) -> str:
     return evaluation
 
 
-def evaluate_repository(repository_name: str, timeout_seconds: float) -> str:
-    evaluation = start_evaluation(repository_name)
-
+def wait_until_evaluation_succeeds(repository_name: str, evaluation: str, timeout_seconds: float) -> None:
     finished_evaluation = f"/tasks/benchmark/{repository_name}/evaluations?evaluation_ids={evaluation}&status=terminal"
     try:
         [summary] = wait_for_condition(lambda: call_gradient(finished_evaluation), timeout_seconds)
@@ -54,4 +52,3 @@ def evaluate_repository(repository_name: str, timeout_seconds: float) -> str:
         ]
         reason = "\n".join([*messages, *logs]) or details["error"]
         raise ToolFailure(f"The Gradient evaluation ended with the status {details['status']}: {reason}")
-    return evaluation
