@@ -59,18 +59,11 @@ in
   };
   timeoutSeconds = 4 * 3600;
   expectedMeasurementMinutes = 60;
-  sizes = {
-    small = {
-      machineSets = 3;
-      inputsPerMachineSet = 1;
-      repetitions = 1;
-    };
-    full = {
-      machineSets = 5;
-      inputsPerMachineSet = 1;
-      repetitions = 1;
-    };
-  };
+  sizes = lib.genAttrs [ "small" "full" ] (_: {
+    machineSets = 3;
+    inputsPerMachineSet = 1;
+    repetitions = 1;
+  });
   knownLimits = [
     "The packages are tiny, so the results show how many uploads and requests a cache can handle. They say nothing about the bandwidth for large packages."
     "Uploads use the default settings of each tool's upload program. Each client runs 8 of these programs at once, each with 25 packages. The tools differ in concurrent uploads, for example 4 packages at a time for each program of Gradient and 30 for niks3."

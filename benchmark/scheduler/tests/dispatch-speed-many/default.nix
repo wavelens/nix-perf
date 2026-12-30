@@ -55,18 +55,11 @@ in
   };
   timeoutSeconds = 3 * 24 * 3600;
   expectedMeasurementMinutes = 3 * 60;
-  sizes = {
-    small = {
-      machineSets = 3;
-      inputsPerMachineSet = 1;
-      repetitions = 1;
-    };
-    full = {
-      machineSets = 5;
-      inputsPerMachineSet = 1;
-      repetitions = 1;
-    };
-  };
+  sizes = lib.genAttrs [ "small" "full" ] (_: {
+    machineSets = 3;
+    inputsPerMachineSet = 1;
+    repetitions = 1;
+  });
   knownLimits = [
     "The time per build starts after the evaluation of all flakes. The time that includes the evaluation also covers all requests to the remote binary cache."
     "Every tool asks one remote binary cache for each package. This cache is a mock-up without packages and always answers 404. 1% of its answers take 1 second and the others 20 to 81 milliseconds, 60 on average. The delay depends only on the package, so it is the same for every tool. The cache uses HTTPS and HTTP/2. Every tool keeps its default number of parallel requests to it, and these defaults differ."

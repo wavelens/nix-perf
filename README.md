@@ -20,7 +20,7 @@ nix run .#scheduler-hydra-dispatch-speed-wide
 nix run .#scheduler-gradient-dispatch-speed-many
 ```
 
-- `-- --size single`: one measurement per tool. The default is `small` and `full` measures the most.
+- `-- --size single`: one measurement per tool. The default is `small`. Official results need `full`.
 - `-- --update benchmark/evaluator/local-results/<run> --tools fix`: measure only `fix` again and add it to an earlier run of all tools.
 - `-- --interactive hydra`: start the machines of this tool and control them from a Python shell.
 - `-- --help`: show all options.

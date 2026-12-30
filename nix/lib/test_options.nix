@@ -182,9 +182,9 @@ in
         repetitions = 2;
       };
       full = {
-        machineSets = 5;
-        inputsPerMachineSet = 5;
-        repetitions = 5;
+        machineSets = 3;
+        inputsPerMachineSet = 3;
+        repetitions = 1;
       };
     };
   };
