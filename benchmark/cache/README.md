@@ -42,5 +42,3 @@ Gradient and niks3 come from their `main` branches. attic and harmonia come from
 The download tests use a server with 32 GiB of memory and a client and an S3 storage with 8 GiB each. All three have 4 CPU cores. The tests for missing, already cached and unused packages, the test with uploads during a deletion, the tests with a network delay and the test that counts S3 requests use the same machines. The tests with tiny packages use the same server and S3 storage, but 16 clients with 2 CPU cores and 4 GiB of memory each. One measurement needs about 110 GiB of memory. The upload and download tests with the same packages use 8 such clients and a server with 8 CPU cores.
 
 The S3 storage is Garage, set up in `cache_storage.nix`. It also runs for tools that don't use it.
-
-Nobody has run `tiny-package-upload-download` with all 500,000 packages yet.
