@@ -2,15 +2,19 @@
 # SPDX-License-Identifier: MIT
 
 import asyncio
+import math
 import os
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Generator, Sequence
+import time
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.request import urlopen
@@ -24,11 +28,19 @@ from agent.result_folders import LoadedRun, RunDescription, combine_run_results,
 REGIONS = ("us-east-1", "us-gov-east-1", "us-gov-west-1")
 NIXOS_IMAGE_OWNER = "427812963091"
 CPU_QUOTA_CODE = "L-1216C47A"
+SPOT_CPU_QUOTA_CODE = "L-34B43A08"
 BOOT_RESERVE_MINUTES = 15
 BUILD_RESERVE_MINUTES = 20
 COPY_BEFORE_SHUTDOWN_MINUTES = 5
 SECONDS_BETWEEN_CHECKS = 30
 ALLOWED_FAILED_CHECKS = 20
+SECONDS_BETWEEN_MACHINE_RENTS = 300
+RETRYABLE_START_ERROR_CODES = frozenset(
+    {"InsufficientInstanceCapacity", "SpotMaxPriceTooLow", "MaxSpotInstanceCountExceeded", "VcpuLimitExceeded"}
+)
+AWS_ENDED_SPOT_STATUS_CODES = frozenset(
+    {"marked-for-termination", "instance-terminated-by-price", "instance-terminated-no-capacity"}
+)
 WORK_DIRECTORY = "/mnt/benchmark"
 
 
@@ -56,6 +68,11 @@ class AwsRunChoices:
     source_path: str
     region: str = REGIONS[0]
     image_id: str | None = None
+    use_spot: bool = False
+
+
+class MachineUnavailable(Exception):
+    pass
 
 
 @dataclass(frozen=True)
@@ -111,21 +128,27 @@ def get_hourly_price(machine_type: str, region: str) -> float:
     return price
 
 
-def shutdown_after_minutes(max_runtime_hours: float, expected_minutes: int) -> int:
+def shutdown_after_minutes(max_runtime_hours: float, expected_minutes: int, used_minutes: int = 0) -> int:
     reserve = BOOT_RESERVE_MINUTES + BUILD_RESERVE_MINUTES + COPY_BEFORE_SHUTDOWN_MINUTES
     needed = (reserve + expected_minutes) / 60
-    if max_runtime_hours < needed:
+    remaining = max_runtime_hours - used_minutes / 60
+    if remaining < needed:
+        if used_minutes:
+            raise ValueError(
+                f"Only {max(remaining, 0):.1f} hours of --max-runtime are left, but a machine needs at least {needed:.1f}."
+            )
         raise ValueError(f"Each machine needs at least {needed:.1f} hours, but --max-runtime is {max_runtime_hours:g}.")
-    return int(max_runtime_hours * 60) - BOOT_RESERVE_MINUTES
+    return int(max_runtime_hours * 60) - used_minutes - BOOT_RESERVE_MINUTES
 
 
-def check_cpu_core_quota(quotas: Any, needed: int, region: str) -> None:
-    reply = quotas.get_service_quota(ServiceCode="ec2", QuotaCode=CPU_QUOTA_CODE)
+def check_cpu_core_quota(quotas: Any, needed: int, choices: AwsRunChoices) -> None:
+    quota_code = SPOT_CPU_QUOTA_CODE if choices.use_spot else CPU_QUOTA_CODE
+    reply = quotas.get_service_quota(ServiceCode="ec2", QuotaCode=quota_code)
     allowed = reply["Quota"]["Value"]
     if allowed < needed:
         raise ValueError(
             f"The run needs {needed} vCPUs, but the AWS account may only use {allowed:.0f}. "
-            f"Request a higher limit for the quota {CPU_QUOTA_CODE} in {region}."
+            f"Request a higher limit for the quota {quota_code} in {choices.region}."
         )
 
 
@@ -177,23 +200,117 @@ def read_own_ip_address() -> str:
         return str(reply.read().decode().strip())
 
 
-def remove_machines(ec2: Any, run_name: str, created: Sequence[str]) -> None:
+def remove_machines(ec2: Any, run_name: str, machines_to_terminate: Sequence[str]) -> None:
     pages = ec2.get_paginator("describe_instances").paginate(Filters=[{"Name": "tag:Name", "Values": [run_name]}])
-    tagged = {item["InstanceId"] for page in pages for group in page["Reservations"] for item in group["Instances"]}
-    machines = sorted(tagged | set(created))
+    instances = [item for page in pages for group in page["Reservations"] for item in group["Instances"]]
+    remaining = {item["InstanceId"] for item in instances if item["State"]["Name"] != "terminated"}
+    machines = []
+    for instance_id in sorted(remaining | set(machines_to_terminate)):
+        try:
+            ec2.terminate_instances(InstanceIds=[instance_id])
+            machines.append(instance_id)
+        except ClientError as error:
+            if error.response["Error"]["Code"] != "InvalidInstanceID.NotFound":
+                raise
     if machines:
-        ec2.terminate_instances(InstanceIds=machines)
         print(f"Terminating {', '.join(machines)}", flush=True)
         ec2.get_waiter("instance_terminated").wait(InstanceIds=machines, WaiterConfig={"Delay": 15, "MaxAttempts": 120})
 
 
+def spot_price_by_zone_with_default_subnet(ec2: Any, choices: AwsRunChoices) -> dict[str, float]:
+    subnets = ec2.describe_subnets(Filters=[{"Name": "default-for-az", "Values": ["true"]}])["Subnets"]
+    zones = {subnet["AvailabilityZone"] for subnet in subnets}
+    pages = ec2.get_paginator("describe_spot_price_history").paginate(
+        InstanceTypes=[choices.machine_type], ProductDescriptions=["Linux/UNIX"], StartTime=datetime.now(UTC)
+    )
+    entries = sorted((entry for page in pages for entry in page["SpotPriceHistory"]), key=lambda entry: entry["Timestamp"])
+    prices = {entry["AvailabilityZone"]: float(entry["SpotPrice"]) for entry in entries if entry["AvailabilityZone"] in zones}
+    if not prices:
+        raise ValueError(f"AWS offers no {choices.machine_type} spot machines in the default subnets of {choices.region}.")
+    return prices
+
+
+@dataclass(frozen=True)
+class RunMachines:
+    ec2: Any
+    run_name: str
+    choices: AwsRunChoices
+    image: dict[str, Any]
+    security_group: str
+    key_directory: Path
+    zones: Sequence[str | None]
+    machines_to_terminate: list[str]
+
+    def start_machine(self, minutes: int) -> str:
+        tags = [{"Key": "Name", "Value": self.run_name}, {"Key": "Project", "Value": "nix-perf"}]
+        request: dict[str, Any] = {
+            "ImageId": self.image["ImageId"],
+            "InstanceType": self.choices.machine_type,
+            "MinCount": 1,
+            "MaxCount": 1,
+            "KeyName": self.run_name,
+            "SecurityGroupIds": [self.security_group],
+            "UserData": auto_stop_start_script(self.key_directory, minutes),
+            "InstanceInitiatedShutdownBehavior": "terminate",
+            "MetadataOptions": {"HttpTokens": "required"},
+            "BlockDeviceMappings": [
+                {
+                    "DeviceName": self.image["RootDeviceName"],
+                    "Ebs": {"VolumeSize": 100, "VolumeType": "gp3", "DeleteOnTermination": True},
+                }
+            ],
+            "TagSpecifications": [{"ResourceType": kind, "Tags": tags} for kind in ("instance", "volume")],
+        }
+        if self.choices.use_spot:
+            spot_options = {
+                "SpotInstanceType": "one-time",
+                "InstanceInterruptionBehavior": "terminate",
+                "MaxPrice": str(get_hourly_price(self.choices.machine_type, self.choices.region)),
+            }
+            request["InstanceMarketOptions"] = {"MarketType": "spot", "SpotOptions": spot_options}
+        for zone in self.zones:
+            placement = {"Placement": {"AvailabilityZone": zone}} if zone else {}
+            try:
+                reply = self.ec2.run_instances(**request, **placement)
+            except ClientError as error:
+                if error.response["Error"]["Code"] not in RETRYABLE_START_ERROR_CODES:
+                    raise
+                continue
+            instance_id = str(reply["Instances"][0]["InstanceId"])
+            self.machines_to_terminate.append(instance_id)
+            print(f"Started {instance_id}. It terminates after {minutes} minutes at the latest.", flush=True)
+            return instance_id
+        raise MachineUnavailable(f"AWS has no free {self.choices.machine_type} machine right now.")
+
+    def wait_for_running_machine(self, instance_id: str) -> SshMachine:
+        waiter = self.ec2.get_waiter("instance_running")
+        waiter.wait(InstanceIds=[instance_id], WaiterConfig={"Delay": 15, "MaxAttempts": 80})
+        instance = self.ec2.describe_instances(InstanceIds=[instance_id])["Reservations"][0]["Instances"][0]
+        if "PublicIpAddress" not in instance:
+            raise RuntimeError(f"{instance_id} has no public IP address.")
+        return SshMachine(instance_id, instance["PublicIpAddress"], self.key_directory)
+
+    def spot_instance_is_terminated(self, instance_id: str) -> bool:
+        if not self.choices.use_spot:
+            return False
+        filters = [{"Name": "instance-id", "Values": [instance_id]}]
+        try:
+            requests = self.ec2.describe_spot_instance_requests(Filters=filters)["SpotInstanceRequests"]
+        except (BotoCoreError, ClientError) as error:
+            print(f"warning: Could not check if AWS took {instance_id} away: {error}", file=sys.stderr, flush=True)
+            return False
+        return any(request["Status"]["Code"] in AWS_ENDED_SPOT_STATUS_CODES for request in requests)
+
+
 @contextmanager
-def temporary_machines(
-    ec2: Any, run_name: str, choices: AwsRunChoices, count: int, minutes: int, key_directory: Path
-) -> Generator[list[SshMachine]]:
+def machines_for_run(ec2: Any, run_name: str, choices: AwsRunChoices, key_directory: Path) -> Generator[RunMachines]:
     image = select_start_image(ec2, choices)
-    tags = [{"Key": "Name", "Value": run_name}, {"Key": "Project", "Value": "nix-perf"}]
-    created: list[str] = []
+    zones: list[str | None] = [None]
+    if choices.use_spot:
+        prices = spot_price_by_zone_with_default_subnet(ec2, choices)
+        zones = [*sorted(prices, key=lambda zone: prices[zone])]
+        print(f"The current spot price is ${min(prices.values()):.2f} per hour in the cheapest zone.", flush=True)
+    machines_to_terminate: list[str] = []
     group = None
     try:
         ec2.import_key_pair(KeyName=run_name, PublicKeyMaterial=(key_directory / "login.pub").read_bytes())
@@ -201,47 +318,26 @@ def temporary_machines(
         ec2.authorize_security_group_ingress(
             GroupId=group, IpProtocol="tcp", FromPort=22, ToPort=22, CidrIp=f"{read_own_ip_address()}/32"
         )
-        reply = ec2.run_instances(
-            ImageId=image["ImageId"],
-            InstanceType=choices.machine_type,
-            MinCount=count,
-            MaxCount=count,
-            KeyName=run_name,
-            SecurityGroupIds=[group],
-            UserData=auto_stop_start_script(key_directory, minutes),
-            InstanceInitiatedShutdownBehavior="terminate",
-            MetadataOptions={"HttpTokens": "required"},
-            BlockDeviceMappings=[
-                {
-                    "DeviceName": image["RootDeviceName"],
-                    "Ebs": {"VolumeSize": 100, "VolumeType": "gp3", "DeleteOnTermination": True},
-                }
-            ],
-            TagSpecifications=[{"ResourceType": kind, "Tags": tags} for kind in ("instance", "volume")],
-        )
-        created += [instance["InstanceId"] for instance in reply["Instances"]]
-        print(f"Started {', '.join(created)}. Each one terminates after {minutes} minutes at the latest.", flush=True)
-        ec2.get_waiter("instance_running").wait(InstanceIds=created, WaiterConfig={"Delay": 15, "MaxAttempts": 80})
-        running = ec2.describe_instances(InstanceIds=created)["Reservations"]
-        yield [
-            SshMachine(instance["InstanceId"], instance["PublicIpAddress"], key_directory)
-            for reservation in running
-            for instance in reservation["Instances"]
-        ]
+        yield RunMachines(ec2, run_name, choices, image, group, key_directory, zones, machines_to_terminate)
     finally:
         try:
-            remove_machines(ec2, run_name, created)
-            ec2.delete_key_pair(KeyName=run_name)
+            cleanup_steps: list[Callable[[], object]] = [
+                partial(remove_machines, ec2, run_name, machines_to_terminate),
+                partial(ec2.delete_key_pair, KeyName=run_name),
+            ]
             if group is not None:
-                ec2.delete_security_group(GroupId=group)
-        except (BotoCoreError, ClientError) as error:
-            print(
-                f"warning: The cleanup after the run failed: {error}\n"
-                f"Every machine stops at its own shutdown timer. Check in the AWS console that nothing with the name "
-                f"{run_name} is left.",
-                file=sys.stderr,
-                flush=True,
-            )
+                cleanup_steps.append(partial(ec2.delete_security_group, GroupId=group))
+            for remove in cleanup_steps:
+                try:
+                    remove()
+                except (BotoCoreError, ClientError) as error:
+                    print(
+                        f"warning: The cleanup after the run failed: {error}\n"
+                        f"Every machine stops at its own shutdown timer. Check in the AWS console that nothing with the "
+                        f"name {run_name} is left.",
+                        file=sys.stderr,
+                        flush=True,
+                    )
         except BaseException:
             print(f"error: Check in the AWS console that nothing with the name {run_name} is left.", file=sys.stderr)
             raise
@@ -300,13 +396,14 @@ async def shut_down_soon(machine: SshMachine, machine_set: int) -> None:
         print(f"warning: Machine set {machine_set + 1} could not schedule its own shutdown: {error}", file=sys.stderr, flush=True)
 
 
-def terminate_quietly(ec2: Any, machine: SshMachine) -> None:
+def terminate_quietly(machines: RunMachines, instance_id: str) -> None:
     """Terminate the machine, but never lose the results over it: the machine also stops at its own shutdown timer."""
     try:
-        ec2.terminate_instances(InstanceIds=[machine.instance_id])
+        machines.ec2.terminate_instances(InstanceIds=[instance_id])
+        machines.machines_to_terminate.remove(instance_id)
     except (BotoCoreError, ClientError) as error:
         print(
-            f"warning: Could not terminate {machine.instance_id}: {error}\nIt stops at its own shutdown timer.",
+            f"warning: Could not terminate {instance_id}: {error}\nIt stops at its own shutdown timer.",
             file=sys.stderr,
             flush=True,
         )
@@ -358,29 +455,60 @@ async def run_machine_set_on_aws(
     return replace(run, description=replace(description, started=measured.started, finished=measured.finished))
 
 
-async def run_machine_sets(
-    ec2: Any,
-    machines: Sequence[SshMachine],
-    description: RunDescription,
-    choices: AwsRunChoices,
-    minutes: int,
-    directory: Path,
+async def rent_and_measure_machine_set(
+    machines: RunMachines, machine_set: int, description: RunDescription, minutes: int, target: Path
 ) -> LoadedRun:
-    async def measure_machine_set(number: int, machine: SshMachine) -> LoadedRun | None:
-        try:
-            return await run_machine_set_on_aws(machine, number, description, choices, minutes, directory / str(number))
-        except (RuntimeError, OSError, ValueError) as error:
-            print(f"error: Machine set {number + 1} is incomplete: {error}", file=sys.stderr, flush=True)
-            return None
-        finally:
-            terminate_quietly(ec2, machine)
+    instance_id = await asyncio.to_thread(machines.start_machine, minutes)
+    try:
+        machine = await asyncio.to_thread(machines.wait_for_running_machine, instance_id)
+        run = await run_machine_set_on_aws(machine, machine_set, description, machines.choices, minutes, target)
+        if run.description.finished is None and machines.spot_instance_is_terminated(instance_id):
+            raise MachineUnavailable("AWS took the machine away.")
+        return run
+    except (RuntimeError, OSError, ValueError, BotoCoreError, ClientError) as error:
+        if machines.spot_instance_is_terminated(instance_id):
+            raise MachineUnavailable("AWS took the machine away.") from error
+        raise
+    finally:
+        terminate_quietly(machines, instance_id)
 
-    results = await asyncio.gather(*(measure_machine_set(*item) for item in enumerate(machines)))
+
+async def repeat_machine_set_measurement(
+    machines: RunMachines, machine_set: int, description: RunDescription, expected_minutes: int, target: Path
+) -> LoadedRun | None:
+    started = time.time()
+    while True:
+        try:
+            used_minutes = math.floor((time.time() - started) / 60)
+            minutes = shutdown_after_minutes(machines.choices.max_runtime_hours, expected_minutes, used_minutes)
+            return await rent_and_measure_machine_set(machines, machine_set, description, minutes, target)
+        except MachineUnavailable as reason:
+            print(
+                f"Machine set {machine_set + 1}: {reason} It starts again on a new machine in "
+                f"{SECONDS_BETWEEN_MACHINE_RENTS // 60} minutes.",
+                flush=True,
+            )
+            shutil.rmtree(target, ignore_errors=True)
+            await asyncio.sleep(SECONDS_BETWEEN_MACHINE_RENTS)
+        except Exception as error:
+            print(f"error: Machine set {machine_set + 1} is incomplete: {error}", file=sys.stderr, flush=True)
+            return None
+
+
+async def run_machine_sets(
+    machines: RunMachines, count: int, description: RunDescription, expected_minutes: int, directory: Path
+) -> LoadedRun:
+    results = await asyncio.gather(
+        *(
+            repeat_machine_set_measurement(machines, number, description, expected_minutes, directory / str(number))
+            for number in range(count)
+        )
+    )
     runs = [run for run in results if run is not None]
     if not runs:
         raise RuntimeError("No machine set has results.")
     run = combine_run_results(runs)
-    return run if len(runs) == len(machines) else replace(run, description=replace(run.description, finished=None))
+    return run if len(runs) == count else replace(run, description=replace(run.description, finished=None))
 
 
 def run_benchmarks_on_rented_machines(
@@ -394,21 +522,22 @@ def run_benchmarks_on_rented_machines(
     if sum(machine.cpu_cores * len(machine.vm_names) for machine in benchmark.machines.values()) >= machine_type.physical_cores:
         raise ValueError(f"The virtual machines of {benchmark.test} need more CPU cores than {choices.machine_type} has.")
     expected_minutes = measurements * benchmark.expected_measurement_minutes
-    minutes = shutdown_after_minutes(choices.max_runtime_hours, expected_minutes)
+    shutdown_after_minutes(choices.max_runtime_hours, expected_minutes)
     print(
-        f"About to rent {count} machines of type {choices.machine_type}, each for up to {choices.max_runtime_hours:g} "
+        f"About to rent {count} {'spot ' if choices.use_spot else ''}machines of type {choices.machine_type}, "
+        f"each with its replacements for up to {choices.max_runtime_hours:g} "
         f"hours. Maximum cost is about ${choices.max_runtime_hours * hourly_price * count:.2f}.",
         flush=True,
     )
     session = boto3.Session(region_name=choices.region)
-    check_cpu_core_quota(session.client("service-quotas"), count * machine_type.virtual_cpus, choices.region)
+    check_cpu_core_quota(session.client("service-quotas"), count * machine_type.virtual_cpus, choices)
 
     with tempfile.TemporaryDirectory(prefix="nix-perf-aws-") as name:
         directory = Path(name)
         create_ssh_keys(directory)
         ec2 = session.client("ec2")
-        with temporary_machines(ec2, description.name, choices, count, minutes, directory) as machines:
-            run = asyncio.run(run_machine_sets(ec2, machines, description, choices, minutes, directory))
+        with machines_for_run(ec2, description.name, choices, directory) as machines:
+            run = asyncio.run(run_machine_sets(machines, count, description, expected_minutes, directory))
             run.write(folder)
             for logs in directory.glob("*/logs"):
                 shutil.copytree(logs, folder / "logs", dirs_exist_ok=True)

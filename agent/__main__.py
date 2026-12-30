@@ -104,13 +104,20 @@ def create_parser() -> argparse.ArgumentParser:
         type=float,
         default=24.0,
         metavar="HOURS",
-        help="Maximum runtime for each machine or exec job in hours. This also limits the cost. The default is 24.",
+        help="Maximum runtime for each machine set or exec job in hours, including replacement machines. This also limits the cost. "
+        "The default is 24.",
     )
     remote.add_argument("--official-results", action="store_true", help="Follow all rules for results on the website.")
 
     aws = run.add_argument_group("AWS")
     aws.add_argument("--aws", action="store_true", help="Rent machines on AWS, run there and terminate them.")
     aws.add_argument("--aws-machine", choices=sorted(MACHINE_TYPES), default="c6gd.metal", help="Machine type to rent.")
+    aws.add_argument(
+        "--aws-spot",
+        action="store_true",
+        help="Rent spot machines. They cost less, but AWS can take them away. "
+        "The run then measures the machine set again from the start on a new machine.",
+    )
     aws.add_argument("--aws-region", choices=REGIONS, default=REGIONS[0], help="AWS region in which to rent the machines.")
     aws.add_argument(
         "--aws-image",
@@ -261,7 +268,12 @@ def run_command(arguments: argparse.Namespace) -> None:
             description = add_official_random_value(description, benchmark, app)
         if arguments.aws:
             aws_choices = AwsRunChoices(
-                arguments.aws_machine, arguments.max_runtime, app.source_path, arguments.aws_region, arguments.aws_image
+                arguments.aws_machine,
+                arguments.max_runtime,
+                app.source_path,
+                arguments.aws_region,
+                arguments.aws_image,
+                arguments.aws_spot,
             )
             run = run_benchmarks_on_rented_machines(benchmark, description, aws_choices, folder)
         else:
