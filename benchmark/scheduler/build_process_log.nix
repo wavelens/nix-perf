@@ -17,7 +17,7 @@ in
     '';
     script = ''
       cat ${tracing}/trace_pipe \
-        | sed --unbuffered --quiet --regexp-extended 's|.*/build-attempt,([^,]+),([^,]+),([^,]+),([^/]+)/.*|\1 \2 \3 \4|p' \
+        | sed --unbuffered --quiet --regexp-extended 's|.*/build-attempt,([^,]+),([^,]+),([^/]+)/.*|\1 \2 \3|p' \
         >> /run/build-attempts
     '';
     serviceConfig.OOMScoreAdjust = -1000;

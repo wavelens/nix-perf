@@ -92,10 +92,6 @@ def running_vms_for_machine_name(machine_name: str) -> list[Any]:
     return [vm for vm in machines_qemu if vm.booted and re.fullmatch(rf"{re.escape(machine_name)}\d*", vm.name)]
 
 
-def count_builder_slots() -> int:
-    return sum(int(builder.succeed("nproc")) for builder in running_vms_for_machine_name("builder"))
-
-
 def start_background_script(vm: Any, unit: str, script: str, output_file: str) -> None:
     vm.succeed(
         f"rm --force {output_file}",
@@ -187,13 +183,6 @@ def create_client_git_repository(repository_name: str, flake_directory: str, sys
         f"{git} commit --quiet --message=flake",
         f"chown -R git:git {repository}",
     )
-
-
-def read_package_paths(repository_name: str) -> dict[str, str]:
-    jobs = f"{REPOSITORIES_DIRECTORY}/{repository_name}#hydraJobs"
-    output = client.succeed(f"nix eval --json {jobs} --apply 'builtins.mapAttrs (_: job: job.outPath)'")
-    paths: dict[str, str] = json.loads(output)
-    return paths
 
 
 def get_min_ping_ms(vm: Any, host: str) -> float:

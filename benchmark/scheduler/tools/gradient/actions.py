@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 PACKAGE_STORE_MACHINE_KIND = "builder"
-SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
 started_evaluations: dict[str, str] = {}
 
 

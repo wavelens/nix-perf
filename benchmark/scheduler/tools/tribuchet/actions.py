@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 PACKAGE_STORE_MACHINE_KIND = "server"
-SUPPORTS_CUSTOM_SYSTEM_FEATURES = False
 
 
 def wait_for_ci_and_builder() -> None:

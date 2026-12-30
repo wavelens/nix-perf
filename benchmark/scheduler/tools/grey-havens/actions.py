@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 PACKAGE_STORE_MACHINE_KIND = "builder"
-SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
 NSH_CONF = "/etc/nix/nsh.conf"
 BUILD_DIRECTORY = "/var/lib/nix-perf-builds"
 # The plugin runs one Slurm job per derivation it is asked for, and every job reserves a builder. A flake with one
@@ -79,8 +78,11 @@ def build_expression(url: str) -> str:
 
 
 def slurm_build_command(url: str) -> str:
-    expression = shlex.quote(build_expression(url))
-    return f"nix build --impure --no-link --print-out-paths --log-format raw --store nsh:// --eval-store auto --expr {expression}"
+    if TEST_SPREAD_COMMIT_PACKAGES:
+        store, expression = "", f'(builtins.getFlake "{url}").hydraJobs'
+    else:
+        store, expression = "--store nsh:// --eval-store auto ", build_expression(url)
+    return f"nix build --impure --no-link --print-out-paths --log-format raw {store}--expr {shlex.quote(expression)}"
 
 
 def build_command(name: str, url: str) -> str:

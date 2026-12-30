@@ -54,10 +54,10 @@ in
           cores = lib.foldl' (cores: builder: lib.max cores builder.virtualisation.cores) 1 (
             lib.attrValues builders
           );
-          # Every build reserves 65536 user IDs on the server, even though it runs on a builder. The tests run up to 8 build commands at the same time.
+          # The tests run up to 9 build commands at once. The builds run on builders, but the tests reserve 65536 user IDs for each build on the server.
           experimental-features = [ "auto-allocate-uids" ];
           auto-allocate-uids = true;
-          id-count = 65536 * lib.max 128 (4 * maxJobsPerCommand);
+          id-count = 65536 * lib.max 512 (4 * maxJobsPerCommand);
         };
 
         services.tribuchet-hub = {

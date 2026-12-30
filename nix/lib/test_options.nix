@@ -93,6 +93,12 @@ in
       description = "Whether schedulers use their settings for builders with different CPU cores or memory. If true, Gradient uses its default scheduling policy and every builder can build as many packages at the same time as it has CPU cores. Only schedulers use this.";
     };
 
+    testSpreadCommitPackages = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Whether the scheduler has to be able to build the packages of one commit on several builders. grey-havens then starts one Slurm job per package instead of one per commit. Only schedulers use this.";
+    };
+
     possibleInputs = mkOption {
       type = types.addCheck (types.nonEmptyListOf types.nonEmptyStr) lib.allUnique;
       description = "All inputs that a run can select. The functions prepare, measure and check get the selected input as their argument.";

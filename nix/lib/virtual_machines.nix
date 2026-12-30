@@ -36,7 +36,7 @@ let
     imports = [ kernelBridgeNetwork.virtualMachineModule ];
     _module.args = {
       inherit repositoryNames;
-      inherit (test) timeoutSeconds testUseCapacityScheduler;
+      inherit (test) timeoutSeconds testUseCapacityScheduler testSpreadCommitPackages;
       maxBuildsPerBuilder =
         if test.testUseCapacityScheduler then config.virtualisation.cores else test.maxBuildsPerBuilder;
     };
@@ -97,6 +97,7 @@ kernelBridgeNetwork.startInOwnNetwork
 
     testScript = lib.concatStringsSep "\n\n" [
       "REPOSITORY_NAMES = ${builtins.toJSON repositoryNames}"
+      "TEST_SPREAD_COMMIT_PACKAGES = ${if test.testSpreadCommitPackages then "True" else "False"}"
       (lib.optionalString (test.machines.client.machineCount > 1) "client = client1")
       (builtins.readFile ./measure_in_virtual_machines.py)
       (lib.concatMapStringsSep "\n\n" builtins.readFile tool.actions)

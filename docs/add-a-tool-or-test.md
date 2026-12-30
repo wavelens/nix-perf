@@ -13,7 +13,6 @@ Benchmark types are folders inside `benchmark/`, such as `benchmark/scheduler/`.
 Tools of the same type define the same functions, so a single test works with all of them. Each scheduler defines these constants and functions.
 
 - `PACKAGE_STORE_MACHINE_KIND`: `"builder"` if the Nix store of the builders contains the finished packages, `"server"` if only the store of the server contains them
-- `SUPPORTS_CUSTOM_SYSTEM_FEATURES`: `False` if builders of the tool can't offer system features that an admin made up, otherwise `True`
 - `wait_for_ci_and_builder()`: return as soon as the CI system accepts work and knows the flake
 - `set_builder_builds_enabled(enabled)`: let the connected builders start builds, or stop them from doing so. Tools without a build queue do nothing here.
 - `queue_all_builds()`: evaluate the `hydraJobs` of every flake. Return as soon as the builds only wait for a builder.
@@ -69,6 +68,7 @@ All new tests measure speed, memory, storage, or network usage for work that use
 - `repositoryNames`: names of these git repositories, `[ "flake1" ]` by default. The names are in `REPOSITORY_NAMES` in Python and `repositoryNames` in NixOS settings.
 - `maxBuildsPerBuilder`: Number of packages that every builder can build at the same time, 32 by default. Only schedulers use this. Tools get it as a module argument with the same name.
 - `testUseCapacityScheduler`: Whether schedulers use their settings for builders with different CPU cores or memory, `false` by default. If true, Gradient uses its default scheduling policy and every builder can build as many packages at the same time as it has CPU cores. Name the machines `builder1`, `builder2` and so on. They all get the configuration that the tool has for `builder`.
+- `testSpreadCommitPackages`: Whether the scheduler has to be able to build the packages of one commit on several builders. grey-havens then starts one Slurm job per package instead of one per commit. Only schedulers use this. The default is `false`.
 - `possibleInputs`: List of inputs. A random value selects the inputs for the run.
 - `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a `--max-runtime` that covers all measurements.
 - `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest. `relevanceDescription` says why users of the tool care about this value. The website shows it as "Why it is important".

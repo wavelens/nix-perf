@@ -1,0 +1,111 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+{
+  pkgs,
+  lib,
+  lib-perf,
+  ...
+}:
+let
+  coresByBuilder = {
+    builder1 = 4;
+    builder2 = 8;
+    builder3 = 16;
+  };
+  kvmBuilder = "builder2";
+
+  graph = import ./commit_package_graph.nix { inherit lib coresByBuilder kvmBuilder; };
+  bestSeconds = graph.shortestBuildSeconds;
+
+  machines = import ../../scheduler_test_machines.nix {
+    inherit pkgs;
+    builderCount = 1;
+    coresPerBuilder = coresByBuilder.${kvmBuilder};
+  };
+
+  # tribuchet ignores the Nix setting and offers KVM on every builder where all users can open /dev/kvm.
+  kvmConfiguration =
+    hasKvm:
+    if hasKvm then
+      {
+        nix.settings.system-features = lib.mkForce [ "kvm" ];
+        systemd.tmpfiles.rules = [ "c /dev/kvm 0666 root root - 10:232" ];
+      }
+    else
+      {
+        nix.settings.system-features = lib.mkForce [ ];
+        services.udev.extraRules = ''KERNEL=="kvm", MODE="0600"'';
+      };
+in
+{
+  name = "Mixed Job Optimal Schedule Test";
+  description = "An update to 300 packages, 3 pull requests and 5 small commits arrive within 190 seconds. Many packages depend on each other. The 3 builders have different numbers of CPU cores. The results show how close each scheduler can get to the optimal time and how long small commits wait.";
+  steps = [
+    ../../build_attempt_steps.py
+    ./scheduled_commit_build_steps.py
+  ];
+  flake =
+    pkgs.runCommand "scheduled-commit-flake"
+      {
+        schedule = builtins.toJSON {
+          inherit (graph) commitPushDelaysByRepo shortestBuildSeconds;
+        };
+        passAsFile = [ "schedule" ];
+      }
+      ''
+        cp -r --no-preserve=mode ${
+          lib-perf.writeResourceUseJobFlakeRepo {
+            inherit pkgs;
+            inherit (graph) packagesByRepo;
+          }
+        } $out
+        cp $schedulePath $out/commit_push_time_and_best_seconds.json
+      '';
+  repositoryNames = lib.attrNames graph.packagesByRepo;
+  testUseCapacityScheduler = true;
+  testSpreadCommitPackages = true;
+  machines = {
+    server = machines.server // {
+      cpuCores = 8;
+      configuration.imports = [
+        machines.server.configuration
+        ../../hydra_evaluator_workers.nix
+      ];
+    };
+  }
+  // lib.mapAttrs (
+    name: cpuCores:
+    machines.builder
+    // {
+      inherit cpuCores;
+      configuration.imports = [
+        machines.builder.configuration
+        (kvmConfiguration (name == kvmBuilder))
+      ];
+    }
+  ) coresByBuilder;
+  possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  metrics = {
+    commit_build_span_over_best_time = {
+      unit = "times the best possible time";
+      relevanceDescription = "This is the total build time of all commits divided by ${toString bestSeconds} seconds. No scheduler can finish in less than ${toString bestSeconds} seconds, so 1 is the best result. A value of 2 means the same builder can complete only half as many commits per day.";
+    };
+    commit_to_package_build_seconds_full_queue.relevanceDescription = "Developers with small fixes often push while large updates fill all builders. This metric measures the time until builders build the package for that commit. Schedulers that build packages in arrival order make this time grow long.";
+  };
+  timeoutSeconds = 2 * 3600;
+  expectedMeasurementMinutes = 20;
+  knownLimits = [
+    "The best possible time is the maximum of three values. The first value is the longest dependency chain, including the arrival of that commit. The second value is the total build time of all packages divided by all build slots. The third value is the build time of KVM packages divided by the build slots of the only builder with KVM. These numbers leave out evaluation, copying between machines and the time until a build starts. Real schedules don't reach exactly 1. A simulation without these delays reached 1.1 with the best simple order and 1.5 with a random order."
+    "The test used artificial packages with random build times. Half needed up to 7 seconds. Some needed 1 minute. Most packages only waited and used almost no CPU time. Every 25th package needed 120 seconds of CPU time and used all the CPU cores that the builder gave it."
+    "All measurements use new packages, so no scheduler can get their build times. This test doesn't show how much a scheduler can gain from previous builds."
+    "Packages need little memory. This test doesn't cover the scheduler's handling of free memory on builders."
+    "Each small commit had one package with a 2-second build. The clock started when the test notified the scheduler about the commit. The clock stopped when the builder finished the package, evaluation included. The measurement excluded the copy to the server. The result was the median across five commits."
+    "There are 4 jobs in a pull request. The jobs read the results of packages that need a build first (import from derivation). Hydra's default is one job at a time. This test set `evaluator_workers` to the CPU core count of the server. Tools without a web server evaluate one job after another with `nix build`."
+    "This test gives Slurm one CPU core per package for grey-havens, while a build can use all CPU cores of its builder, like other tools. Other scheduler tests use one Slurm job per commit and reserve the whole builder."
+    "grey-havens asks Slurm for the job status at intervals that double from 0.05 to 6.4 seconds. The results include this wait."
+    "Nix doesn't keep a queue for all commits. `nix build` commands each wait for free build slots on their own. A tribuchet command can request at most 56 packages at once. Commands for nix-grpc-store can request at most 64. Remaining packages wait inside the command."
+    "Builders build as many packages at once as they have CPU cores. Nix can use the number of CPU cores on each builder as a speed factor. Default settings of the scheduler apply to Gradient. Hydra can sort builders by their number of CPU cores."
+    "All virtual machines run on the same computer. The results don't include the delays of a real network."
+  ];
+}

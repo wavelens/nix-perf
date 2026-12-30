@@ -10,21 +10,7 @@
       readStorePath = path: builtins.appendContext path { ${path}.path = true; };
       coreutils = readStorePath settings.coreutils;
 
-      # The program tail keeps a line without an end in memory until its input ends.
-      fillMemory = mebibytes: ''
-        { head -c ${toString mebibytes}M /dev/zero; sleep 20; } | tail --lines=1 > /dev/null
-      '';
-
       commands = {
-        memory = package: fillMemory package.mebibytes;
-        memoryPerCore = package: ''
-          process_ids=
-          for core in $(seq $NIX_BUILD_CORES); do
-            { ${fillMemory package.mebibytes} } &
-            process_ids="$process_ids $!"
-          done
-          for process_id in $process_ids; do wait $process_id; done
-        '';
         sleep = package: "sleep ${toString package.seconds}";
         text = package: ''
           mkdir $out
@@ -34,8 +20,13 @@
           sleep ${toString package.seconds}
         '';
         cpu = package: ''
+          use_cpu() {
+            while read -r _ _ _ _ _ _ _ _ _ _ _ _ _ used_ticks _ < /proc/self/stat; [ $used_ticks -lt $1 ]; do
+              i=10000; while [ $i -gt 0 ]; do i=$((i-1)); done
+            done
+          }
           for core in $(seq $NIX_BUILD_CORES); do
-            { i=$((${toString package.additions} / NIX_BUILD_CORES)); while [ $i -gt 0 ]; do i=$((i-1)); done; } &
+            use_cpu $((${toString package.totalCpuSeconds} * 100 / NIX_BUILD_CORES)) &
           done
           wait
         '';
@@ -67,9 +58,7 @@
             inherit version;
             inherit (selected) system;
             requiredSystemFeatures = package.requiredSystemFeatures or [ ];
-            dependencies =
-              map (name: hydraJobs.${name}) (package.dependsOn or [ ])
-              ++ map mkPackage (package.dependenciesWithoutJob or [ ]);
+            dependencies = map (name: hydraJobs.${name}) (package.dependsOn or [ ]);
             PATH = "${coreutils}/bin";
             builder = "/bin/sh";
             args = [

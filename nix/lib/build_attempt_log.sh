@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 log_attempt() {
-  attempt="$PWD/build-attempt,$pname,$1,$(date +%s.%N),$NIX_BUILD_CORES"
+  attempt="$PWD/build-attempt,$pname,$1,$(date +%s.%N)"
   mkdir "$attempt"
   ln -s "$PATH/true" "$attempt/true"
   "$attempt/true"

@@ -19,6 +19,10 @@ let
   jwtKey = "nix-perf-jwt-key-only-for-benchmark-machines-0000";
   databasePassword = "nix-perf-database-password-only-for-benchmark-machines";
 
+  # Every package turns into a Slurm job as soon as its dependencies finish building. The limit is much larger
+  # than the number of CPU cores, so Slurm, not Nix, can decide which waiting package to start next.
+  maxSubmittedPackages = 256;
+
   selectBuilders = lib.filterAttrs (vmName: _: lib.hasPrefix "builder" vmName);
 
   featuresOfSomeBuilders =
@@ -35,9 +39,12 @@ let
   # Slurm expects the same slurm.conf on every machine: the controller, the
   # node list and the partition come from the test's builders.
   slurmConfiguration =
-    { nodes, ... }:
+    { nodes, testSpreadCommitPackages, ... }:
     let
       builders = selectBuilders nodes;
+      mostCores = lib.foldl' lib.max 0 (
+        lib.mapAttrsToList (_: builder: builder.virtualisation.cores) builders
+      );
     in
     {
       services.slurm = {
@@ -50,10 +57,15 @@ let
           in
           "${vmName} CPUs=${toString builder.virtualisation.cores} "
           + lib.optionalString (slurmFeatures != [ ]) "Features=${lib.concatStringsSep "," slurmFeatures} "
+          + lib.optionalString testSpreadCommitPackages "Weight=${
+            toString (1 + 1000 * lib.length slurmFeatures + mostCores - builder.virtualisation.cores)
+          } "
           + "State=UNKNOWN"
         ) builders;
         partitionName = [
-          "benchmark Nodes=${lib.concatStringsSep "," (lib.attrNames builders)} Default=YES MaxTime=INFINITE Exclusive=NODE State=UP"
+          "benchmark Nodes=${lib.concatStringsSep "," (lib.attrNames builders)} Default=YES MaxTime=INFINITE ${
+            lib.optionalString (!testSpreadCommitPackages) "Exclusive=NODE "
+          }State=UP"
         ];
         # The REST API authenticates with JWT. The plugin reads the state of
         # its jobs from the accounting daemon, which runs on the server. The
@@ -64,6 +76,10 @@ let
           AccountingStorageType=accounting_storage/slurmdbd
           AccountingStorageHost=server
           SchedulerParameters=sched_interval=1,bf_interval=1
+        ''
+        + lib.optionalString testSpreadCommitPackages ''
+          SelectType=select/cons_tres
+          SelectTypeParameters=CR_CPU
         '';
       };
       systemd.tmpfiles.rules = [ "f /etc/munge/munge.key 0400 munge munge - ${mungeKey}" ];
@@ -85,6 +101,7 @@ in
         nodes,
         maxBuildsPerBuilder,
         testUseCapacityScheduler,
+        testSpreadCommitPackages,
         ...
       }:
       {
@@ -158,9 +175,15 @@ in
             }
             ssh-user = root
           '';
+          etc."nix/machines" = lib.mkIf testSpreadCommitPackages {
+            text = "nsh:// ${system} - ${toString maxSubmittedPackages} 1 ${
+              lib.concatStringsSep "," ([ "nsh" ] ++ featuresOfSomeBuilders nodes)
+            } -\n";
+          };
         };
 
         # The plugin lets the builder ask the remote caches, not the server.
+        nix.distributedBuilds = testSpreadCommitPackages;
         nix.settings = {
           plugin-files = "${nsh}/lib/nsh.so";
           builders-use-substitutes = true;

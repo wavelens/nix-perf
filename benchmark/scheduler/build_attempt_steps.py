@@ -10,7 +10,6 @@ BUILD_ATTEMPT_LOG = "/run/build-attempts"
 class BuildAttempt:
     package: str
     builder: str
-    cores: int
     start: float
     end: float | None
 
@@ -21,9 +20,9 @@ def read_build_attempts() -> list[BuildAttempt]:
         builder.require_unit_state("build-process-log.service")
         running: dict[str, BuildAttempt] = {}
         for line in builder.succeed(f"cat {BUILD_ATTEMPT_LOG}").splitlines():
-            package, event, seconds, cores = line.split()
+            package, event, seconds = line.split()
             if event == "start":
-                running[package] = BuildAttempt(package, builder.name, int(cores), float(seconds), None)
+                running[package] = BuildAttempt(package, builder.name, float(seconds), None)
                 attempts.append(running[package])
             elif package in running:
                 running[package].end = float(seconds)

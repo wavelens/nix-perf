@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 PACKAGE_STORE_MACHINE_KIND = "builder"
-SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
 NIKS3_CACHE_ADDRESS = "http://server:5751"
 PACKAGE_BUILD_COMMAND_PREFIX = 'nix build --store "$(cat /etc/nix-grpc-store-url)" --eval-store auto --no-print-missing'
 
