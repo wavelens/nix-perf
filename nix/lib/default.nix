@@ -412,6 +412,23 @@ let
         }
       '';
 
+    writePackageTextChainJobFlakeRepo =
+      {
+        pkgs,
+        textKiBPerChain,
+        buildsPerChain,
+      }:
+      pkgs.runCommand "package-text-chain-job-flake" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+        mkdir $out
+        cp ${./package_text_chain_job_flake/flake.nix} $out/flake.nix
+        echo ${
+          lib.escapeShellArg (builtins.toJSON { inherit textKiBPerChain buildsPerChain; })
+        } > $out/chains.json
+        ${lib.concatMapStringsSep "\n" (textKiB: ''
+          python3 -I ${./package_text_job_flake/write_npm_lock_file.py} $out/text-${toString textKiB}.json ${toString (textKiB * 1024)}
+        '') (lib.unique textKiBPerChain)}
+      '';
+
     writePackageTextJobFlakeRepo =
       {
         pkgs,

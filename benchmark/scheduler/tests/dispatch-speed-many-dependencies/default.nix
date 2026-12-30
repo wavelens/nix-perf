@@ -10,7 +10,10 @@
 {
   name = "Dispatch Speed Test with Many Dependencies";
   description = "Build small packages with 0, 1,000 or 5,000 dependencies that the builder already has. The results show the time per build.";
-  steps = ./time_between_build_starts_steps.py;
+  steps = [
+    ../../build_start_interval_steps.py
+    ./dependency_count_steps.py
+  ];
   flake = lib-perf.writeDependencyChainJobFlakeRepo {
     inherit pkgs;
     packagesPerDependencyGroup = 100;
