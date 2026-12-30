@@ -27,6 +27,14 @@
         '';
         sleep = package: "sleep ${toString package.seconds}";
         failure = package: "sleep ${toString package.seconds}; log_attempt failure; exit 1";
+        hang = package: ''
+          trap "" TERM
+          sleep infinity &
+          while true; do
+            ${if package.printOutput then "echo waiting" else ":"}
+            sleep 1
+          done
+        '';
         disk = package: ''
           reserve_disk_space() {
             ${readStorePath settings.utilLinux}/bin/fallocate --length ${toString package.mebibytes}MiB large-file
