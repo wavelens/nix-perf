@@ -7,6 +7,7 @@
     let
       selected = builtins.fromJSON (builtins.readFile ./benchmark.json);
       dependencyCounts = builtins.fromJSON (builtins.readFile ./dependency_counts.json);
+      dependencyCount = dependencyCounts.${selected.repository_name};
       dependenciesPerVariable = 200;
 
       mkPackage =
@@ -35,10 +36,15 @@
       dependencyVariables = builtins.listToAttrs (
         builtins.genList (group: {
           name = "dependencies${toString group}";
-          value = builtins.genList (
-            number: mkDependency (group * dependenciesPerVariable + number)
-          ) dependenciesPerVariable;
-        }) (dependencyCounts.${selected.repository_name} / dependenciesPerVariable)
+          value =
+            let
+              start = group * dependenciesPerVariable;
+              remaining = dependencyCount - start;
+            in
+            builtins.genList (number: mkDependency (start + number)) (
+              if remaining < dependenciesPerVariable then remaining else dependenciesPerVariable
+            );
+        }) ((dependencyCount + dependenciesPerVariable - 1) / dependenciesPerVariable)
       );
       variables = builtins.concatStringsSep " " (
         map (name: "$" + name) (builtins.attrNames dependencyVariables)
