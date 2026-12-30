@@ -24,6 +24,7 @@ Every command line tool gets the address of the flake with its commit, for examp
 - `import-file-count-speed`: the code of 24,576 generated packages in 8 large files or in one small file per package, compared to the same flake without imports. It shows how long a tool needs to read the files after a commit that changes all of them or only one.
 - `large-package-text-evaluation-speed`: 200 packages with 1 MiB of text in each .drv file, compared to the same packages with 1 KiB. It shows how long a tool needs to hash and write large texts.
 - `many-dependency-package-evaluation-speed`: 200 packages that each depend on the same 1,000 small packages, compared to the same packages with one dependency each. It shows how long a tool needs to collect dependencies and to write them.
+- `caught-error-evaluation-speed`: 100 packages that each run 1,000 checks, where every check stops with an error that the flake catches, compared to the same checks without errors. It shows how much time an error costs.
 - `lock-file-parsing-speed`: 20 lock files with 1,000 packages each in the TOML format of `Cargo.lock`, compared to the same flake without parsing. It shows how long a tool needs to parse the files after a commit that changes all of them or only one.
 - `flake-input-eval-time`: a flake with 100 inputs that its package reads, one with 100 unused inputs and one without inputs. It shows how long the first evaluation with new inputs takes, how long an update of half of the inputs takes and whether inputs slow down later evaluations.
 - `many-downloaded-inputs-eval-time`: a flake with 20 inputs, evaluated before and after the machine downloads 700 inputs of other flakes. It shows whether a tool becomes slower with the number of inputs that it has ever downloaded.
@@ -36,7 +37,7 @@ Every command line tool gets the address of the flake with its commit, for examp
 - `real-package-evaluation-speed`: 32 large packages such as Linux, Firefox and GHC. nixpkgs is an input of the flake.
 - `tool-feature-support`: a table that shows which tool supports which Nix feature
 
-`derivation-graph-write-speed`, `ifd-import-speed`, `large-package-text-evaluation-speed`, `many-dependency-package-evaluation-speed`, `shared-dependency-evaluation-speed`, `simultaneous-evaluation-speed`, `monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` measure four states: no .drv files known, some known after a commit, all known after a commit and the same commit again. Before that, each tool evaluates a different flake or commit once, so the first start of the program doesn't count.
+`caught-error-evaluation-speed`, `derivation-graph-write-speed`, `ifd-import-speed`, `large-package-text-evaluation-speed`, `many-dependency-package-evaluation-speed`, `shared-dependency-evaluation-speed`, `simultaneous-evaluation-speed`, `monorepo-flake-evaluation-speed` and `real-package-evaluation-speed` measure four states: no .drv files known, some known after a commit, all known after a commit and the same commit again. Before that, each tool evaluates a different flake or commit once, so the first start of the program doesn't count.
 
 Most tests repeat their evaluations, use the median and wait until the machine is idle before every timed evaluation. There are these exceptions:
 

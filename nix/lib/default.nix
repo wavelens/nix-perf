@@ -460,6 +460,29 @@ let
         ) dependencyCountsByRepo}
       '';
 
+    writeTryEvalFlakeRepo =
+      {
+        pkgs,
+        packageCount,
+        checksPerPackage,
+        repositoriesWithErrors,
+      }:
+      pkgs.runCommand "try-eval-flake" { } ''
+        mkdir $out
+        cp ${./try_eval_flake/flake.nix} $out/flake.nix
+        cp ${
+          builtins.toFile "settings.json" (
+            builtins.toJSON {
+              inherit
+                packageCount
+                checksPerPackage
+                repositoriesWithErrors
+                ;
+            }
+          )
+        } $out/settings.json
+      '';
+
     writeManyInputUsageFlakes =
       {
         pkgs,
