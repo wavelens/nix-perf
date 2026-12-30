@@ -14,20 +14,15 @@ Tools of the same type define the same functions, so a single test works with al
 
 - `PACKAGE_STORE_MACHINE_KIND`: `"builder"` if the Nix store of the builders contains the finished packages, `"server"` if only the store of the server contains them
 - `SUPPORTS_CUSTOM_SYSTEM_FEATURES`: `False` if builders of the tool can't offer system features that an admin made up, otherwise `True`
-- `MIN_ACTIVE_BUILD_SLOT_SHARE`: `1` if the tool uses every free CPU core on all builders while enough packages wait. Otherwise a smaller share, because some cores stay idle.
 - `wait_for_ci_and_builder()`: return as soon as the CI system accepts work and knows the flake
 - `set_builder_builds_enabled(enabled)`: let the connected builders start builds, or stop them from doing so. Tools without a build queue do nothing here.
 - `queue_all_builds()`: evaluate the `hydraJobs` of every flake. Return as soon as the builds only wait for a builder.
 - `build_evaluated_flakes()`: let all builders start at the same time, then return after completion of all builds
 - `count_successful_builds()`: count of successful builds in the last evaluation of every flake
-- `release_and_wait_for_failures()`: let all builders start, then return as soon as the CI system reports every flake as failed
-- `count_waiting_packages()`: count of `hydraJobs` that the CI system didn't build because a dependency failed, read from its records or log
 - `evaluate_and_build_flake(repository_name, timeout_seconds)`: evaluate one flake and build all of its `hydraJobs` while all builders run. Raise `ToolFailure` with the reason if this fails.
 - `start_flake_build(repository_name)`: start the evaluation of a new flake and the builds of all its `hydraJobs`, then return without waiting for them
 - `wait_until_commits_are_queued(repository_names)`: return when the tool has added all packages from `start_flake_build` to its queue
 - `wait_until_commits_succeed(repository_names)`: return when all builds of these repositories from `start_flake_build` or `queue_all_builds` have succeeded and fail if one of them failed
-- `get_cancel_function(repository_names)`: a function that cancels the builds of all these repositories at the same time, in the way that users of the tool do it. Look up everything it needs before you return it, because the test measures its time.
-- `continue_flake_build_after_server_restart(repository_name)`: do what users of the tool have to do after a restart of the server, so that the builds from `start_flake_build` continue. Do nothing if the tool continues without help.
 - `enable_local_builds_and_wait_for_ci()`: switch the server to its NixOS specialisation `server-builds-packages`, which allows builds on the server. Return as soon as the CI system accepts work again.
 - `build_log_command(derivation)`: the shell command that prints the complete log of a finished build. It runs on the server after `evaluate_and_build_flake` and gets the path of the `.drv` file.
 - `check_packages_listed(store_paths)`: fail if the server doesn't list all of these finished packages yet. It runs right after the time measurement of a build and reads no package content.
@@ -62,6 +57,8 @@ Tools with a PostgreSQL database import `nix/machines/postgres_vm_settings.nix`,
 See `benchmark/scheduler/tools/hydra/` for a complete example.
 
 ## Test
+
+All new tests measure speed, memory, storage, or network usage for work that users do every day. The results depend on the architecture of the tool. Don't add tests for error handling (full disk, crashes, restart cases, offline servers) or for items that a tool can fix in a few commits. Submit an issue for that tool instead.
 
 `tests/<test>/default.nix` describes the test. All options with default values are in `nix/lib/test_options.nix`. The important ones are below.
 

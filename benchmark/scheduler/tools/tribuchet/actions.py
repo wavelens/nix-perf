@@ -3,7 +3,6 @@
 
 PACKAGE_STORE_MACHINE_KIND = "server"
 SUPPORTS_CUSTOM_SYSTEM_FEATURES = False
-MIN_ACTIVE_BUILD_SLOT_SHARE = 0.75
 
 
 def wait_for_ci_and_builder() -> None:
@@ -14,8 +13,3 @@ def wait_for_ci_and_builder() -> None:
         "curl --fail --silent http://127.0.0.1:7438/metrics"
         f" | grep '^tribuchet_workers_connected {builder_count}$' > /dev/null"
     )
-
-
-def continue_flake_build_after_server_restart(repository_name: str) -> None:
-    wait_for_ci_and_builder()
-    start_flake_build(repository_name)

@@ -3,7 +3,6 @@
 
 PACKAGE_STORE_MACHINE_KIND = "builder"
 SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
-MIN_ACTIVE_BUILD_SLOT_SHARE = 1
 HYDRA_URL = "http://server:3000"
 previous_check_times: dict[str, int | None] = {}
 
@@ -108,17 +107,6 @@ def build_evaluated_flakes() -> None:
     wait_until_commits_succeed(REPOSITORY_NAMES)
 
 
-def release_and_wait_for_failures() -> None:
-    set_builder_builds_enabled(True)
-    wait_for_condition(
-        lambda: all(status["nrscheduled"] == 0 for status in read_jobset_statuses()), longest_pause_seconds=0.2
-    )
-
-
-def count_waiting_packages() -> int:
-    return sum(status["nrfailed"] for status in read_jobset_statuses())
-
-
 def count_successful_builds() -> int:
     return sum(status["nrsucceeded"] for status in read_jobset_statuses())
 
@@ -130,18 +118,6 @@ def enable_local_builds_and_wait_for_ci() -> None:
 
 def start_flake_build(repository_name: str) -> None:
     start_flake_builds([repository_name])
-
-
-def get_cancel_function(repository_names: list[str]) -> Callable[[], Any]:
-    evaluations = [call_hydra(f"/jobset/benchmark/{name}/evals")["evals"][0]["id"] for name in repository_names]
-    urls = [f"{HYDRA_URL}/eval/{evaluation}/cancel" for evaluation in evaluations]
-    request = curl_args_for_request("POST", None, {"Referer": HYDRA_URL})
-    command = shlex.join([*request, "--parallel", "--parallel-immediate", "--fail-early", *urls])
-    return lambda: client.succeed(f"{command} > /dev/null")
-
-
-def continue_flake_build_after_server_restart(repository_name: str) -> None:
-    pass
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:

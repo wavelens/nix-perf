@@ -3,7 +3,6 @@
 
 PACKAGE_STORE_MACHINE_KIND = "builder"
 SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
-MIN_ACTIVE_BUILD_SLOT_SHARE = 1
 NIKS3_CACHE_ADDRESS = "http://server:5751"
 PACKAGE_BUILD_COMMAND_PREFIX = 'nix build --store "$(cat /etc/nix-grpc-store-url)" --eval-store auto --no-print-missing'
 
@@ -42,11 +41,6 @@ def wait_until_commits_are_queued(repository_names: list[str]) -> None:
     wait_for_condition(has_connected_all_build_commands)
 
 
-def count_waiting_packages() -> int:
-    errors = server.succeed(f"grep '^error: build of ' {FAILED_BUILD_LOG_PATH}").splitlines()
-    return sum(error.count(".drv^") for error in errors)
-
-
 def build_log_command(derivation: str) -> str:
     return f"nix log --store {NIKS3_CACHE_ADDRESS} {derivation}"
 
@@ -59,8 +53,3 @@ def verify_delivered_package(store_path: str) -> None:
     public_key = server.succeed("cat /etc/package-signing-keys/public").strip()
     download = ["nix", "copy", "--from", NIKS3_CACHE_ADDRESS, "--to", "/root/delivered-packages", store_path]
     client.succeed(shlex.join([*download, "--option", "trusted-public-keys", public_key]))
-
-
-def continue_flake_build_after_server_restart(repository_name: str) -> None:
-    wait_for_ci_and_builder()
-    start_flake_build(repository_name)

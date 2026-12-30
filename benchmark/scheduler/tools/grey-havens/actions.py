@@ -3,7 +3,6 @@
 
 PACKAGE_STORE_MACHINE_KIND = "builder"
 SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
-MIN_ACTIVE_BUILD_SLOT_SHARE = 1
 NSH_CONF = "/etc/nix/nsh.conf"
 BUILD_DIRECTORY = "/var/lib/nix-perf-builds"
 # The plugin runs one Slurm job per derivation it is asked for, and every job reserves a builder. A flake with one
@@ -140,17 +139,6 @@ def build_evaluated_flakes() -> None:
             grey_havens_outputs.extend(job_outputs(output))
 
 
-def release_and_wait_for_failures() -> None:
-    set_builder_builds_enabled(True)
-    wait_for_condition(lambda: len(finished_builds()) == len(REPOSITORY_NAMES), longest_pause_seconds=0.2)
-
-
-def count_waiting_packages() -> int:
-    plans = server.succeed(f"grep --no-filename '^planned ' {BUILD_DIRECTORY}/*/log").splitlines()
-    failing_packages_and_all_jobs_derivations = 2 * len(REPOSITORY_NAMES)
-    return sum(int(plan.split()[2]) for plan in plans) - failing_packages_and_all_jobs_derivations
-
-
 def job_outputs(output: str) -> list[str]:
     if output.endswith(f"-{ALL_JOBS_NAME}"):
         return server.succeed(f"nix-store --query --references {output}").split()
@@ -163,11 +151,6 @@ def count_successful_builds() -> int:
 
 def enable_local_builds_and_wait_for_ci() -> None:
     server.succeed("/run/current-system/specialisation/server-builds-packages/bin/switch-to-configuration test")
-
-
-def continue_flake_build_after_server_restart(repository_name: str) -> None:
-    wait_for_slurm_services()
-    start_flake_build(repository_name)
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:

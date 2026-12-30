@@ -39,10 +39,5 @@ def read_running_builds(builder: Any) -> list[tuple[float, int]]:
     return [(float(seconds), int(running)) for seconds, running in lines]
 
 
-def sum_running_build_seconds(builder: Any, start: float = 0) -> float:
-    changes = itertools.pairwise(read_running_builds(builder))
-    return sum(running * max(0, end - max(change, start)) for (change, running), (end, _) in changes)
-
-
 def count_running_builds() -> int:
     return sum(read_running_builds(builder)[-1][1] for builder in running_vms_for_machine_name("builder"))

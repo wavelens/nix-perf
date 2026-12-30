@@ -10,12 +10,6 @@ def wait_until_commits_are_queued(repository_names: list[str]) -> None:
         server.wait_until_succeeds(f"journalctl --unit={unit} | grep 'derivations will be built' > /dev/null")
 
 
-def count_waiting_packages() -> int:
-    planned = server.succeed(f"grep --extended-regexp 'these [0-9]+ derivations will be built' {FAILED_BUILD_LOG_PATH}")
-    failing_packages = len(REPOSITORY_NAMES)
-    return int(planned.split()[1]) - failing_packages
-
-
 def enable_local_builds_and_wait_for_ci() -> None:
     server.succeed("/run/current-system/specialisation/server-builds-packages/bin/switch-to-configuration test")
 

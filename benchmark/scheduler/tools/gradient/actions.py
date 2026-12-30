@@ -3,7 +3,6 @@
 
 PACKAGE_STORE_MACHINE_KIND = "builder"
 SUPPORTS_CUSTOM_SYSTEM_FEATURES = True
-MIN_ACTIVE_BUILD_SLOT_SHARE = 1
 started_evaluations: dict[str, str] = {}
 
 
@@ -73,18 +72,6 @@ def build_evaluated_flakes() -> None:
     wait_until_commits_succeed(REPOSITORY_NAMES)
 
 
-def release_and_wait_for_failures() -> None:
-    set_builder_builds_enabled(True)
-
-    def all_evaluations_ended() -> bool:
-        return all(
-            call_gradient(f"/tasks/benchmark/{name}/evaluations?evaluation_ids={evaluation}&status=terminal")
-            for name, evaluation in started_evaluations.items()
-        )
-
-    wait_for_condition(all_evaluations_ended, longest_pause_seconds=0.2)
-
-
 def count_builds_with_status(status: str) -> int:
     builds = [
         build
@@ -92,10 +79,6 @@ def count_builds_with_status(status: str) -> int:
         for build in call_gradient(f"/evals/{evaluation}/builds")["builds"]
     ]
     return sum(build["status"] == status for build in builds)
-
-
-def count_waiting_packages() -> int:
-    return count_builds_with_status("DependencyFailed")
 
 
 def count_successful_builds() -> int:
@@ -112,18 +95,6 @@ def enable_local_builds_and_wait_for_ci() -> None:
         return any(worker["capabilities"]["build"] and not worker["draining"] for worker in live)
 
     wait_for_condition(has_server_worker_for_builds)
-
-
-def get_cancel_function(repository_names: list[str]) -> Callable[[], Any]:
-    urls = [f"{GRADIENT_URL}/evals/{started_evaluations[name]}" for name in repository_names]
-    authorization = {"Authorization": f"Bearer {gradient_session['token']}"}
-    request = curl_args_for_request("POST", {"method": "abort"}, authorization)
-    command = shlex.join([*request, "--parallel", "--parallel-immediate", "--fail-early", *urls])
-    return lambda: client.succeed(f"{command} > /dev/null")
-
-
-def continue_flake_build_after_server_restart(repository_name: str) -> None:
-    pass
 
 
 def evaluate_and_build_flake(repository_name: str, timeout_seconds: int) -> None:

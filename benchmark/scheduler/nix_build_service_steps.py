@@ -16,14 +16,6 @@ def start_build_service(repository_name: str, command: str) -> None:
     )
 
 
-def get_cancel_function(repository_names: list[str]) -> Callable[[], Any]:
-    units = [f"nix-perf-build-{name}.service" for name in repository_names]
-    processes = [int(server.succeed(f"systemctl show --property=MainPID --value {unit}")) for unit in units]
-    assert all(processes), f"A build ended before its cancellation: {processes}"
-    # Ctrl+C in a terminal also sends the signal to the whole process group.
-    return lambda: server.succeed(shlex.join(["kill", "-INT", "--", *(f"-{process}" for process in processes)]))
-
-
 def wait_until_commits_succeed(repository_names: list[str]) -> None:
     for name in repository_names:
         show_state = f"systemctl show nix-perf-build-{name}.service --value --property"

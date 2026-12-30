@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 DERIVATION_LIST_PATH = "/run/derivations-to-build"
-FAILED_BUILD_LOG_PATH = "/run/failed-build-log"
 nix_builds: list[dict[str, Any]] = []
 
 
@@ -24,11 +23,6 @@ def queue_all_builds() -> None:
 def build_evaluated_flakes() -> None:
     command = f"{PACKAGE_BUILD_COMMAND_PREFIX} --no-link --json --stdin < {DERIVATION_LIST_PATH}"
     nix_builds[:] = json.loads(server.succeed(command))
-
-
-def release_and_wait_for_failures() -> None:
-    command = f"{PACKAGE_BUILD_COMMAND_PREFIX} --no-link --keep-going --stdin < {DERIVATION_LIST_PATH}"
-    server.fail(f"{command} > {FAILED_BUILD_LOG_PATH} 2>&1")
 
 
 def count_successful_builds() -> int:
