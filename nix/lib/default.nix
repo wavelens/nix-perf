@@ -412,6 +412,19 @@ let
         }
       '';
 
+    writeRequirementsFileJobFlakeRepo =
+      {
+        pkgs,
+        packageCount,
+        linesPerFile,
+      }:
+      pkgs.runCommand "requirements-file-job-flake" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+        mkdir $out
+        cp ${./requirements_file_job_flake/flake.nix} $out/flake.nix
+        echo ${toString packageCount} > $out/package_count.json
+        python3 -I ${./requirements_file_job_flake/write_requirements_files.py} $out/requirements ${toString packageCount} ${toString linesPerFile}
+      '';
+
     writePackageTextChainJobFlakeRepo =
       {
         pkgs,
