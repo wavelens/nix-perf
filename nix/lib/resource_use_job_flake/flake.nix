@@ -26,6 +26,7 @@
           for process_id in $process_ids; do wait $process_id; done
         '';
         sleep = package: "sleep ${toString package.seconds}";
+        failure = package: "sleep ${toString package.seconds}; log_attempt failure; exit 1";
         disk = package: ''
           reserve_disk_space() {
             ${readStorePath settings.utilLinux}/bin/fallocate --length ${toString package.mebibytes}MiB large-file
