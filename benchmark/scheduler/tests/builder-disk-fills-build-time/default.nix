@@ -17,7 +17,7 @@ import ../../builder_with_little_disk_space.nix {
     lib-perf
     freeDiskMiB
     ;
-  name = "Disk Full During Build Test";
+  name = "Builder Disk Fills During Build Test";
   description = "One of two builders has enough free disk space for one package, but it can build four at the same time. The disk becomes full and a build fails. The result shows how long the scheduler needs until all packages of the commit are built.";
   relevanceDescription = "Large builds can fill the disk of a builder that had enough free space before. The build then fails although the code is fine. A good scheduler builds the package again and a short wait before that gives developers their result earlier.";
   startedBuildsRelevanceDescription = "Shows how many builds the scheduler repeats after the disk is full. A real build can run for hours before that and this time is lost. A scheduler that uses all build slots gets 1.375, because three of the eight packages fail once. A higher value means that repeated builds failed again.";
