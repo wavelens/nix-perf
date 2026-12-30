@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: MIT
 
 import json
-import math
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from functools import reduce
@@ -11,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from agent.benchmark_definition import BenchmarkTest
-from agent.comparison import ComparisonStatement, ToolComparison, compare_measurements
+from agent.comparison import ToolComparison, compare_measurements
 from agent.result_folders import LoadedRun, RunDescription, RunSource, load_run_folder
 
 COMPARED_COMPUTER_FACTS = (
@@ -123,25 +122,24 @@ def tools_measured_again(run: LoadedRun) -> set[str]:
     return run.benchmark.tools.keys() - {run.description.rechecked_tool}
 
 
-def noisier_check(first: ToolComparison, second: ToolComparison) -> ToolComparison:
-    def noise(check: ToolComparison) -> tuple[bool, bool, float]:
-        is_failed = check.statement not in (
-            ComparisonStatement.NO_RELEVANT_DIFFERENCE,
-            ComparisonStatement.SINGLE_MACHINE_SET,
-        )
-        return check.ratio is None, is_failed, abs(math.log(check.ratio or 1))
-
-    return max(first, second, key=noise)
-
-
 def add_later_tool_run(earlier: MergedRun, later: LoadedRun) -> MergedRun:
     ensure_same_test_setup(earlier, later)
     is_complete = earlier.is_complete and later.is_complete
     rechecked = later.description.rechecked_tool or ""
     noise_checks = {
-        name: noisier_check(
+        name: max(
             earlier.noise_checks_of_all_runs[name],
-            compare_measurements(name, metric, rechecked, earlier.measurements, rechecked, later.measurements, is_complete),
+            compare_measurements(
+                name,
+                metric,
+                rechecked,
+                earlier.measurements,
+                rechecked,
+                later.measurements,
+                is_complete,
+                metric.smallest_relevant_difference_ratio,
+            ),
+            key=lambda check: check.largest_allowed_ratio,
         )
         for name, metric in earlier.benchmark.metrics.items()
     }

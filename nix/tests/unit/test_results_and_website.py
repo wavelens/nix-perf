@@ -28,6 +28,10 @@ TYPES = {"scheduler": BenchmarkType(["gradient", "hydra"], {})}
 SECONDS = {"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0}
 
 
+def tool_changes(*names: str) -> dict[str, Any]:
+    return {"tools": {name: {"version": "1.0", "start_program": f"/bin/start-{name}"} for name in names}}
+
+
 def write_report(run: LoadedRun, folder: Path) -> str:
     write_run_html_report(run, folder / "index.html")
     return (folder / "index.html").read_text()
@@ -187,12 +191,24 @@ def test_report_says_why_tools_are_not_compared(
     assert comparison_sentence in sentences(data)
 
 
-def test_noisy_report_shows_no_tool_ratio(tmp_path: Path, make_run: MakeRun) -> None:
+def test_noisy_report_compares_with_the_noise(tmp_path: Path, make_run: MakeRun) -> None:
     data = report_data(make_run({**SECONDS, "gradient-duplicate": 1.3}), tmp_path)
-    comparisons = data["metrics"]["seconds"]["comparisons"]
-    assert [item["ratio"] for item in comparisons] == [None]
-    assert data["metrics"]["seconds"]["tools"]["gradient"]["sentence"] == "gradient needs 1.00 seconds"
-    assert "Too noisy to compare gradient and hydra" in sentences(data)
+    metric = data["metrics"]["seconds"]
+    assert metric["requiredRatio"] == pytest.approx(1.3, rel=0.01)
+    assert "gradient differ by up to 1.3" in metric["repeatToolNoiseCheck"]
+    assert "Only larger differences" in metric["repeatToolNoiseCheck"]
+    assert "gradient needs 50% fewer seconds than hydra" in sentences(data)
+
+
+@pytest.mark.parametrize(
+    ("tools", "size"), [(("gradient", "hydra"), "single"), (("gradient",), "small")]
+)
+def test_noise_note_promises_no_comparison_without_one(
+    tmp_path: Path, make_run: MakeRun, tools: tuple[str, ...], size: str
+) -> None:
+    run = make_run({**SECONDS, "gradient-duplicate": 1.3}, size=size, changes=tool_changes(*tools))
+    note = report_data(run, tmp_path)["metrics"]["seconds"]["repeatToolNoiseCheck"]
+    assert "gradient differ by" in note and "Only larger differences" not in note
 
 
 def test_report_shows_why_the_noise_check_failed(tmp_path: Path, make_run: MakeRun) -> None:
@@ -390,6 +406,7 @@ HIGHER_IS_BETTER = {"metrics": {"seconds": {"unit": "/s", "better": "higher", "s
         ({}, {"changes": HIGHER_IS_BETTER}, ["<u>1.00</u>", "<strong>2.00</strong>"]),
         ({"hydra": 1.04}, {}, ["1.00", "1.04"]),
         ({"gradient-duplicate": 1.3, "hydra": 1.2}, {}, ["1.00", "1.20"]),
+        ({"gradient-duplicate": 1.3}, {}, ["<strong>1.00</strong>", "<u>2.00</u>"]),
         ({}, {"failed_tool": "gradient-duplicate"}, ["1.00", "2.00"]),
         ({}, {"failed_tool": "hydra"}, ["1.00", "failed"]),
     ],
@@ -403,14 +420,11 @@ def test_overview_marks_best_and_second_best_results(
     assert rows == [expected]
 
 
-def test_overview_marks_nothing_in_noisy_and_stopped_runs(tmp_path: Path, make_run: MakeRun) -> None:
-    noisy = make_run({**SECONDS, "gradient-duplicate": 1.06, "hydra": 10.0}, name="noisy")
-    stopped = make_run(SECONDS)
-    for run in (noisy, replace(stopped, description=replace(stopped.description, finished=None))):
-        run.write(tmp_path / run.description.name)
-        site = tmp_path / f"site-{run.description.name}"
-        build_website(TYPES, tmp_path / "none", site, [tmp_path / run.description.name])
-        assert "<strong>" not in (site / "scheduler/index.html").read_text()
+def test_overview_marks_nothing_in_stopped_runs(tmp_path: Path, make_run: MakeRun) -> None:
+    run = make_run(SECONDS)
+    replace(run, description=replace(run.description, finished=None)).write(tmp_path / "run")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    assert "<strong>" not in (tmp_path / "site/scheduler/index.html").read_text()
 
 
 def test_overview_marks_agree_with_the_comparison_of_each_input(tmp_path: Path, make_run: MakeRun) -> None:
@@ -447,6 +461,17 @@ def test_marks_need_a_clear_order_and_close_tools_share_them(
 ) -> None:
     pairs = {(pair[0], pair[1]) for pair in [*better, *close, *(pair[::-1] for pair in close)]}
     assert mark_top_two_tools("abc", pairs) == expected
+
+
+@pytest.mark.parametrize("size", ["single", "small"])
+def test_overview_does_not_call_tools_equal_because_of_noise(
+    tmp_path: Path, make_run: MakeRun, size: str
+) -> None:
+    seconds = {**SECONDS, "gradient-duplicate": 1.3, "nix": 2.4}
+    make_run(seconds, size=size, changes=tool_changes("gradient", "hydra", "nix")).write(tmp_path / "run")
+    types = {"scheduler": BenchmarkType(["gradient", "hydra", "nix"], {})}
+    build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    assert overview_rows(tmp_path / "site") == [["<strong>1.00</strong>", "2.00", "2.40"]]
 
 
 def test_overview_leaves_unclear_comparisons_unmarked(tmp_path: Path, make_run: MakeRun) -> None:
@@ -493,7 +518,7 @@ def test_feature_table_shows_its_explanation(tmp_path: Path, make_run: MakeRun) 
 
 @pytest.mark.parametrize("size", ["single", "small"])
 @pytest.mark.parametrize(("repeated_seconds", "is_shown"), [(1.04, False), (1.3, True)])
-def test_report_mentions_only_failed_noise_checks(
+def test_report_mentions_only_relevant_noise(
     tmp_path: Path, make_run: MakeRun, size: str, repeated_seconds: float, is_shown: bool
 ) -> None:
     data = report_data(make_run({**SECONDS, "gradient-duplicate": repeated_seconds}, size=size), tmp_path)
@@ -512,8 +537,7 @@ def test_overview_adds_older_runs_only_for_new_tools(tmp_path: Path, make_run: M
     for number, folder in enumerate(folders):
         run = make_run(SECONDS, name=folder.name)
         if folder.name == "other-tool":
-            tools = {"nix": {"version": "1.0", "start_program": "/bin/start-nix"}}
-            changes = {"tools": tools, "duplicate_tool": "nix"}
+            changes = {**tool_changes("nix"), "duplicate_tool": "nix"}
             run = make_run({"nix": 3.0, "nix-duplicate": 3.0}, name=folder.name, changes=changes)
         replace(run, description=replace(run.description, started=f"2030-01-0{9 - number}T00:00:00Z")).write(folder)
     build_website(TYPES, tmp_path / "none", tmp_path / "site", folders)

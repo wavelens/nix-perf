@@ -18,6 +18,10 @@ class Metric:
     smallest_relevant_difference: float
     relevance_description: str = ""
 
+    @property
+    def smallest_relevant_difference_ratio(self) -> float:
+        return 1 + self.smallest_relevant_difference
+
 
 @dataclass(frozen=True)
 class MeasurementSize:

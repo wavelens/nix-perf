@@ -89,10 +89,9 @@ select { margin-left: 0.5rem; max-width: 100%; }
 
 .comparison { margin: 0; font-size: 1.1rem; font-weight: 550; }
 .comparison:has(+ [hidden]) { margin-bottom: 1.25rem; }
-.noise-check-failure { position: relative; margin: 0.25rem 0 1.25rem; padding-left: 1.4rem; color: var(--quiet); }
-.noise-check-failure::before { content: "✕"; position: absolute; left: 0; font-weight: 700; }
+[data-place="noise"] { margin: 0.25rem 0 1.25rem; color: var(--quiet); }
 .supported { color: light-dark(#007a14, #35c94b); }
-.noise-check-failure::before, .unsupported { color: light-dark(#c42a2b, #ff8283); }
+.unsupported { color: light-dark(#c42a2b, #ff8283); }
 
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }

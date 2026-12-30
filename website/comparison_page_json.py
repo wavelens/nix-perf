@@ -1,12 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+import math
 from collections.abc import Collection, Mapping, Sequence
 from statistics import median
 from typing import Any
 
 from agent.benchmark_definition import Metric
-from agent.comparison import ComparisonStatement, ToolComparison
+from agent.comparison import ComparisonStatement, ToolComparison, required_ratio
 from agent.measurements import Measurement
 from agent.result_folders import PUBLISHED_SOURCES, LoadedRun, RunSource
 
@@ -37,8 +38,6 @@ def write_tool_comparison_sentence(comparison: ToolComparison, metric: Metric) -
             return f"{better} reaches {ratio - 1:.0%} more {metric.unit} than {worse}"
         case ComparisonStatement.NO_RELEVANT_DIFFERENCE:
             return f"{first} and {second} differ by less than {metric.smallest_relevant_difference:.0%}"
-        case ComparisonStatement.INVALID:
-            return f"Too noisy to compare {first} and {second}"
         case ComparisonStatement.FAILED_MEASUREMENTS:
             return f"Missing measurements for {first} and {second}"
         case ComparisonStatement.NOISE_MEASUREMENTS_UNAVAILABLE:
@@ -49,17 +48,14 @@ def write_tool_comparison_sentence(comparison: ToolComparison, metric: Metric) -
             return f"No clear difference between {first} and {second}"
 
 
-def write_noise_sentence(noise: ToolComparison | None, metric: Metric) -> str | None:
-    if noise is None or noise.ratio is None or noise.statement == ComparisonStatement.NO_RELEVANT_DIFFERENCE:
+def write_noise_sentence(noise: ToolComparison | None, metric: Metric, has_tool_pairs: bool) -> str | None:
+    if noise is None or noise.ratio is None or noise.largest_allowed_ratio <= metric.smallest_relevant_difference_ratio:
         return None
-    limit = metric.smallest_relevant_difference
+    tool, ratio = noise.first_tool, f"{noise.largest_allowed_ratio:.2f}×"
     if noise.lower is None:
-        if 1 / (1 + limit) <= noise.ratio <= 1 + limit:
-            return None
-        values = f"{noise.ratio:.2f}×"
-    else:
-        values = f"{noise.lower:.2f}× to {noise.upper:.2f}×"
-    return f"Noise check failed: {noise.first_tool} against itself gives {values}. Less than {limit:.0%} is allowed."
+        return f"The two measurements of {tool} differ by {ratio}."
+    average = f"The two measurements of {tool} differ by up to {ratio} on average across all machine sets (95% confidence)."
+    return f"{average} Only larger differences between tools count." if has_tool_pairs else average
 
 
 def write_tool_metric_sentence(
@@ -108,10 +104,8 @@ def run_to_page_json(
     positions = {tool: number for number, tool in enumerate(sorted({*type_tools, *benchmark.tools}), start=1)}
     comparisons = run.compare_tools()
     noise_checks = run.compare_repeated_tool()
-    passed_metrics = {
-        name
-        for name, item in noise_checks.items()
-        if item.statement == ComparisonStatement.NO_RELEVANT_DIFFERENCE
+    required_ratios = {
+        name: required_ratio(metric, noise_checks.get(name)) for name, metric in benchmark.metrics.items()
     }
     own_measurements = {
         tool: [measurement for measurement in run.measurements if measurement.tool == tool]
@@ -131,12 +125,14 @@ def run_to_page_json(
                 "unit": metric.unit,
                 "better": metric.better,
                 "relevance": relevance_descriptions.get(name, metric.relevance_description),
-                "smallestRelevantDifference": metric.smallest_relevant_difference,
+                "requiredRatio": None if math.isinf(required_ratios[name]) else required_ratios[name],
                 "tools": {
-                    tool: tool_metric_summary(tool, own, name, metric, name not in passed_metrics)
+                    tool: tool_metric_summary(
+                        tool, own, name, metric, required_ratios[name] > metric.smallest_relevant_difference_ratio
+                    )
                     for tool, own in own_measurements.items()
                 },
-                "repeatToolNoiseCheck": write_noise_sentence(noise_checks.get(name), metric),
+                "repeatToolNoiseCheck": write_noise_sentence(noise_checks.get(name), metric, bool(comparisons)),
                 "comparisons": [
                     {
                         "tools": [item.first_tool, item.second_tool],

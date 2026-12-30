@@ -5,7 +5,7 @@
 - All measurements start new virtual machines, so files and caches from earlier measurements don't carry over.
 - Each virtual machine uses dedicated physical CPU cores if enough are available. The report states when they were shared. Every measurement checks this at the end and fails if a virtual machine used other cores.
 - A random value selects the inputs and the order of the measurements. Official runs use the public random value from drand for the first round with a start time at least 24 hours after the commit. Nobody can choose that value.
-- The run measures one tool twice under two names. If the two results differ too much, the run draws no conclusions about any tool.
+- The run measures one tool twice under two names. This shows how much the average over all machine sets differs by chance. A difference between two tools counts only if it is larger than that.
 - Failed measurements stay in the results. Comparisons skip any tool with a failed measurement.
 
 ## Comparison
@@ -15,7 +15,7 @@
 3. The geometric mean of these ratios for each machine set
 4. A 95% t-interval of the logarithms across all machine sets
 
-A tool is better only if the whole interval is outside a difference with no practical impact. A machine set is one computer on AWS or one repetition of the whole measurement on a local computer.
+A tool is better only if the whole interval is outside a difference with no practical impact and outside the 95% interval of the two measurements of the same tool. A machine set is one computer on AWS or one repetition of the whole measurement on a local computer.
 
 ## Runs on AWS
 
@@ -37,7 +37,7 @@ If a computer fails or the time runs out, the run keeps all finished measurement
 
 ## Measure Single Tools Again
 
-To measure only some tools again, use `--update` with the results folder of an earlier run of all tools. The new run uses the same inputs. It also measures one other tool with the same version a second time. The website shows the newest values of every tool together. It shows a failed noise check if the two measurements of this tool differ too much. If the test code changed in the meantime, name the tools with `--tools`. The website then numbers the versions of the test code and shows the number next to every tool that used a newer version. This works only on the same computer and with the same virtual machines, inputs, sizes, time limit, metrics and features, not on AWS.
+To measure only some tools again, use `--update` with the results folder of an earlier run of all tools. The new run uses the same inputs. It also measures one other tool with the same version a second time. The website shows the newest values of every tool together. If the two measurements of this tool differ, only larger differences between tools count. If the test code changed in the meantime, name the tools with `--tools`. The website then numbers the versions of the test code and shows the number next to every tool that used a newer version. This works only on the same computer and with the same virtual machines, inputs, sizes, time limit, metrics and features, not on AWS.
 
 ## Publish Results
 

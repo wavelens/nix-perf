@@ -108,7 +108,14 @@ class LoadedRun:
         measurements, is_complete = self.measurements, self.is_complete
         return {
             name: compare_measurements(
-                name, metric, labels.tool, measurements, labels.duplicate, measurements, is_complete
+                name,
+                metric,
+                labels.tool,
+                measurements,
+                labels.duplicate,
+                measurements,
+                is_complete,
+                metric.smallest_relevant_difference_ratio,
             )
             for name, metric in benchmark.metrics.items()
         }

@@ -85,15 +85,19 @@ def test_newest_values_replace_older_ones(make_run: MakeRun) -> None:
     assert merged.benchmark.tools["gradient"].version == "2.0"
 
 
-def test_changed_computer_speed_prevents_statements(make_run: MakeRun) -> None:
+def test_changed_computer_speed_hides_smaller_differences(make_run: MakeRun) -> None:
     earlier = make_run(SECONDS)
     versions = {"gradient": "1.0", "hydra": "1.0", "nix": "3"}
-    slower = measure_again(make_run, earlier, versions, {"gradient": 1.3, "nix": 4.0})
+    slower = measure_again(make_run, earlier, versions, {"gradient": 1.3, "nix": 2.4})
     calm = measure_again(
-        make_run, earlier, versions, {"gradient": 1.0, "nix": 4.0}, ["nix"], name="last", started="2026-12-27T01:00:00Z"
+        make_run, earlier, versions, {"gradient": 1.0, "nix": 2.4}, ["nix"], name="last", started="2026-12-27T01:00:00Z"
     )
     merged = merge_later_tool_runs(earlier, [slower, calm])
-    assert set(statements(merged).values()) == {ComparisonStatement.INVALID}
+    assert statements(merged) == {
+        ("gradient", "hydra"): ComparisonStatement.BETTER,
+        ("gradient", "nix"): ComparisonStatement.BETTER,
+        ("hydra", "nix"): ComparisonStatement.UNCLEAR,
+    }
     assert merged.compare_repeated_tool()["seconds"].ratio == pytest.approx(1 / 1.3)
 
 

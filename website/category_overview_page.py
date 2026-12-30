@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
+import math
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
 from agent.benchmark_definition import Metric
-from agent.comparison import ComparisonStatement
+from agent.comparison import ComparisonStatement, required_ratio
 from agent.measure_again import MergedRun
 from agent.result_folders import LoadedRun
 from website.comparison_page_json import SOURCE_LABELS, tool_metric_summary
@@ -33,10 +34,9 @@ class MeasuredTableRow:
 
 
 def metric_better_and_close_pairs(run: LoadedRun, name: str, metric: Metric) -> set[tuple[str, str]]:
-    noise = run.compare_repeated_tool().get(name)
-    if noise is None or noise.ratio is None:
+    limit = required_ratio(metric, run.compare_repeated_tool().get(name))
+    if math.isinf(limit):
         return set()
-    threshold = max(1 + metric.smallest_relevant_difference, noise.ratio, 1 / noise.ratio)
     pairs = set()
     for item in run.compare_tools():
         if item.metric != name:
@@ -50,10 +50,10 @@ def metric_better_and_close_pairs(run: LoadedRun, name: str, metric: Metric) -> 
             case ComparisonStatement.NO_RELEVANT_DIFFERENCE:
                 pairs |= {tools, tools[::-1]}
             case ComparisonStatement.SINGLE_MACHINE_SET if item.ratio is not None:
-                if max(item.ratio, 1 / item.ratio) <= threshold:
-                    pairs |= {tools, tools[::-1]}
-                else:
+                if max(item.ratio, 1 / item.ratio) > limit:
                     pairs.add(tools if (item.ratio < 1) == (metric.better == "lower") else tools[::-1])
+                elif limit <= metric.smallest_relevant_difference_ratio:
+                    pairs |= {tools, tools[::-1]}
     return pairs
 
 

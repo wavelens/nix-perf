@@ -47,7 +47,20 @@ def test_one_machine_set_has_no_finite_interval() -> None:
     ],
 )
 def test_statement(lower: float, upper: float, metric: Metric, expected: ComparisonStatement) -> None:
-    assert pick_statement_from_ratio_interval(lower, upper, metric) == expected
+    assert pick_statement_from_ratio_interval(lower, upper, metric, 1.05) == expected
+
+
+@pytest.mark.parametrize(
+    ("lower", "upper", "expected"),
+    [
+        (0.60, 0.70, ComparisonStatement.BETTER),
+        (1.40, 1.50, ComparisonStatement.WORSE),
+        (1.20, 1.40, ComparisonStatement.UNCLEAR),
+        (0.99, 1.01, ComparisonStatement.UNCLEAR),
+    ],
+)
+def test_statement_with_noise(lower: float, upper: float, expected: ComparisonStatement) -> None:
+    assert pick_statement_from_ratio_interval(lower, upper, LOWER, 1.3) == expected
 
 
 def test_faster_tool_is_better(make_run: MakeRun) -> None:
@@ -56,10 +69,16 @@ def test_faster_tool_is_better(make_run: MakeRun) -> None:
     assert result.ratio == pytest.approx(0.5)
 
 
-def test_noisy_run_makes_no_statement(make_run: MakeRun) -> None:
-    result = find_comparison(make_run({"gradient": 1.0, "gradient-duplicate": 1.3, "hydra": 2.0}), "hydra")
-    assert result.statement == ComparisonStatement.INVALID
-    assert result.ratio is None
+@pytest.mark.parametrize(
+    ("hydra_seconds", "expected"), [(1.2, ComparisonStatement.UNCLEAR), (2.0, ComparisonStatement.BETTER)]
+)
+def test_only_differences_larger_than_noise_count(
+    make_run: MakeRun, hydra_seconds: float, expected: ComparisonStatement
+) -> None:
+    run = make_run({"gradient": 1.0, "gradient-duplicate": 1.3, "hydra": hydra_seconds})
+    result = find_comparison(run, "hydra")
+    assert result.statement == expected
+    assert result.ratio == pytest.approx(1 / hydra_seconds, rel=0.01)
 
 
 def test_one_machine_set_is_not_compared(make_run: MakeRun) -> None:

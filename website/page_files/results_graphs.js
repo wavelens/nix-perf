@@ -3,7 +3,7 @@
 
 const run = JSON.parse(document.getElementById("page-data").textContent);
 const place = (name) => document.querySelector(`[data-place="${name}"]`);
-const comparisonBlockingStatements = ["failed_measurements", "invalid", "noise_measurements_unavailable", "single_machine_set"];
+const comparisonBlockingStatements = ["failed_measurements", "noise_measurements_unavailable", "single_machine_set"];
 const metricNames = Object.keys(run.metrics);
 const toolNames = run.tools.map((tool) => tool.name);
 
@@ -186,7 +186,7 @@ function drawRatios(metric) {
   const shown = pairsOfSelectedTools(metric).filter((item) => item.interval);
   place("ratio-figure").hidden = !shown.length;
   if (!shown.length) return;
-  const limit = 1 + metric.smallestRelevantDifference;
+  const limit = metric.requiredRatio;
   const furthest = Math.max(limit ** 3, ...shown.flatMap((item) => [item.ratio, ...item.interval]).map((value) => Math.max(value, 1 / value)));
   const range = Math.log10(furthest) * 1.12;
   const ticks = [1];
@@ -220,7 +220,7 @@ function drawRatios(metric) {
         { type: "line", xref: "x", yref: "paper", x0: 1, x1: 1, y0: 0, y1: 1, line: { color: pageColor("quiet"), width: 1.5 }, layer: "below" },
       ],
       margin: { l: 4, r: 4, t: 8, b: 48 },
-      xaxis: { type: "log", range: [-range, range], tickvals: ticks, ticktext: ticks.map(formatToolRatio), title: axisTitle("shaded: too small to matter") },
+      xaxis: { type: "log", range: [-range, range], tickvals: ticks, ticktext: ticks.map(formatToolRatio), title: axisTitle("shaded: too small to count") },
       yaxis: { range: [shown.length - 0.6, -0.75], showticklabels: false, showgrid: false },
     },
     64 + 64 * shown.length, `Ratios with 95% interval. ${shown.map((item, row) => `${rows[row]}: ${formatToolRatio(item.ratio)}`).join(", ")}`,
