@@ -11,7 +11,12 @@ from pathlib import Path
 from typing import Any, Self
 
 from agent.benchmark_definition import BenchmarkTest
-from agent.comparison import ToolComparison, compare_measurements, compare_tool_pairs
+from agent.comparison import (
+    ToolComparison,
+    compare_measurements,
+    compare_tool_pairs,
+    keep_measurements_without_failures_for_both_labels,
+)
 from agent.measurement_order import PendingMeasurement, measurement_order_for_machine_set
 from agent.measurements import Measurement, read_and_validate_measurements, write_measurements
 
@@ -109,14 +114,17 @@ class LoadedRun:
         labels = benchmark.duplicate_labels
         if labels is None:
             return {}
-        is_complete = self.is_complete
+        measurements = keep_measurements_without_failures_for_both_labels(
+            self.measurements, (labels.tool, labels.duplicate)
+        )
+        is_complete = self.is_complete and bool(measurements)
         return {
             name: compare_measurements(
                 name,
                 metric,
                 labels.tool,
                 labels.duplicate,
-                self.measurements,
+                measurements,
                 is_complete,
                 metric.smallest_relevant_difference_ratio,
             )

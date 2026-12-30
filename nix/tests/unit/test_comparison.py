@@ -107,6 +107,38 @@ def test_failed_duplicate_prevents_comparison(make_run: MakeRun) -> None:
     assert find_comparison(run, "hydra").statement == ComparisonStatement.NOISE_MEASUREMENTS_UNAVAILABLE
 
 
+def test_single_failed_duplicate_keeps_comparison(make_run: MakeRun) -> None:
+    run = make_run({"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0})
+    failed = next(item for item in run.measurements if item.tool == "gradient-duplicate")
+    changed = replace(
+        run,
+        measurements=[
+            replace(item, metrics={}, failure="broken") if item is failed else item for item in run.measurements
+        ],
+    )
+    assert find_comparison(changed, "hydra").statement == ComparisonStatement.BETTER
+
+
+@pytest.mark.parametrize(
+    ("failed_machine_sets", "expected"),
+    [({0}, ComparisonStatement.BETTER), ({0, 1}, ComparisonStatement.NOISE_MEASUREMENTS_UNAVAILABLE)],
+)
+def test_noise_check_needs_two_machine_sets(
+    make_run: MakeRun, failed_machine_sets: set[int], expected: ComparisonStatement
+) -> None:
+    run = make_run({"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0})
+    changed = replace(
+        run,
+        measurements=[
+            replace(item, metrics={}, failure="broken")
+            if item.tool == "gradient-duplicate" and item.machine_set in failed_machine_sets
+            else item
+            for item in run.measurements
+        ],
+    )
+    assert find_comparison(changed, "hydra").statement == expected
+
+
 def test_missing_measurement_prevents_comparison(make_run: MakeRun) -> None:
     run = make_run({"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0})
     hydra = next(item for item in run.measurements if item.tool == "hydra")

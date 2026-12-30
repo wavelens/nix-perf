@@ -3,7 +3,7 @@
 
 import math
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum, auto
 from itertools import combinations
@@ -116,6 +116,16 @@ def build_tool_comparison(
         return ToolComparison(metric_name, first, second, None, None, None, statement, limit)
     statement = pick_statement_from_ratio_interval(lower, upper, metric, limit)
     return ToolComparison(metric_name, first, second, ratio, lower, upper, statement, limit)
+
+
+def keep_measurements_without_failures_for_both_labels(
+    measurements: Sequence[Measurement], labels: Collection[str]
+) -> list[Measurement]:
+    own = [item for item in measurements if item.tool in labels]
+    failed = {(item.machine_set, item.input) for item in own if item.failure is not None}
+    kept = [item for item in own if (item.machine_set, item.input) not in failed]
+    kept_sets, own_sets = ({item.machine_set for item in items} for items in (kept, own))
+    return kept if len(kept_sets) >= min(2, len(own_sets)) else []
 
 
 def compare_measurements(
