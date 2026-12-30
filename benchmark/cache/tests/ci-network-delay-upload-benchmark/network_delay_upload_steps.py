@@ -33,7 +33,7 @@ def measure(selected_input: str) -> None:
     one_package_ms: dict[int, list[float]] = {delay: [] for delay in DELAYS_MS}
     for round_number in range(ROUND_COUNT):
         for delay in DELAYS_MS if round_number % 2 == 0 else reversed(DELAYS_MS):
-            with slow_client_network(delay):
+            with slow_vm_network(client, delay):
                 many_packages_ms[delay].append(
                     time_first_package_uploads(
                         upload_command, next_package, PACKAGES_PER_UPLOAD_COMMAND, PACKAGES_PER_UPLOAD_COMMAND

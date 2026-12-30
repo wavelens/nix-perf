@@ -32,7 +32,7 @@ def measure(selected_input: str) -> None:
     seconds: dict[int, list[float]] = {delay: [] for delay in NETWORK_DELAYS_MS}
     for round_number in range(ROUND_COUNT):
         for delay in NETWORK_DELAYS_MS if round_number % 2 == 0 else reversed(NETWORK_DELAYS_MS):
-            with slow_client_network(delay, CLIENT_GBIT_PER_SECOND):
+            with slow_vm_network(client, delay, CLIENT_GBIT_PER_SECOND):
                 seconds[delay].append(time_random_package_upload(f"{selected_input}-{round_number}-{delay}"))
     print(f"Seconds of each upload by network delay in milliseconds: {seconds}")
     save_metric_value("package_upload_no_delay_median_seconds", statistics.median(seconds[0]))

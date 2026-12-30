@@ -16,7 +16,6 @@ in
       CLIENT_GBIT_PER_SECOND = ${toString clientGbitPerSecond}
     '')
     ../../cache_benchmark_setup.py
-    ../../network_delay_steps.py
     ./delayed_upload_steps.py
   ];
   machines = {

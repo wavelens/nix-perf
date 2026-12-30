@@ -198,6 +198,33 @@ def read_package_paths(repository_name: str) -> dict[str, str]:
     return paths
 
 
+def get_min_ping_ms(vm: Any, host: str) -> float:
+    return float(vm.succeed(f"ping -q -c 20 -i 0.05 {host}").split(" = ")[1].split("/")[0])
+
+
+@contextmanager
+def slow_vm_network(
+    vm: Any, milliseconds: int, gbit_per_second: float | None = None, destination_host: str | None = None
+) -> Generator[None]:
+    bandwidth_limit = f" rate {gbit_per_second}gbit" if gbit_per_second else ""
+    delay = f"netem delay {milliseconds}ms limit 1000000{bandwidth_limit}"
+    if destination_host:
+        address = vm.succeed(f"getent hosts {destination_host}").split()[0]
+        vm.succeed(
+            "tc qdisc add dev eth1 root handle 1: prio bands 4",
+            f"tc qdisc add dev eth1 parent 1:4 {delay}",
+            f"tc filter add dev eth1 parent 1: protocol ip flower dst_ip {address} classid 1:4",
+        )
+    else:
+        vm.succeed(f"tc qdisc add dev eth1 root {delay}")
+    ping_ms = get_min_ping_ms(vm, destination_host or "server")
+    assert milliseconds <= ping_ms < milliseconds + 2, f"The network delay is {ping_ms} ms instead of {milliseconds} ms."
+    yield
+    dropped_packets = sum(queue["drops"] for queue in json.loads(vm.succeed("tc -statistics -json qdisc show dev eth1")))
+    assert dropped_packets == 0, f"The simulated network lost {dropped_packets} packets."
+    vm.succeed("tc qdisc delete dev eth1 root")
+
+
 def commit_new_input(repository_name: str, changed_keys: list[str]) -> None:
     repository = f"{REPOSITORIES_DIRECTORY}/{repository_name}"
     selected = json.loads(client.succeed(f"cat {repository}/benchmark.json"))
