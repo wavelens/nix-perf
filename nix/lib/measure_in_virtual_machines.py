@@ -78,15 +78,13 @@ def save_elapsed_seconds(metric: str) -> Generator[None]:
     save_metric_value(metric, time.monotonic() - start)
 
 
-def wait_for_condition[T](
-    condition: Callable[[], T | None], timeout_seconds: float = float("inf"), longest_pause_seconds: float = 10
-) -> T:
+def wait_for_condition[T](condition: Callable[[], T | None], timeout_seconds: float = float("inf")) -> T:
     start = time.monotonic()
     while not (value := condition()):
         if time.monotonic() - start > timeout_seconds:
             raise TimeoutError(f"no result after {timeout_seconds} seconds")
         # Pauses grow with the waiting time, so the measured time is at most 1% too long, or 0.1 seconds.
-        time.sleep(min(longest_pause_seconds, max(0.1, 0.01 * (time.monotonic() - start))))
+        time.sleep(min(10, max(0.1, 0.01 * (time.monotonic() - start))))
     return value
 
 
@@ -260,23 +258,13 @@ def restrict_vm_to_cpu_threads(machine: Any, cpu_threads: list[int]) -> None:
                 os.sched_setaffinity(thread, cpu_threads)
 
 
-def shut_down_vm_and_get_cpu_threads(machine: Any) -> list[int]:
+def restart_vm_on_same_cpu_threads(machine: Any) -> None:
     cpu_threads = sorted(os.sched_getaffinity(get_qemu_thread_ids(machine)[0]))
     machine.succeed("sync")
     machine.shutdown()
-    return cpu_threads
-
-
-def start_vm_on_cpu_threads(machine: Any, cpu_threads: list[int]) -> None:
     machine.start()
     restrict_vm_to_cpu_threads(machine, cpu_threads)
     machine.wait_for_unit("multi-user.target", timeout=dt.timedelta(minutes=5))
-
-
-def restart_vm_on_same_cpu_threads(machine: Any, seconds_off: float = 0) -> None:
-    cpu_threads = shut_down_vm_and_get_cpu_threads(machine)
-    time.sleep(seconds_off)
-    start_vm_on_cpu_threads(machine, cpu_threads)
 
 
 def check_thread_cpu_affinity(cpu_threads: dict[str, list[int]]) -> None:

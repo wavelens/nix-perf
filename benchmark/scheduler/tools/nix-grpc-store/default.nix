@@ -77,9 +77,7 @@ in
               lib.attrValues builders
             );
           in
-          "grpc://server:50051?insecure=1&reschedule-retries=20&max-builds=${
-            toString (lib.max 64 (2 * buildSlots))
-          }";
+          "grpc://server:50051?insecure=1&max-builds=${toString (lib.max 64 (2 * buildSlots))}";
       };
 
       programs.nix-grpc-store.enable = true;

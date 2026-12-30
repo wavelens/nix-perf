@@ -10,7 +10,7 @@ previous=
 while ! read -r -t 0.02 -u $empty_input; do
   running=$(pgrep --full --count '^sleep [0-9]+$')
   if [ "$running" != "$previous" ]; then
-    echo "$EPOCHREALTIME $running" >> {RUNNING_BUILDS_FILE}
+    echo "$running" >> {RUNNING_BUILDS_FILE}
     previous=$running
   fi
 done
@@ -34,10 +34,6 @@ def prepare(selected_input: str) -> None:
     sync_and_wait_for_vms_idle([server])
 
 
-def read_running_builds(builder: Any) -> list[tuple[float, int]]:
-    lines = [line.split() for line in builder.succeed(f"cat {RUNNING_BUILDS_FILE}").splitlines()]
-    return [(float(seconds), int(running)) for seconds, running in lines]
-
-
 def count_running_builds() -> int:
-    return sum(read_running_builds(builder)[-1][1] for builder in running_vms_for_machine_name("builder"))
+    builders = running_vms_for_machine_name("builder")
+    return sum(int(builder.succeed(f"tail --lines=1 {RUNNING_BUILDS_FILE}")) for builder in builders)
