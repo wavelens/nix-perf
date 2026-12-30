@@ -58,7 +58,7 @@ def measure(selected_input: str) -> None:
     }
     for round_number in range(ROUND_COUNT):
         for delay in DELAYS_MS if round_number % 2 == 0 else reversed(DELAYS_MS):
-            with delay_client_packets(delay):
+            with slow_client_network(delay):
                 for metric, root_package in root_package_path_by_metric.items():
                     milliseconds, connections = download_package_and_measure_time_and_connections(root_package)
                     download_ms[metric][delay].append(milliseconds)

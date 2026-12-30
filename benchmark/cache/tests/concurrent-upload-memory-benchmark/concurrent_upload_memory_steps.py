@@ -23,12 +23,8 @@ def prepare(selected_input: str) -> None:
     wait_until_cache_accepts_uploads()
     for round_number in range(ROUND_COUNT):
         for package in range(PACKAGES_PER_ROUND):
-            password = f"{selected_input}-{round_number}-{package}"
-            client.succeed(
-                f"head --bytes={PACKAGE_BYTES} /dev/zero"
-                f" | openssl enc -aes-256-ctr -nosalt -pbkdf2 -pass pass:{password} > /root/random-package",
-                f"nix-store --add /root/random-package >> {package_paths_file(round_number)}",
-            )
+            store_path = create_random_package(f"{selected_input}-{round_number}-{package}", PACKAGE_BYTES)
+            client.succeed(f"echo {store_path} >> {package_paths_file(round_number)}")
         client.succeed(f"echo {selected_input}-{round_number} > /root/small-package-{round_number}")
 
 

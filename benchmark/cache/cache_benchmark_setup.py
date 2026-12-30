@@ -32,6 +32,14 @@ def create_packages_command(package_count: int, password: str) -> str:
     )
 
 
+def create_random_package(password: str, size_bytes: int) -> str:
+    return client.succeed(
+        f"head --bytes={size_bytes} /dev/zero"
+        f" | openssl enc -aes-256-ctr -nosalt -pbkdf2 -pass pass:{password} > /root/random-package"
+        " && nix-store --add /root/random-package"
+    ).strip()
+
+
 def create_large_package(vm: Any, password: str, size_bytes: int) -> None:
     list_packages = "nix-store --query --requisites $(realpath /etc/package-links/*) | sort"
     list_files = "xargs -I% sh -c 'find % -type f -print0 | sort --zero-terminated'"

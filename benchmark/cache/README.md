@@ -24,6 +24,7 @@ Gradient and niks3 come from their `main` branches. attic and harmonia come from
 - `missing-package-404-benchmark`: One client asks for 10,000 packages that the cache doesn't have, over one connection. The cache holds 32,000 other packages. An empty web server shows the fastest possible time.
 - `already-cached-upload-benchmark`: One client uploads 10,000 packages that the cache already has, without and with a network delay of 20 ms.
 - `ci-network-delay-upload-benchmark`: One client uploads new packages with a network delay of 20 ms and 80 ms. The results show how many network round trips an upload waits for, with 1,000 packages and with a single package.
+- `delayed-large-package-upload-benchmark`: One client uploads packages of 256 MiB over a network with 1 Gbit/s, in turns with a network delay of 100 ms and without. The results are both times.
 - `ci-network-delay-download-benchmark`: One client downloads 500 packages with a network delay of 100 ms and 400 ms. The results show how many network round trips a download waits for, with and without dependencies between the packages and how many connections it opens.
 - `s3-request-count-benchmark`: One client uploads a program with all its dependencies and downloads it again. The results show how many requests to the S3 storage each package needs.
 - `large-package-upload-download-benchmark`: One client uploads and downloads a package with a single file of 2 GiB. The results are speed, processor time and compression.

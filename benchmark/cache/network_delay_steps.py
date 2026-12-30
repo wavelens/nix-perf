@@ -3,8 +3,9 @@
 
 
 @contextmanager
-def delay_client_packets(milliseconds: int) -> Generator[None]:
-    client.succeed(f"tc qdisc add dev eth1 root netem delay {milliseconds}ms limit 1000000")
+def slow_client_network(milliseconds: int, gbit_per_second: float | None = None) -> Generator[None]:
+    bandwidth_limit = f" rate {gbit_per_second}gbit" if gbit_per_second else ""
+    client.succeed(f"tc qdisc add dev eth1 root netem delay {milliseconds}ms limit 1000000{bandwidth_limit}")
     ping = client.succeed("ping -q -c 20 -i 0.05 server")
     shortest_ms = float(ping.split(" = ")[1].split("/")[0])
     assert milliseconds <= shortest_ms < milliseconds + 2, f"The network delay is {shortest_ms} ms instead of {milliseconds} ms."
