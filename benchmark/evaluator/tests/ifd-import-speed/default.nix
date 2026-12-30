@@ -12,6 +12,7 @@
 {
   name = "IFD Import Speed Test";
   description = "Evaluate one package that imports ${toString (breadth * depth)} files from other builds. The files form ${toString depth} layers of ${toString breadth} files. Each file needs the content of a file in the previous layer.";
+  resultVersion = 2;
   steps = [
     ../../evaluator_test_steps.py
     ../../graph_ms_per_node.py

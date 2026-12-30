@@ -10,7 +10,6 @@ from pathlib import Path
 
 from agent.benchmark_definition import BenchmarkTest
 from agent.machine_facts import collect_machine_facts
-from agent.measure_again import ensure_same_test_setup
 from agent.measurement_order import PendingMeasurement, measurement_order_for_machine_set
 from agent.measurements import Measurement, validate_feature_support_results, validate_metric_values
 from agent.result_folders import LoadedRun, RunDescription, RunSource, load_run_folder
@@ -33,8 +32,6 @@ class RunChoices:
     revision: str
     commit_time: int
     app: str
-    prior_complete_run: LoadedRun | None = None
-    rechecked_tool: str | None = None
 
 
 def current_time() -> str:
@@ -42,7 +39,8 @@ def current_time() -> str:
 
 
 def new_run_name(benchmark: BenchmarkTest) -> str:
-    return f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-{benchmark.type}-{benchmark.test}"
+    tool = f"{next(iter(benchmark.tools))}-" if len(benchmark.tools) == 1 else ""
+    return f"{datetime.now(UTC):%Y-%m-%d-%H%M%S}-{benchmark.type}-{tool}{benchmark.test}"
 
 
 def finished_measurement(
@@ -125,14 +123,10 @@ def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedR
         commit_time=choices.commit_time,
         app=choices.app,
         started=current_time(),
-        prior_complete_run=choices.prior_complete_run.description.name if choices.prior_complete_run else None,
-        rechecked_tool=choices.rechecked_tool,
     )
     facts = {**collect_machine_facts(), "separate_cpu_cores": None not in assignments}
     facts["parallel_measurements"] = choices.parallel_measurements
     environment = {str(number): {**facts, "virtual_machines": {}} for number in machine_sets}
-    if choices.prior_complete_run:
-        ensure_same_test_setup(choices.prior_complete_run, LoadedRun(description, definition, environment, []))
     (folder / "logs").mkdir(parents=True)
     LoadedRun(description, definition, {}, []).write(folder)
 

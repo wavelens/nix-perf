@@ -26,7 +26,7 @@ A tool is better only if the whole interval is outside a difference with no prac
 - `--aws-spot`: Rent spot machines. AWS sells them at a lower, changing price, but can take them away at any time. The run then discards the results of this machine set and measures it again from the start on a new computer. The run prints the current spot price and never pays more than the normal price per hour. AWS has a separate vCPU limit for spot machines (quota `L-34B43A08`).
 - `--aws-region`: `us-east-1` (default), or the `us-gov-west-1` and `us-gov-east-1` regions of AWS GovCloud. GovCloud needs its own AWS login. The region needs a default VPC, which some GovCloud accounts don't have. `us-gov-east-1` doesn't offer `m6id.metal`.
 - `--aws-image ami-…`: Your own NixOS image instead of the newest official one. AWS GovCloud probably needs this option, because we know of no official NixOS images there.
-- `--official-results`: Accept only committed code, all tools, the size `full` and the random value that follows from the commit
+- `--official-results`: Accept only committed code, all tools or a single tool, a size `full` and a random value derived from the commit.
 
 Use `nix run .#upload-aws-image` to get a NixOS image into a region without an official image:
 
@@ -36,15 +36,21 @@ Use `nix run .#upload-aws-image` to get a NixOS image into a region without an o
 
 If AWS has no free machine, the run tries again every 5 minutes until too little of `--max-runtime` is left. If a computer fails or the time runs out, the run keeps all finished measurements and is marked as stopped early. Such a run can't be published.
 
-## Measure Single Tools Again
+## Compare Tools from Different Runs
 
-To measure only some tools again, use `--update` with the results folder of an earlier run of all tools. The new run uses the same inputs. It also measures one other tool with the same version a second time. The website shows the newest values of every tool together. If the two measurements of this tool differ, only larger differences between tools count. If the test code changed in the meantime, name the tools with `--tools`. The website then numbers the versions of the test code and shows the number next to every tool that used a newer version. This works only on the same computer and with the same virtual machines, inputs, sizes, time limit, metrics and features, not on AWS.
+Every tool can run on its own. The same tool can also run for official results: `nix run .#scheduler-hydra-build-chain -- --aws --official-results --size full`. The website shows the latest runs of all tools together for each test. A new tool or a new version doesn't require rerunning other tools.
+
+- Tools from the same run: the website can compare them with the procedure above.
+- Tools from different runs: the website can compare the mean of all machine sets for one tool with the mean for the other tool (95% Welch t-interval on logarithms). This comparison can include differences between computers. It can account for the larger noise in both runs.
+- The website can't claim which is better when computers, inputs, virtual machines, or test versions differ. It can rank the largest group of comparable tools and mark the rest with ⚠. Runs of different sizes are comparable. Local runs and runs on AWS follow the same rule.
+- A ⚠ next to a tool: the latest run is not official or used an old test version.
+- "Published only" can show the latest official run for each tool and hide tools without an official run. The checkbox is on by default. Browser cookies store the choice.
 
 ## Publish Results
 
 1. `nix run . -- copy-results <folder>` copies the results into the repository. Official results go to `benchmark/<type>/tools/<tool>/results/`, all others to `benchmark/<type>/local-results/`.
 2. Use `git add benchmark` to add the copied results to git. Nix ignores files that git doesn't track.
-3. `nix build .#website` builds the website. It marks the runs in `local-results/` as "Incomplete Benchmark". If a test has an official result, its graphs show that one.
+3. Use `nix build .#website` to build the website. The build step can mark runs within `local-results/` as "Incomplete Benchmark". Latest runs of each tool count, even when older runs are larger. Older runs stay listed.
 
 ## Known Gaps
 

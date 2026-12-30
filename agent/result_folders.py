@@ -6,6 +6,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
+from functools import cached_property
 from pathlib import Path
 from typing import Any, Self
 
@@ -50,8 +51,6 @@ class RunDescription:
     finished: str | None = None
     random_round: int | None = None
     random_signature_hex: str | None = None
-    prior_complete_run: str | None = None
-    rechecked_tool: str | None = None
 
     @property
     def has_full_commit_hash(self) -> bool:
@@ -63,6 +62,11 @@ class RunDescription:
         version = data.pop("schema_version", None)
         if version != RUN_SCHEMA_VERSION:
             raise ValueError(f"{path}: schema_version is {version}, but this agent needs {RUN_SCHEMA_VERSION}.")
+        for removed_field in ("prior_complete_run", "rechecked_tool"):
+            if data.pop(removed_field, None) is not None:
+                raise ValueError(
+                    f"{path}: This run has a {removed_field} field, but the agent dropped support for that field."
+                )
         return cls(**{**data, "source": RunSource(data["source"])})
 
     def write(self, path: Path) -> None:
@@ -76,7 +80,7 @@ class LoadedRun:
     environment: Mapping[str, Mapping[str, Any]]
     measurements: Sequence[Measurement]
 
-    @property
+    @cached_property
     def benchmark(self) -> BenchmarkTest:
         return BenchmarkTest.parse(self.definition)
 
@@ -105,15 +109,14 @@ class LoadedRun:
         labels = benchmark.duplicate_labels
         if labels is None:
             return {}
-        measurements, is_complete = self.measurements, self.is_complete
+        is_complete = self.is_complete
         return {
             name: compare_measurements(
                 name,
                 metric,
                 labels.tool,
-                measurements,
                 labels.duplicate,
-                measurements,
+                self.measurements,
                 is_complete,
                 metric.smallest_relevant_difference_ratio,
             )

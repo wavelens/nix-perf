@@ -9,8 +9,14 @@ from agent.result_folders import LoadedRun, RunDescription
 def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTest) -> None:
     if not description.has_full_commit_hash:
         raise ValueError("Official results need committed code.")
-    if description.app != f"{benchmark.type}-all-{benchmark.test}":
-        raise ValueError(f"Official results need all tools. Run {benchmark.type}-all-{benchmark.test} instead.")
+    all_tools_app = f"{benchmark.type}-all-{benchmark.test}"
+    single_tool_apps = [f"{benchmark.type}-{tool}-{benchmark.test}" for tool in sorted(benchmark.tools)]
+    allowed_apps = {all_tools_app, *(single_tool_apps if len(single_tool_apps) == 1 else ())}
+    if description.app not in allowed_apps:
+        raise ValueError(
+            "Official results need all tools or a single tool. "
+            f"Run {all_tools_app} or {single_tool_apps[0]} instead."
+        )
     if description.size != "full":
         raise ValueError("Official results need --size full.")
 

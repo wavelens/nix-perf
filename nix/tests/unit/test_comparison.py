@@ -10,6 +10,7 @@ from agent.benchmark_definition import Metric
 from agent.comparison import (
     ComparisonStatement,
     ToolComparison,
+    independent_ratio_confidence_interval,
     pick_statement_from_ratio_interval,
     ratio_confidence_interval,
 )
@@ -27,6 +28,15 @@ def find_comparison(run: LoadedRun, second: str) -> ToolComparison:
 def test_interval_matches_known_values() -> None:
     result = ratio_confidence_interval([math.log(value) for value in (1.18, 1.20, 1.22)])
     assert result == pytest.approx((1.1999, 1.1512, 1.2506), abs=1e-4)
+
+
+def test_interval_of_independent_runs_matches_known_values() -> None:
+    first, second = ([math.log(value) for value in values] for values in ((1.18, 1.20, 1.22), (0.9, 1.0, 1.1, 1.0)))
+    assert independent_ratio_confidence_interval(first, second) == pytest.approx((1.2029, 1.0596, 1.3656), abs=1e-4)
+
+
+def test_independent_runs_need_two_machine_sets_each() -> None:
+    assert independent_ratio_confidence_interval([0.0], [0.0, 0.1])[1:] == (0.0, math.inf)
 
 
 def test_one_machine_set_has_no_finite_interval() -> None:

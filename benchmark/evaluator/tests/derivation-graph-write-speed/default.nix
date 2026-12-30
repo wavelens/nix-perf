@@ -19,6 +19,7 @@ in
 {
   name = "Derivation Graph Write Speed Test";
   description = "Evaluate one package with ${toString derivationCount} new dependencies and write every .drv file. The dependencies form ${toString depth} layers of ${toString breadth} packages.";
+  resultVersion = 2;
   steps = [
     ../../evaluator_test_steps.py
     ../../graph_ms_per_node.py

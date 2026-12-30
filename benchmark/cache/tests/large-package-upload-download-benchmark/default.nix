@@ -8,6 +8,7 @@ in
 {
   name = "Large Package Upload and Download Test";
   description = "Upload and download one package with a single file of 2 GiB. The file contains the files of real programs and libraries.";
+  resultVersion = 2;
   steps = [
     ../../cache_benchmark_setup.py
     ./large_package_upload_download_steps.py

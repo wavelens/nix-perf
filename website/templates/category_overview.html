@@ -1,22 +1,27 @@
 {% extends "base.html" %}
+{% macro help(id, sign, label, text) %}<span class="relevance"><button type="button"{% if sign == "⚠" %} class="tool-warning"{% endif %} aria-label="{{ label }}" aria-describedby="{{ id }}">{{ sign }}</button><span role="tooltip" id="{{ id }}">{{ text }}</span></span>{% endmacro %}
 {% block title %}{{ heading }} - nix-perf{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
-{% if measured %}
-<p class="description">Bold letters mark the best result. Underlines mark the second best result. Results too close to tell apart get the same mark. Results without a clear order get no mark. Rows compare only tools from the same run or from later updates of this run on the same computer. Incomplete benchmarks only show a first impression, not a confirmed order.</p>
+{% if blocks %}
+<p class="description">Bold and underline mark the best and second-best results. Results with differences too small to distinguish share the same mark. Results without a clear order get no mark. Latest run results for each tool appear in the table. Comparisons of tools from different runs need the same computer, virtual machines, inputs and test version. The ⚠ symbol shows why a test or a single tool has no official or no comparable result. Incomplete benchmarks only show first impressions, not a settled order.</p>
+{% endif %}
+{% if show_published_only_switch %}
+{% include "published_only_switch.html" %}
 {% endif %}
 <div class="panel scroll overview">
 <table>
 <thead><tr><th scope="col">Test</th>{% for tool in tools %}<th scope="col" class="number">{{ tool }}</th>{% endfor %}</tr></thead>
-{% for test in measured %}
+{% for test in blocks %}
 {% set test_number = loop.index %}
-<tbody>
-<tr><th scope="rowgroup" colspan="{{ tools | length + 1 }}"><span><a href="{{ test.link }}">{{ test.name }}</a> <small>{{ test.run.started[:10] }}{% for tool, later in test.later_runs_by_tool | dictsort %}, {{ tool }} measured on {{ later.started[:10] }}{% if tool in test.test_code_versions %} with test code version {{ test.test_code_versions[tool] }}{% endif %}{% endfor %}</small> <small class="badge{{ " example" if test.run.source not in published_sources }}">{{ source_labels[test.run.source] }}</small>{% if not test.run.finished %} <small class="badge example">Stopped early</small>{% endif %}</span></th></tr>
+<tbody{% if test.visible_for_switch_position %} data-results="{{ test.visible_for_switch_position }}"{% endif %}>
+<tr><th scope="rowgroup" colspan="{{ tools | length + 1 }}"><span><a href="{{ test.link }}">{{ test.name }}</a> <small>{{ test.dates or "No published results yet" }}</small>{% if test.badge %} <small class="badge{{ " example" if test.badge not in published_labels }}">{{ test.badge }}</small>{% endif %}{% if test.all_tools_warning %} {{ help("warning-" ~ test_number, "⚠", "Warning for all tools", test.all_tools_warning) }}{% endif %}</span></th></tr>
 {% for row in test.rows %}
-<tr><th scope="row">{{ row.label }}{% if row.relevance %}&nbsp;<span class="relevance"><button type="button" aria-label="Why {{ row.label }} is important" aria-describedby="relevance-{{ test_number }}-{{ loop.index }}">?</button><span role="tooltip" id="relevance-{{ test_number }}-{{ loop.index }}">{{ row.relevance }}</span></span>{% endif %} <small>{{ row.unit }}, {{ row.better }} is better</small></th>
+{% set row_number = loop.index %}
+<tr><th scope="row">{{ row.label }}{% if row.relevance %}&nbsp;{{ help("relevance-" ~ test_number ~ "-" ~ loop.index, "?", "Why " ~ row.label ~ " is important", row.relevance) }}{% endif %} <small>{{ row.unit }}, {{ row.better }} is better</small></th>
 {% for tool in tools %}
 {% set cell = row.cells[tool] if tool in row.cells else none %}
-<td class="number">{% if not cell %}-{% elif cell.mark == "best" %}<strong>{{ cell.text }}</strong>{% elif cell.mark == "second-best" %}<u>{{ cell.text }}</u>{% else %}{{ cell.text }}{% endif %}</td>
+<td class="number">{% if not cell %}-{% elif cell.mark == "best" %}<strong>{{ cell.text }}</strong>{% elif cell.mark == "second-best" %}<u>{{ cell.text }}</u>{% else %}{{ cell.text }}{% endif %}{% if cell and tool in test.warnings %}&nbsp;{{ help("warning-" ~ test_number ~ "-" ~ row_number ~ "-" ~ loop.index, "⚠", "Warning for " ~ tool, test.warnings[tool]) }}{% endif %}</td>
 {% endfor %}
 </tr>
 {% endfor %}

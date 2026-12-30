@@ -615,6 +615,7 @@ let
             relevance_description = metric.relevanceDescription;
           }) test.metrics;
           inherit (test) features;
+          result_version = test.resultVersion;
           sizes = lib.mapAttrs (_: size: {
             machine_sets = size.machineSets;
             inputs_per_machine_set = size.inputsPerMachineSet;
@@ -638,6 +639,7 @@ let
               in
               {
                 inherit (test) name description;
+                result_version = test.resultVersion;
                 relevance_descriptions =
                   lib.mapAttrs (_: metric: metric.relevanceDescription) test.metrics
                   // lib.optionalAttrs (test.features != { }) {

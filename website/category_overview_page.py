@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Literal
 
 from agent.benchmark_definition import Metric
-from agent.comparison import ComparisonStatement, required_ratio
-from agent.measure_again import MergedRun
-from agent.result_folders import LoadedRun
-from website.comparison_page_json import SOURCE_LABELS, tool_metric_summary
+from agent.comparison import ComparisonStatement
+from agent.result_folders import PUBLISHED_SOURCES
+from agent.tool_run_comparison import ResultSelections, TestToolResults
+from website.comparison_page_json import SOURCE_LABELS, results_badge_text, tool_metric_summary
 from website.render_pages import render_page
 from website.run_report import FEATURE_TABLE_KEY, feature_support_table_rows
 
@@ -33,13 +33,22 @@ class MeasuredTableRow:
     cells: Mapping[str, ToolCell]
 
 
-def metric_better_and_close_pairs(run: LoadedRun, name: str, metric: Metric) -> set[tuple[str, str]]:
-    limit = required_ratio(metric, run.compare_repeated_tool().get(name))
-    if math.isinf(limit):
-        return set()
+@dataclass(frozen=True)
+class TestResultBlock:
+    name: str
+    link: str
+    visible_for_switch_position: str | None
+    dates: str
+    badge: str | None
+    all_tools_warning: str
+    warnings: Mapping[str, str]
+    rows: Sequence[MeasuredTableRow]
+
+
+def metric_better_and_close_pairs(results: TestToolResults, name: str, metric: Metric) -> set[tuple[str, str]]:
     pairs = set()
-    for item in run.compare_tools():
-        if item.metric != name:
+    for item in results.comparisons:
+        if item.metric != name or math.isinf(item.required_ratio):
             continue
         tools = (item.first_tool, item.second_tool)
         match item.statement:
@@ -50,9 +59,9 @@ def metric_better_and_close_pairs(run: LoadedRun, name: str, metric: Metric) -> 
             case ComparisonStatement.NO_RELEVANT_DIFFERENCE:
                 pairs |= {tools, tools[::-1]}
             case ComparisonStatement.SINGLE_MACHINE_SET if item.ratio is not None:
-                if max(item.ratio, 1 / item.ratio) > limit:
+                if max(item.ratio, 1 / item.ratio) > item.required_ratio:
                     pairs.add(tools if (item.ratio < 1) == (metric.better == "lower") else tools[::-1])
-                elif limit <= metric.smallest_relevant_difference_ratio:
+                elif item.required_ratio <= metric.smallest_relevant_difference_ratio:
                     pairs |= {tools, tools[::-1]}
     return pairs
 
@@ -83,38 +92,51 @@ def tool_result_text(value: str | None, failed: int, total: int) -> str:
     return f"{value} ({failed} of {total} failed)" if failed else value
 
 
-def metric_table_row(run: LoadedRun, name: str, metric: Metric, relevance: str) -> MeasuredTableRow:
-    failed = {measurement.tool for measurement in run.measurements if measurement.failure is not None}
-    marks = mark_top_two_tools(run.benchmark.tools.keys() - failed, metric_better_and_close_pairs(run, name, metric))
-    cells = {}
-    for tool in run.benchmark.tools:
-        own = [measurement for measurement in run.measurements if measurement.tool == tool]
-        summary = tool_metric_summary(tool, own, name, metric, is_noisy=False)
-        value = None if summary["median"] is None else summary["text"]["median"]
-        cells[tool] = ToolCell(tool_result_text(value, summary["failed"], len(own)), marks.get(tool))
+def metric_table_row(results: TestToolResults, name: str, metric: Metric, relevance: str) -> MeasuredTableRow:
+    summaries = {
+        tool: tool_metric_summary(tool, results.tool_metric_values(tool, name) or [], name, metric, is_noisy=False)
+        for tool in results.runs
+    }
+    comparable = [
+        tool for tool in results.largest_tool_group if summaries[tool]["successful"] and not summaries[tool]["failed"]
+    ]
+    marks = mark_top_two_tools(comparable, metric_better_and_close_pairs(results, name, metric))
+    cells = {
+        tool: ToolCell(
+            tool_result_text(
+                summary["text"]["median"] if summary["successful"] else None,
+                summary["failed"],
+                summary["successful"] + summary["failed"],
+            ),
+            marks.get(tool),
+        )
+        for tool, summary in summaries.items()
+    }
     return MeasuredTableRow(name.replace("_", " "), metric.unit, metric.better, relevance, cells)
 
 
-def feature_table_row(run: LoadedRun, relevance: str) -> MeasuredTableRow:
-    features = feature_support_table_rows(run)
-    supported = {
-        tool: sum(
-            not (result["error"] or result["partial_reason"])
-            for result in (row["tools"][tool] for row in features)
-        )
-        for tool in run.benchmark.tools
-        if all(row["tools"][tool]["measurements"] for row in features)
+def feature_table_row(results: TestToolResults, relevance: str) -> MeasuredTableRow:
+    features = feature_support_table_rows(results)
+    checked = {
+        tool: [row["tools"][tool] for row in features if row["tools"][tool]["measurements"]] for tool in results.runs
     }
-    own = {tool: [item for item in run.measurements if item.tool == tool] for tool in run.benchmark.tools}
+    supported = {
+        tool: sum(not (result["error"] or result["partial_reason"]) for result in own) for tool, own in checked.items()
+    }
+    values = {
+        tool: None if not own else f"{supported[tool]}{f' of {len(own)}' if len(own) < len(features) else ''}"
+        for tool, own in checked.items()
+    }
+    own = {tool: [item for item in run.measurements if item.tool == tool] for tool, run in results.runs.items()}
     failed = {tool: sum(item.failure is not None for item in items) for tool, items in own.items()}
-    comparable = [tool for tool in supported if not failed[tool]] if run.description.finished else []
+    comparable = [tool for tool, own_checked in checked.items() if len(own_checked) == len(features) and not failed[tool]]
     marks = mark_top_two_tools(
         comparable,
         [(first, second) for first in comparable for second in comparable if supported[first] >= supported[second]],
     )
     cells = {
         tool: ToolCell(
-            tool_result_text(str(supported[tool]) if tool in supported else None, failed[tool], len(items)),
+            tool_result_text(values[tool], failed[tool], len(items)),
             marks.get(tool),
         )
         for tool, items in own.items()
@@ -122,26 +144,16 @@ def feature_table_row(run: LoadedRun, relevance: str) -> MeasuredTableRow:
     return MeasuredTableRow("fully supported features", f"of {len(features)}", "higher", relevance, cells)
 
 
-def measured_test_table_rows(run: LoadedRun, relevance_descriptions: Mapping[str, str]) -> list[MeasuredTableRow]:
-    benchmark = run.benchmark
+def measured_test_table_rows(
+    results: TestToolResults, relevance_descriptions: Mapping[str, str]
+) -> list[MeasuredTableRow]:
     rows = [
-        metric_table_row(run, name, metric, relevance_descriptions.get(name, metric.relevance_description))
-        for name, metric in sorted(benchmark.metrics.items())
+        metric_table_row(results, name, metric, relevance_descriptions.get(name, metric.relevance_description))
+        for name, metric in sorted(results.metrics.items())
     ]
-    if not benchmark.features:
+    if not results.features:
         return rows
-    return [feature_table_row(run, relevance_descriptions.get(FEATURE_TABLE_KEY, "")), *rows]
-
-
-def runs_with_new_tools(runs: Sequence[MergedRun]) -> list[MergedRun]:
-    chosen: list[MergedRun] = []
-    shown: set[str] = set()
-    for run in runs:
-        measured = {item.tool for item in run.measurements if item.failure is None} & set(run.benchmark.tools)
-        if not chosen or measured - shown:
-            chosen.append(run)
-            shown |= measured
-    return chosen
+    return [feature_table_row(results, relevance_descriptions.get(FEATURE_TABLE_KEY, "")), *rows]
 
 
 def write_benchmark_type_page(
@@ -150,23 +162,42 @@ def write_benchmark_type_page(
     heading: str,
     test_names: Mapping[str, str],
     relevance_descriptions: Mapping[str, Mapping[str, str]],
-    runs_of_tests: Mapping[str, Sequence[MergedRun]],
+    results_of_tests: Mapping[str, ResultSelections],
     tools: Collection[str],
 ) -> None:
-    measured = [
-        {
-            "name": name,
-            "link": f"{test}/index.html" if number == 0 else f"../runs/{run.description.name}/index.html",
-            "run": run.description,
-            "later_runs_by_tool": run.later_runs_by_tool,
-            "test_code_versions": run.test_code_versions(),
-            "rows": measured_test_table_rows(run, relevance_descriptions[test]),
-        }
-        for test, name in test_names.items()
-        for number, run in enumerate(runs_with_new_tools(runs_of_tests.get(test, [])))
-    ]
+    has_published = any(selections.published for selections in results_of_tests.values())
+    blocks = []
+    for test, name in test_names.items():
+        if test not in results_of_tests:
+            continue
+        for position, results in results_of_tests[test].page_results_by_published_only_switch(has_published).items():
+            started = [run.description.started[:10] for run in results.distinct_runs_newest_first] if results else []
+            warnings = results.warning_reasons() if results else {}
+            shared = [
+                reason
+                for reason in next(iter(warnings.values()), [])
+                if results and all(reason in warnings.get(tool, []) for tool in results.runs)
+            ]
+            blocks.append(
+                TestResultBlock(
+                    name=name,
+                    link=f"{test}/index.html",
+                    visible_for_switch_position=position,
+                    dates=" to ".join(dict.fromkeys([started[-1], started[0]])) if started else "",
+                    badge=results_badge_text(results) if results else None,
+                    all_tools_warning=". ".join(shared),
+                    warnings={
+                        tool: ". ".join(own)
+                        for tool, reasons in warnings.items()
+                        if (own := [reason for reason in reasons if reason not in shared])
+                    },
+                    rows=measured_test_table_rows(results, relevance_descriptions[test]) if results else [],
+                )
+            )
     unmeasured = [
-        {"name": name, "link": f"{test}/index.html"} for test, name in test_names.items() if not runs_of_tests.get(test)
+        {"name": name, "link": f"{test}/index.html"}
+        for test, name in test_names.items()
+        if test not in results_of_tests
     ]
     (output / type_name / "index.html").write_text(
         render_page(
@@ -174,9 +205,10 @@ def write_benchmark_type_page(
             "../",
             heading=heading,
             tools=sorted(tools),
-            measured=measured,
+            blocks=blocks,
+            show_published_only_switch=any(block.visible_for_switch_position for block in blocks),
             unmeasured=unmeasured,
-            source_labels=SOURCE_LABELS,
+            published_labels=[SOURCE_LABELS[source] for source in PUBLISHED_SOURCES],
             breadcrumbs=[("All tests", "index.html")],
         )
     )

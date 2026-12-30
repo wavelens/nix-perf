@@ -7,11 +7,11 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum, auto
 from itertools import combinations
-from statistics import fmean, median, stdev
+from statistics import fmean, median, stdev, variance
 
 from scipy.stats import t as student_t
 
-from agent.benchmark_definition import DuplicateToolLabels, Metric
+from agent.benchmark_definition import Metric
 from agent.measurements import Measurement
 
 CONFIDENCE_LEVEL = 0.95
@@ -25,6 +25,7 @@ class ComparisonStatement(StrEnum):
     FAILED_MEASUREMENTS = auto()
     NOISE_MEASUREMENTS_UNAVAILABLE = auto()
     SINGLE_MACHINE_SET = auto()
+    NOT_COMPARABLE = auto()
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,7 @@ class ToolComparison:
     lower: float | None
     upper: float | None
     statement: ComparisonStatement
+    required_ratio: float
 
     @property
     def largest_allowed_ratio(self) -> float:
@@ -55,6 +57,22 @@ def ratio_confidence_interval(log_ratios: Sequence[float]) -> tuple[float, float
         return math.exp(center), 0.0, math.inf
     quantile = student_t.ppf((1 + CONFIDENCE_LEVEL) / 2, count - 1)
     margin = float(quantile) * stdev(log_ratios) / math.sqrt(count)
+    return math.exp(center), math.exp(center - margin), math.exp(center + margin)
+
+
+def independent_ratio_confidence_interval(
+    first_logs: Sequence[float], second_logs: Sequence[float]
+) -> tuple[float, float, float]:
+    """Welch's t-interval for the ratio of two geometric means from different computers."""
+    center = fmean(first_logs) - fmean(second_logs)
+    if min(len(first_logs), len(second_logs)) < 2:
+        return math.exp(center), 0.0, math.inf
+    parts = [(variance(logs) / len(logs), len(logs) - 1) for logs in (first_logs, second_logs)]
+    total = sum(part for part, _ in parts)
+    if total == 0:
+        return math.exp(center), math.exp(center), math.exp(center)
+    degrees_of_freedom = total**2 / sum(part**2 / degrees for part, degrees in parts)
+    margin = float(student_t.ppf((1 + CONFIDENCE_LEVEL) / 2, degrees_of_freedom)) * math.sqrt(total)
     return math.exp(center), math.exp(center - margin), math.exp(center + margin)
 
 
@@ -80,34 +98,68 @@ def pick_statement_from_ratio_interval(
     return ComparisonStatement.UNCLEAR
 
 
+def build_tool_comparison(
+    metric_name: str,
+    metric: Metric,
+    first: str,
+    second: str,
+    interval: tuple[float, float, float],
+    machine_sets: int,
+    limit: float,
+) -> ToolComparison:
+    ratio, lower, upper = interval
+    if machine_sets == 1:
+        statement = ComparisonStatement.SINGLE_MACHINE_SET
+        return ToolComparison(metric_name, first, second, ratio, None, None, statement, limit)
+    if math.isinf(limit):
+        statement = ComparisonStatement.NOISE_MEASUREMENTS_UNAVAILABLE
+        return ToolComparison(metric_name, first, second, None, None, None, statement, limit)
+    statement = pick_statement_from_ratio_interval(lower, upper, metric, limit)
+    return ToolComparison(metric_name, first, second, ratio, lower, upper, statement, limit)
+
+
 def compare_measurements(
+    metric_name: str,
+    metric: Metric,
+    first: str,
+    second: str,
+    measurements: Sequence[Measurement],
+    is_complete: bool,
+    limit: float,
+) -> ToolComparison:
+    own = {tool: [item for item in measurements if item.tool == tool] for tool in (first, second)}
+    if not is_complete or any(item.failure is not None for items in own.values() for item in items):
+        statement = ComparisonStatement.FAILED_MEASUREMENTS
+        return ToolComparison(metric_name, first, second, None, None, None, statement, limit)
+    first_medians = median_metric_by_machine_set_and_input(own[first], metric_name)
+    second_medians = median_metric_by_machine_set_and_input(own[second], metric_name)
+    log_ratios = [
+        fmean(math.log(value / second_medians[number][key]) for key, value in inputs.items())
+        for number, inputs in sorted(first_medians.items())
+    ]
+    interval = ratio_confidence_interval(log_ratios)
+    return build_tool_comparison(metric_name, metric, first, second, interval, len(log_ratios), limit)
+
+
+def compare_across_runs(
     metric_name: str,
     metric: Metric,
     first: str,
     first_measurements: Sequence[Measurement],
     second: str,
     second_measurements: Sequence[Measurement],
-    is_complete: bool,
     limit: float,
 ) -> ToolComparison:
-    first_own = [item for item in first_measurements if item.tool == first]
-    second_own = [item for item in second_measurements if item.tool == second]
-    if not is_complete or any(item.failure is not None for item in (*first_own, *second_own)):
-        return ToolComparison(metric_name, first, second, None, None, None, ComparisonStatement.FAILED_MEASUREMENTS)
-    first_medians = median_metric_by_machine_set_and_input(first_own, metric_name)
-    second_medians = median_metric_by_machine_set_and_input(second_own, metric_name)
-    log_ratios = [
-        fmean(math.log(value / second_medians[number][key]) for key, value in inputs.items())
-        for number, inputs in sorted(first_medians.items())
-    ]
-    ratio, lower, upper = ratio_confidence_interval(log_ratios)
-    if len(log_ratios) == 1:
-        return ToolComparison(metric_name, first, second, ratio, None, None, ComparisonStatement.SINGLE_MACHINE_SET)
-    if math.isinf(limit):
-        statement = ComparisonStatement.NOISE_MEASUREMENTS_UNAVAILABLE
-        return ToolComparison(metric_name, first, second, None, None, None, statement)
-    statement = pick_statement_from_ratio_interval(lower, upper, metric, limit)
-    return ToolComparison(metric_name, first, second, ratio, lower, upper, statement)
+    first_logs, second_logs = (
+        [
+            fmean(map(math.log, inputs.values()))
+            for inputs in median_metric_by_machine_set_and_input(measurements, metric_name).values()
+        ]
+        for measurements in (first_measurements, second_measurements)
+    )
+    interval = independent_ratio_confidence_interval(first_logs, second_logs)
+    machine_sets = min(len(first_logs), len(second_logs))
+    return build_tool_comparison(metric_name, metric, first, second, interval, machine_sets, limit)
 
 
 def compare_tool_pairs(
@@ -119,9 +171,7 @@ def compare_tool_pairs(
 ) -> list[ToolComparison]:
     limits = {name: required_ratio(metric, noise_checks.get(name)) for name, metric in metrics.items()}
     return [
-        compare_measurements(
-            name, metrics[name], first, measurements, second, measurements, is_complete, limits[name]
-        )
+        compare_measurements(name, metrics[name], first, second, measurements, is_complete, limits[name])
         for name in sorted(metrics)
         for first, second in combinations(tools, 2)
     ]

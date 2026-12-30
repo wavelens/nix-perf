@@ -37,11 +37,25 @@ def write_report(run: LoadedRun, folder: Path) -> str:
     return (folder / "index.html").read_text()
 
 
-def report_data(run: LoadedRun, folder: Path) -> dict[str, Any]:
-    found = re.search(r'id="page-data">(.*?)</script>', write_report(run, folder), re.DOTALL)
+def page_data(page: Path) -> dict[str, Any]:
+    found = re.search(r'id="page-data">(.*?)</script>', page.read_text(), re.DOTALL)
     assert found is not None
     data: dict[str, Any] = json.loads(found[1])
     return data
+
+
+def report_data(run: LoadedRun, folder: Path) -> dict[str, Any]:
+    write_report(run, folder)
+    data: dict[str, Any] = page_data(folder / "index.html")["newest"]
+    return data
+
+
+def started_at(run: LoadedRun, started: str) -> LoadedRun:
+    return replace(run, description=replace(run.description, started=started))
+
+
+def single_tool_changes(tool: str, **changes: Any) -> dict[str, Any]:
+    return {**tool_changes(tool), "duplicate_tool": tool, **changes}
 
 
 def linked_pages(page: Path) -> list[Path]:
@@ -194,7 +208,7 @@ def test_report_says_why_tools_are_not_compared(
 def test_noisy_report_compares_with_the_noise(tmp_path: Path, make_run: MakeRun) -> None:
     data = report_data(make_run({**SECONDS, "gradient-duplicate": 1.3}), tmp_path)
     metric = data["metrics"]["seconds"]
-    assert metric["requiredRatio"] == pytest.approx(1.3, rel=0.01)
+    assert metric["comparisons"][0]["requiredRatio"] == pytest.approx(1.3, rel=0.01)
     assert "gradient differ by up to 1.3" in metric["repeatToolNoiseCheck"]
     assert "Only larger differences" in metric["repeatToolNoiseCheck"]
     assert "gradient needs 50% fewer seconds than hydra" in sentences(data)
@@ -299,23 +313,21 @@ def test_website_links_every_run(tmp_path: Path, make_run: MakeRun) -> None:
     page = site / "scheduler/chain/index.html"
     assert page in linked_pages(site / "index.html")
     official = site / "runs/2026-12-25-scheduler-chain"
-    assert {official / "index.html", official / "run.json", site / "runs/other/run.json"} & set(linked_pages(page)) == {
-        official / "index.html",
-        site / "runs/other/run.json",
-    }
+    shown_files = {official / "index.html", official / "run.json", site / "runs/other/run.json"}
+    assert shown_files <= set(linked_pages(page))
     assert page in linked_pages(official / "index.html")
     for path in site.rglob("*.html"):
         assert all(link.is_file() for link in linked_pages(path))
 
 
-def test_website_prefers_larger_local_runs(tmp_path: Path, make_run: MakeRun) -> None:
+def test_website_shows_newest_local_run(tmp_path: Path, make_run: MakeRun) -> None:
     benchmark = create_tool_folders(tmp_path / "benchmark")
     for name, size, started in (("larger", "small", "2030-01-01T10:20:00Z"), ("newer", "single", "2030-01-02T11:30:00Z")):
         run = make_run(SECONDS, name=name, size=size)
         copy_run_to_local_results(replace(run, description=replace(run.description, started=started)), benchmark)
     build_website(TYPES, benchmark, tmp_path / "site")
     page = (tmp_path / "site/scheduler/chain/index.html").read_text()
-    assert "2030-01-02 11:30 UTC, size single" in page and "2030-01-01 10:20 UTC" not in page
+    assert "2030-01-01 10:20 UTC, size small" in page and "2030-01-02 11:30 UTC" not in page
 
 
 def test_website_prefers_official_runs_over_newer_local_ones(tmp_path: Path, make_run: MakeRun) -> None:
@@ -420,11 +432,11 @@ def test_overview_marks_best_and_second_best_results(
     assert rows == [expected]
 
 
-def test_overview_marks_nothing_in_stopped_runs(tmp_path: Path, make_run: MakeRun) -> None:
+def test_website_rejects_stopped_runs(tmp_path: Path, make_run: MakeRun) -> None:
     run = make_run(SECONDS)
     replace(run, description=replace(run.description, finished=None)).write(tmp_path / "run")
-    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
-    assert "<strong>" not in (tmp_path / "site/scheduler/index.html").read_text()
+    with pytest.raises(ValueError, match="did not finish"):
+        build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
 
 
 def test_overview_marks_agree_with_the_comparison_of_each_input(tmp_path: Path, make_run: MakeRun) -> None:
@@ -532,18 +544,142 @@ def test_overview_shows_failed_and_missing_results(tmp_path: Path, make_run: Mak
     assert overview_rows(tmp_path / "site") == [["1.00", "failed", "-"]]
 
 
-def test_overview_adds_older_runs_only_for_new_tools(tmp_path: Path, make_run: MakeRun) -> None:
+def test_overview_combines_newest_run_of_every_tool(tmp_path: Path, make_run: MakeRun) -> None:
     folders = [tmp_path / name for name in ("newest", "repeated", "other-tool")]
     for number, folder in enumerate(folders):
         run = make_run(SECONDS, name=folder.name)
         if folder.name == "other-tool":
-            changes = {**tool_changes("nix"), "duplicate_tool": "nix"}
-            run = make_run({"nix": 3.0, "nix-duplicate": 3.0}, name=folder.name, changes=changes)
-        replace(run, description=replace(run.description, started=f"2030-01-0{9 - number}T00:00:00Z")).write(folder)
+            run = make_run({"nix": 0.5, "nix-duplicate": 0.5}, name=folder.name, changes=single_tool_changes("nix"))
+        started_at(run, f"2030-01-0{9 - number}T00:00:00Z").write(folder)
     build_website(TYPES, tmp_path / "none", tmp_path / "site", folders)
-    assert overview_rows(tmp_path / "site") == [["<strong>1.00</strong>", "<u>2.00</u>", "-"], ["-", "-", "3.00"]]
-    links = linked_pages(tmp_path / "site/scheduler/index.html")
-    assert (tmp_path / "site/runs/other-tool/index.html").resolve() in links
+    assert overview_rows(tmp_path / "site") == [["<u>1.00</u>", "2.00", "<strong>0.500</strong>"]]
+    assert "2030-01-07 to 2030-01-09" in (tmp_path / "site/scheduler/index.html").read_text()
+    page = tmp_path / "site/scheduler/chain/index.html"
+    linked = linked_pages(page)
+    assert all((tmp_path / f"site/runs/{folder.name}/index.html").resolve() in linked for folder in folders)
+    assert "nix needs 50% fewer seconds than gradient" in sentences(page_data(page)["newest"])
+
+
+@pytest.mark.parametrize(
+    ("changes", "facts"),
+    [({"result_version": 2}, {}), ({"timeout_seconds": 9}, {"cpu_model": "Other CPU"})],
+)
+def test_different_test_versions_and_computers_are_not_compared(
+    tmp_path: Path, make_run: MakeRun, changes: dict[str, Any], facts: dict[str, Any]
+) -> None:
+    make_run(SECONDS, name="both").write(tmp_path / "both")
+    run = make_run({"nix": 0.5, "nix-duplicate": 0.5}, name="nix", changes=single_tool_changes("nix", **changes))
+    changed = replace(run, environment={number: {**own, **facts} for number, own in run.environment.items()})
+    started_at(changed, "2030-01-01T00:00:00Z").write(tmp_path / "nix")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "both", tmp_path / "nix"])
+    data = page_data(tmp_path / "site/scheduler/chain/index.html")["newest"]
+    statements = {tuple(item["tools"]): item["statement"] for item in data["metrics"]["seconds"]["comparisons"]}
+    assert statements[("gradient", "nix")] == statements[("hydra", "nix")] == "not_comparable"
+    assert statements[("gradient", "hydra")] == "better"
+    first, second = overview_rows(tmp_path / "site")[0][:2]
+    assert first.startswith("<strong>1.00</strong>") and second.startswith("<u>2.00</u>")
+    is_older = {tool["name"]: "older version" in tool["warning"] for tool in data["tools"]}
+    assert is_older == {"gradient": "result_version" in changes, "hydra": "result_version" in changes, "nix": False}
+
+
+def official_run_with_newer_local_hydra(folder: Path, make_run: MakeRun) -> Path:
+    benchmark = create_tool_folders(folder)
+    copy_results_to_tool_folders(make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED), benchmark)
+    local = make_run({"hydra": 0.5, "hydra-duplicate": 0.5}, name="local", changes=single_tool_changes("hydra"))
+    copy_run_to_local_results(started_at(local, "2030-01-01T00:00:00Z"), benchmark)
+    return benchmark
+
+
+def test_published_only_switch_changes_newest_run_of_a_tool(tmp_path: Path, make_run: MakeRun) -> None:
+    benchmark = official_run_with_newer_local_hydra(tmp_path / "benchmark", make_run)
+    build_website(TYPES, benchmark, tmp_path / "site")
+    page = tmp_path / "site/scheduler/chain/index.html"
+    data = page_data(page)
+    assert [data[key]["metrics"]["seconds"]["tools"]["hydra"]["text"]["median"] for key in ("published", "newest")] == [
+        "2.00",
+        "0.500",
+    ]
+    assert [[bool(tool["warning"]) for tool in data[key]["tools"]] for key in ("published", "newest")] == [
+        [False, False],
+        [False, True],
+    ]
+    assert 'id="published-only"' in page.read_text()
+    overview = (tmp_path / "site/scheduler/index.html").read_text()
+    assert overview.count("data-results=") == 2 and "Partly published" in overview
+    assert overview.count(">⚠</button>") == 1
+
+
+def test_switch_is_missing_without_a_difference(tmp_path: Path, make_run: MakeRun) -> None:
+    make_run(SECONDS).write(tmp_path / "run")
+    build_website(TYPES, tmp_path / "none", tmp_path / "local", [tmp_path / "run"])
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    copy_results_to_tool_folders(make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED), benchmark)
+    build_website(TYPES, benchmark, tmp_path / "official")
+    for site in ("local", "official"):
+        page = (tmp_path / site / "scheduler/chain/index.html").read_text()
+        assert "published-only" not in page and "data-results" not in page
+        assert "published-only" not in (tmp_path / site / "scheduler/index.html").read_text()
+
+
+def test_overview_hides_local_results_of_unpublished_tests(tmp_path: Path, make_run: MakeRun) -> None:
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    copy_results_to_tool_folders(make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED), benchmark)
+    copy_run_to_local_results(make_run(SECONDS, name="other", changes={"test": "other"}), benchmark)
+    build_website(TYPES, benchmark, tmp_path / "site")
+    overview = (tmp_path / "site/scheduler/index.html").read_text()
+    hidden = re.search(r'<tbody data-results="published">(.*?)</tbody>', overview, re.DOTALL)
+    assert hidden is not None and "No published results yet" in hidden[1] and "<td" not in hidden[1]
+
+
+def test_runs_of_different_sizes_are_compared(tmp_path: Path, make_run: MakeRun) -> None:
+    sizes = {"full": {"machine_sets": 5, "inputs_per_machine_set": 4, "repetitions": 1}}
+    make_run(SECONDS, name="both").write(tmp_path / "both")
+    changes = single_tool_changes("nix", sizes=sizes)
+    make_run({"nix": 0.5, "nix-duplicate": 0.5}, size="full", name="nix", changes=changes).write(tmp_path / "nix")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "both", tmp_path / "nix"])
+    data = page_data(tmp_path / "site/scheduler/chain/index.html")["newest"]
+    assert "nix needs 50% fewer seconds than gradient" in sentences(data)
+
+
+def test_new_metric_of_one_tool_keeps_the_other_metrics(tmp_path: Path, make_run: MakeRun) -> None:
+    make_run(SECONDS, name="both").write(tmp_path / "both")
+    metric = {"unit": "seconds", "better": "lower", "smallest_relevant_difference": 0.05}
+    changes = single_tool_changes("hydra", metrics={"other": metric})
+    run = make_run({"hydra": 2.0, "hydra-duplicate": 2.0}, name="hydra", changes=changes)
+    other = replace(run, measurements=[replace(item, metrics={"other": 7.0}) for item in run.measurements])
+    started_at(other, "2030-01-01T00:00:00Z").write(tmp_path / "hydra")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "both", tmp_path / "hydra"])
+    assert overview_rows(tmp_path / "site") == [["-", "7.00"], ["1.00", "-"]]
+
+
+def test_outdated_results_are_marked_before_a_new_run(tmp_path: Path, make_run: MakeRun) -> None:
+    make_run(SECONDS).write(tmp_path / "run")
+    description = DescribedTest("Build chain", "Builds a chain.", result_version=2)
+    types = {"scheduler": BenchmarkType(["gradient", "hydra"], {"chain": description})}
+    build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / "run"])
+    for page in ("scheduler/index.html", "scheduler/chain/index.html"):
+        assert "older version of the test" in (tmp_path / "site" / page).read_text()
+
+
+def test_official_run_of_one_tool(tmp_path: Path, make_run: MakeRun) -> None:
+    seconds = {"hydra": 2.0, "hydra-duplicate": 2.0}
+    run = make_run(seconds, size="full", source=RunSource.AWS_PUBLISHED, changes=single_tool_changes("hydra"))
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    own = replace(run, description=replace(run.description, app="scheduler-hydra-chain"))
+    copy_results_to_tool_folders(own, benchmark)
+    build_website(TYPES, benchmark, tmp_path / "site")
+    assert overview_rows(tmp_path / "site") == [["-", "2.00"]]
+
+
+def test_removed_run_fields_are_only_accepted_empty(tmp_path: Path, make_run: MakeRun) -> None:
+    make_run(SECONDS).write(tmp_path / "run")
+    path = tmp_path / "run/run.json"
+    stored = json.loads(path.read_text())
+    path.write_text(json.dumps({**stored, "prior_complete_run": None, "rechecked_tool": None}))
+    assert load_run_folder(tmp_path / "run").description == make_run(SECONDS).description
+    path.write_text(json.dumps({**stored, "prior_complete_run": "other"}))
+    with pytest.raises(ValueError, match="prior_complete_run"):
+        load_run_folder(tmp_path / "run")
 
 
 def test_overview_counts_fully_supported_features(tmp_path: Path, make_run: MakeRun) -> None:

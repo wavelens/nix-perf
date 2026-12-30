@@ -1,34 +1,39 @@
 {% extends "base.html" %}
+{% macro visibility(position) %}{% if position %} data-results="{{ position }}"{% endif %}{% endmacro %}
 {% block title %}{{ name }} - nix-perf{% endblock %}
-{% block description %}{{ benchmark.description }}{% endblock %}
+{% block description %}{{ description }}{% endblock %}
 {% block content %}
 <h1>{{ name }}</h1>
 <h2 class="short-heading">Testing setup</h2>
-<p class="description">{{ benchmark.description }}</p>
+<p class="description">{{ description }}</p>
+{% if show_published_only_switch %}
+{% include "published_only_switch.html" %}
+{% endif %}
+{% for position, view in views.items() %}
+<section{{ visibility(position) }}>
 <p class="facts">
-<span class="badge{{ " example" if run.source not in published_sources }}">{{ source_labels[run.source] }}</span>
-{% if not run.finished %}
+<span class="badge{{ " example" if view.badge not in published_labels }}">{{ view.badge }}</span>
+{% for run in view.runs %}
+{% if not run.description.finished %}
 <span class="badge example">Stopped early</span>
 {% endif %}
-<span>{{ measurement_count }} measurement{{ "s" if measurement_count != 1 }}, {{ run.started[:10] }}</span>
-{% for tool, later in later_runs_by_tool | dictsort %}
-<span>{% if site_root %}<a href="{{ site_root }}runs/{{ later.name }}/index.html">{% endif %}{{ tool }} measured on {{ later.started[:10] }}{% if tool in test_code_versions %} with test code version {{ test_code_versions[tool] }}{% endif %}{% if site_root %}</a>{% endif %}</span>
+<span>{% if view.runs | length > 1 %}<a href="{{ site_root }}runs/{{ run.description.name }}/index.html">{{ run.tools | join(", ") }}</a>: {% endif %}{{ run.measurement_count }} measurement{{ "s" if run.measurement_count != 1 }}, {{ run.description.started[:10] }}</span>
 {% endfor %}
 </p>
-{% for sentence in difference_sentences %}
-<p class="result-warning">{{ sentence }}</p>
+{% for reason, tools in view.tools | selectattr("warning") | groupby("warning") %}
+<p class="result-warning">⚠ {% if tools | length < view.tools | length %}{{ tools | map(attribute="name") | join(", ") }}: {% endif %}{{ reason }}.</p>
 {% endfor %}
 
-{% if feature_rows %}
+{% if view.feature_rows %}
 {% if features_relevance %}
 <h2 class="short-heading">Why it is important</h2>
 <p class="description">{{ features_relevance }}</p>
 {% endif %}
 <div class="panel scroll features">
 <table>
-<thead><tr><th>Feature</th>{% for name, tool in benchmark.tools | dictsort %}<th scope="col">{{ name }}<br><small>{{ tool.version }}</small></th>{% endfor %}</tr></thead>
+<thead><tr><th>Feature</th>{% for tool in view.tools %}<th scope="col">{{ tool.name }}{% if tool.warning %} <span class="tool-warning" role="img" title="{{ tool.warning }}" aria-label="{{ tool.warning }}">⚠</span>{% endif %}<br><small>{{ tool.version }}</small></th>{% endfor %}</tr></thead>
 <tbody>
-{% for row in feature_rows %}
+{% for row in view.feature_rows %}
 <tr><th scope="row">{{ row.label }}</th>
 {% for result in row.tools.values() %}
 {% if not result.measurements %}
@@ -48,16 +53,18 @@
 </tbody>
 </table>
 </div>
-{% if feature_errors %}
+{% if view.feature_errors %}
 <section class="panel">
 <h2>Errors</h2>
-{% for label, tool, error in feature_errors %}
+{% for label, tool, error in view.feature_errors %}
 <details><summary>{{ label }}, {{ tool }}</summary><pre>{{ error }}</pre></details>
 {% endfor %}
 </section>
 {% endif %}
 {% endif %}
-{% if benchmark.metrics %}
+</section>
+{% endfor %}
+{% if has_metrics %}
 <div class="controls">
 <fieldset data-place="tools" aria-label="Tools"></fieldset>
 <label>Metric<select data-place="metric"></select></label>
@@ -94,11 +101,15 @@
 <script src="{{ page_files }}/results_graphs.js"></script>
 {% endif %}
 
-{% if failures %}
+{% for position, view in views.items() %}
+<div{{ visibility(position) }}>
+{% if view.runs | selectattr("failures") | list %}
 <section class="panel">
 <h2>Failed measurements</h2>
-{% for failure in failures %}
-<details><summary>{{ failure.tool if failure.tool in benchmark.tools else benchmark.duplicate_tool ~ " (noise check)" }}, input {{ failure.input }}</summary><pre>{{ failure.failure }}</pre></details>
+{% for run in view.runs %}
+{% for failure in run.failures %}
+<details><summary>{{ failure.tool if failure.tool in run.benchmark.tools else run.benchmark.duplicate_tool ~ " (noise check)" }}, input {{ failure.input }}</summary><pre>{{ failure.failure }}</pre></details>
+{% endfor %}
 {% endfor %}
 </section>
 {% endif %}
@@ -107,50 +118,58 @@
 <section class="panel">
 <h2>Limits</h2>
 <ul>
-{% for limit in benchmark.known_limits %}
+{% for limit in view.known_limits %}
 <li>{{ limit }}</li>
 {% endfor %}
 </ul>
 </section>
 <section class="panel">
-<h2>Repeat this run</h2>
-{% if repeat_command %}
-<pre>{{ repeat_command }}</pre>
-<button type="button" data-copy="{{ repeat_command }}">Copy</button>
-<script src="{{ page_files }}/copy_repeat_run_command.js"></script>
+<h2>Repeat {{ "these runs" if view.runs | length > 1 else "this run" }}</h2>
+{% for run in view.runs %}
+{% if view.runs | length > 1 %}
+<h3>{{ run.tools | join(", ") }}</h3>
+{% endif %}
+{% if run.repeat_command %}
+<pre>{{ run.repeat_command }}</pre>
+<button type="button" data-copy="{{ run.repeat_command }}">Copy</button>
 {% else %}
 <p>The code of this run was not committed, so nobody can repeat it.</p>
 {% endif %}
 <ul class="files">
 {% for file in raw_files %}
-<li><a href="{{ raw_files_folder }}{{ file }}" download>{{ file }}</a></li>
+<li><a href="{{ run.raw_files_folder }}{{ file }}" download>{{ file }}</a></li>
 {% endfor %}
 </ul>
+{% endfor %}
 </section>
 </div>
 
+{% for run in view.runs %}
+{% set environment = run.environment %}
+{% set size = run.size %}
 <details class="panel">
-<summary>Machines and random value</summary>
+<summary>Machines and random value{% if view.runs | length > 1 %} of {{ run.tools | join(", ") }}{% endif %}</summary>
 <dl>
-<dt>Run</dt><dd>{{ run.started[:10] }}, {{ measurement_count }} measurements: {{ size.machine_sets }} machine set{{ "s" if size.machine_sets != 1 }}, {{ size.inputs_per_machine_set }} input{{ "s" if size.inputs_per_machine_set != 1 }} each, {{ size.repetitions }} repetition{{ "s" if size.repetitions != 1 }}</dd>
+<dt>Run</dt><dd>{{ run.description.started[:10] }}, {{ run.measurement_count }} measurements: {{ size.machine_sets }} machine set{{ "s" if size.machine_sets != 1 }}, {{ size.inputs_per_machine_set }} input{{ "s" if size.inputs_per_machine_set != 1 }} each, {{ size.repetitions }} repetition{{ "s" if size.repetitions != 1 }}</dd>
 {% for facts, sets in environment.items() | groupby("1.cpu_model") %}
 <dt>Computer</dt><dd>{{ facts }}, {{ sets[0][1].cpu_threads }} CPU threads, {{ sets[0][1].memory_gib }} GiB memory</dd>
 {% endfor %}
 <dt>CPU cores</dt><dd>{{ "Unknown" if not environment else "Separate for each virtual machine" if environment.values() | selectattr("separate_cpu_cores") | list | length == environment | length else "Shared between virtual machines" }}</dd>
 <dt>At the same time</dt><dd>{{ environment.values() | map(attribute="parallel_measurements") | max if environment else 1 }}</dd>
-{% for name, machine in benchmark.machines | dictsort %}
+{% for name, machine in run.benchmark.machines | dictsort %}
 <dt>{{ name }}</dt><dd>{{ machine.vm_names | length ~ " × " if machine.vm_names | length > 1 }}{{ machine.cpu_cores }} CPU core{{ "s" if machine.cpu_cores != 1 }}, {{ machine.memory_mib }} MiB memory, {{ machine.disk_mib }} MiB disk</dd>
 {% endfor %}
-<dt>Random value</dt><dd>{{ run.random_value }}</dd>
-<dt>Chosen by</dt><dd>{% if run.random_round %}drand quicknet, round {{ run.random_round }}{% else %}the person who started the run{% endif %}</dd>
+<dt>Random value</dt><dd>{{ run.description.random_value }}</dd>
+<dt>Chosen by</dt><dd>{% if run.description.random_round %}drand quicknet, round {{ run.description.random_round }}{% else %}the person who started the run{% endif %}</dd>
 </dl>
 </details>
+{% endfor %}
 
-{% if other_runs %}
+{% if view.other_runs %}
 <h2>Other runs</h2>
 <ul class="panel tests">
-{% for other in other_runs %}
-<li><a href="{{ site_root }}runs/{{ other.name }}/index.html">{{ other.started[:10] }} {{ other.started[11:16] }} UTC, size {{ other.size }}{{ ", only some tools" if other.prior_complete_run }}
+{% for other in view.other_runs %}
+<li><a href="{{ site_root }}runs/{{ other.name }}/index.html">{{ other.started[:10] }} {{ other.started[11:16] }} UTC, size {{ other.size }}
 {% if not other.finished %}
 <small class="badge example">Stopped early</small>
 {% endif %}
@@ -158,4 +177,7 @@
 {% endfor %}
 </ul>
 {% endif %}
+</div>
+{% endfor %}
+<script src="{{ page_files }}/copy_repeat_run_command.js"></script>
 {% endblock %}

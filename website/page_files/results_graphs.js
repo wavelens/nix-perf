@@ -1,18 +1,19 @@
 /* SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io> */
 /* SPDX-License-Identifier: MIT */
 
-const run = JSON.parse(document.getElementById("page-data").textContent);
+const resultsBySwitchPosition = JSON.parse(document.getElementById("page-data").textContent);
+const publishedOnlySwitch = document.getElementById("published-only");
 const place = (name) => document.querySelector(`[data-place="${name}"]`);
 const comparisonBlockingStatements = ["failed_measurements", "noise_measurements_unavailable", "single_machine_set"];
-const metricNames = Object.keys(run.metrics);
-const toolNames = run.tools.map((tool) => tool.name);
+const allToolNames = new Set(Object.values(resultsBySwitchPosition).flatMap((results) => results.tools.map((tool) => tool.name)));
 
 const link = new URLSearchParams(location.search);
-const linkedTools = (link.get("tools") ?? "").split(",").filter((name) => toolNames.includes(name));
-const selectedNames = new Set(linkedTools.length ? linkedTools : toolNames);
-let metricName = metricNames.includes(link.get("metric")) ? link.get("metric") : metricNames[0];
+const linkedTools = (link.get("tools") ?? "").split(",").filter((name) => allToolNames.has(name));
+const unselectedNames = new Set(linkedTools.length ? [...allToolNames].filter((name) => !linkedTools.includes(name)) : []);
+let chosenMetricName = link.get("metric");
+let run, metricNames, metricName;
 
-const selectedTools = () => run.tools.filter((tool) => selectedNames.has(tool.name));
+const selectedTools = () => run.tools.filter((tool) => !unselectedNames.has(tool.name));
 
 function selectedToolsByMedian(metric) {
   const rank = ({ name }) => (metric.better === "lower" ? 1 : -1) * (metric.tools[name].median ?? NaN);
@@ -23,8 +24,9 @@ function selectedToolsByMedian(metric) {
 function writeSelectionToLink() {
   const address = new URL(location);
   address.search = "";
-  const tools = selectedTools().map((tool) => tool.name);
-  if (tools.length !== toolNames.length) address.searchParams.set("tools", tools.join());
+  const tools = [...allToolNames].filter((name) => !unselectedNames.has(name));
+  if (publishedOnlySwitch && !publishedOnlySwitch.checked) address.searchParams.set("published_only", "no");
+  if (unselectedNames.size) address.searchParams.set("tools", tools.join());
   if (metricName !== metricNames[0]) address.searchParams.set("metric", metricName);
   history.replaceState(null, "", address.href.replaceAll("%2C", ","));
 }
@@ -41,34 +43,59 @@ function markerElement(tool) {
   return marker;
 }
 
-function createControls() {
-  for (const tool of run.tools) {
-    const input = element("input", { type: "checkbox", checked: selectedNames.has(tool.name) });
-    input.addEventListener("change", () => {
-      selectedNames[input.checked ? "add" : "delete"](tool.name);
-      writeSelectionToLink();
-      update();
-    });
-    place("tools").append(element("label", { className: "tool" }, input, markerElement(tool), tool.name));
-  }
-  const select = place("metric");
-  select.closest("label").hidden = metricNames.length < 2;
-  select.append(...metricNames.map((name) => new Option(name, name, false, name === metricName)));
-  select.addEventListener("change", () => {
-    metricName = select.value;
+function warningElements({ warning }) {
+  if (!warning) return [];
+  const sign = element("span", { className: "tool-warning", title: warning, role: "img", ariaLabel: warning, textContent: "⚠" });
+  return [" ", sign];
+}
+
+function toolCheckbox(tool) {
+  const input = element("input", { type: "checkbox", checked: !unselectedNames.has(tool.name) });
+  input.addEventListener("change", () => {
+    unselectedNames[input.checked ? "delete" : "add"](tool.name);
     writeSelectionToLink();
     update();
   });
+  return element("label", { className: "tool" }, input, markerElement(tool), tool.name, ...warningElements(tool));
+}
+
+function drawPublishedResults() {
+  const { published, newest } = resultsBySwitchPosition;
+  run = publishedOnlySwitch?.checked && published ? published : newest;
+  metricNames = Object.keys(run.metrics);
+  metricName = metricNames.includes(chosenMetricName) ? chosenMetricName : metricNames[0];
+  place("tools").replaceChildren(...run.tools.map(toolCheckbox));
+  const select = place("metric");
+  select.closest("label").hidden = metricNames.length < 2;
+  select.replaceChildren(...metricNames.map((name) => new Option(name, name, false, name === metricName)));
+  writeSelectionToLink();
+  update();
 }
 
 function pairsOfSelectedTools(metric) {
-  return metric.comparisons.filter((item) => item.tools.every((name) => selectedNames.has(name)));
+  return metric.comparisons.filter((item) => item.tools.every((name) => !unselectedNames.has(name)));
 }
 
-function showComparisonSentence(metric) {
-  const tools = selectedTools();
+function largestComparableGroup(tools) {
+  const groups = Object.values(Object.groupBy(tools, (tool) => tool.comparableGroup));
+  return groups.reduce((largest, group) => (group.length > largest.length ? group : largest), []);
+}
+
+function comparisonSentence(metric) {
+  const isMeasured = ({ name }) => metric.tools[name].successful + metric.tools[name].failed > 0;
+  const measured = selectedTools().filter(isMeasured);
+  const comparable = largestComparableGroup(measured);
+  const others = measured.filter((tool) => !comparable.includes(tool)).map((tool) => tool.name);
+  const reason = "because the computers, inputs, or test versions differ";
+  if (!others.length) return sentenceOfComparableTools(metric, measured.length ? measured : selectedTools());
+  if (comparable.length === 1) return `Can't compare ${measured.map((tool) => tool.name).join(" and ")} ${reason}`;
+  return `${sentenceOfComparableTools(metric, comparable)}. Can't compare ${others.join(" and ")} with them ${reason}`;
+}
+
+function sentenceOfComparableTools(metric, tools) {
+  const names = tools.map((tool) => tool.name);
   const failing = tools.filter((tool) => metric.tools[tool.name].failed);
-  const pairs = pairsOfSelectedTools(metric);
+  const pairs = pairsOfSelectedTools(metric).filter((pair) => pair.tools.every((name) => names.includes(name)));
   const blocked = pairs.find((pair) => comparisonBlockingStatements.includes(pair.statement));
   const best = tools.find((tool) =>
     pairs
@@ -84,7 +111,7 @@ function showComparisonSentence(metric) {
   if (failing.length === 1) sentence = metric.tools[failing[0].name].sentence;
   if (!tools.length) sentence = "Select a tool";
   if (tools.length === 1) sentence = metric.tools[tools[0].name].sentence;
-  place("comparison").textContent = `${sentence}.`;
+  return sentence;
 }
 
 function showRelevance(metric) {
@@ -186,7 +213,7 @@ function drawRatios(metric) {
   const shown = pairsOfSelectedTools(metric).filter((item) => item.interval);
   place("ratio-figure").hidden = !shown.length;
   if (!shown.length) return;
-  const limit = metric.requiredRatio;
+  const limit = Math.max(...shown.map((item) => item.requiredRatio));
   const furthest = Math.max(limit ** 3, ...shown.flatMap((item) => [item.ratio, ...item.interval]).map((value) => Math.max(value, 1 / value)));
   const range = Math.log10(furthest) * 1.12;
   const ticks = [1];
@@ -262,24 +289,31 @@ function showTable(metric) {
     ...selectedToolsByMedian(metric).map((tool) => {
       const { text, successful, failed } = metric.tools[tool.name];
       const numbers = [text.median, successful ? `${text.lowest} to ${text.highest}` : "-", `${failed} of ${successful + failed}`].map((value) => element("td", { className: "number", textContent: value }));
-      return element("tr", {}, element("td", {}, markerElement(tool), tool.name), ...numbers, element("td", { textContent: tool.version }));
+      return element("tr", {}, element("td", {}, markerElement(tool), tool.name, ...warningElements(tool)), ...numbers, element("td", { textContent: tool.version }));
     }),
   );
 }
 
 function update() {
   const metric = run.metrics[metricName];
-  showComparisonSentence(metric);
+  place("comparison").textContent = `${comparisonSentence(metric)}.`;
   showNoiseCheck(metric);
   showRelevance(metric);
-  place("result").hidden = !selectedNames.size;
-  if (!selectedNames.size) return;
+  const hasSelectedTools = selectedTools().length > 0;
+  place("result").hidden = !hasSelectedTools;
+  if (!hasSelectedTools) return;
   showTable(metric);
   drawToolMeasurements(metric);
   drawRatios(metric);
   drawMachineSets(metric);
 }
 
-createControls();
+place("metric").addEventListener("change", (event) => {
+  metricName = chosenMetricName = event.target.value;
+  writeSelectionToLink();
+  update();
+});
+publishedOnlySwitch?.addEventListener("change", drawPublishedResults);
+drawPublishedResults();
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
 document.fonts.load("16px Inter").finally(update);

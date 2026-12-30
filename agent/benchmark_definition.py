@@ -66,6 +66,7 @@ class BenchmarkTest:
     sizes: Mapping[str, MeasurementSize]
     known_limits: tuple[str, ...]
     features: Mapping[str, str] = field(default_factory=dict)
+    result_version: int = 1
 
     @classmethod
     def load(cls, path: Path) -> Self:
@@ -100,6 +101,9 @@ class BenchmarkTest:
             raise ValueError(f"Unknown size {name}. Known sizes: {', '.join(sorted(self.sizes))}")
         return self.sizes[name]
 
-    def tool_with_label(self, label: str) -> Tool:
+    def tool_name_for_label(self, label: str) -> str:
         duplicate = self.duplicate_labels
-        return self.tools[duplicate.tool if duplicate and label == duplicate.duplicate else label]
+        return duplicate.tool if duplicate and label == duplicate.duplicate else label
+
+    def tool_with_label(self, label: str) -> Tool:
+        return self.tools[self.tool_name_for_label(label)]

@@ -28,6 +28,7 @@ in
 {
   name = "Missing Package Lookup Test";
   description = "Nix asks a binary cache for 10,000 packages that the cache does not have. Nix does this before every build of new packages. The cache contains ${toString uploadedSmallPackageCount} other packages of 3 KB.";
+  resultVersion = 2;
   steps = [
     ../../cache_benchmark_setup.py
     ./missing_package_lookup_steps.py

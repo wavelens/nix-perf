@@ -13,6 +13,7 @@
 {
   name = "Shared Dependency Evaluation Speed Test";
   description = "Evaluate ${toString jobCount} jobs that share ${toString jobCount} dependencies, and ${toString jobCount} jobs that each have one dependency of their own. Parallel workers often evaluate shared dependencies again.";
+  resultVersion = 2;
   steps = [
     ../../evaluator_test_steps.py
     ./flake_timing_test.py

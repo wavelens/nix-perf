@@ -14,6 +14,7 @@ in
 {
   name = "Build Result Transfer Speed Test";
   description = "One package writes 1 GiB of random text on a builder, as one file or as 8,192 files. The result is the speed at which it reaches the server.";
+  resultVersion = 2;
   steps = ./build_and_measure_transfer_speed.py;
   flake = lib-perf.writeRandomFilesJobFlakeRepo {
     inherit pkgs programs;

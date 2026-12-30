@@ -10,6 +10,7 @@
 {
   name = "Dispatch Speed Test with Many Dependencies";
   description = "Build small packages with 0, 1,000 or 5,000 dependencies that the builder already has. The results show the time per build.";
+  resultVersion = 2;
   steps = [
     ../../build_start_interval_steps.py
     ./dependency_count_steps.py

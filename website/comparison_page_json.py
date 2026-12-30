@@ -7,9 +7,10 @@ from statistics import median
 from typing import Any
 
 from agent.benchmark_definition import Metric
-from agent.comparison import ComparisonStatement, ToolComparison, required_ratio
+from agent.comparison import ComparisonStatement, ToolComparison
 from agent.measurements import Measurement
-from agent.result_folders import PUBLISHED_SOURCES, LoadedRun, RunSource
+from agent.result_folders import PUBLISHED_SOURCES, RunSource
+from agent.tool_run_comparison import TestToolResults
 
 SOURCE_LABELS = {
     RunSource.LOCAL: "Incomplete Benchmark",
@@ -42,6 +43,8 @@ def write_tool_comparison_sentence(comparison: ToolComparison, metric: Metric) -
             return f"Missing measurements for {first} and {second}"
         case ComparisonStatement.NOISE_MEASUREMENTS_UNAVAILABLE:
             return f"Can't compare {first} and {second} without a noise check"
+        case ComparisonStatement.NOT_COMPARABLE:
+            return f"Can't compare {first} and {second} because the computers, inputs, or test versions differ"
         case ComparisonStatement.SINGLE_MACHINE_SET:
             return f"One machine set is not enough to compare {first} and {second}"
         case _:
@@ -97,54 +100,64 @@ def tool_metric_summary(
     }
 
 
-def run_to_page_json(
-    run: LoadedRun, type_tools: Collection[str], relevance_descriptions: Mapping[str, str]
+def results_badge_text(results: TestToolResults) -> str:
+    published = [run.description.source.is_published for run in results.distinct_runs_newest_first]
+    if any(published) and not all(published):
+        return "Partly published"
+    return SOURCE_LABELS[results.newest_run.description.source]
+
+
+def tool_results_to_page_json(
+    results: TestToolResults, type_tools: Collection[str], relevance_descriptions: Mapping[str, str]
 ) -> dict[str, Any]:
-    benchmark = run.benchmark
-    positions = {tool: number for number, tool in enumerate(sorted({*type_tools, *benchmark.tools}), start=1)}
-    comparisons = run.compare_tools()
-    noise_checks = run.compare_repeated_tool()
-    required_ratios = {
-        name: required_ratio(metric, noise_checks.get(name)) for name, metric in benchmark.metrics.items()
-    }
-    own_measurements = {
-        tool: [measurement for measurement in run.measurements if measurement.tool == tool]
-        for tool in sorted(benchmark.tools)
-    }
+    positions = {tool: number for number, tool in enumerate(sorted({*type_tools, *results.runs}), start=1)}
+    warnings = results.warning_reasons()
+    metrics = {}
+    for name, metric in sorted(results.metrics.items()):
+        comparisons = [item for item in results.comparisons if item.metric == name]
+        noise_sentences = [
+            write_noise_sentence(noise_checks.get(name), metric, bool(comparisons))
+            for noise_checks in results.noise_check_results.values()
+        ]
+        metrics[name] = {
+            "unit": metric.unit,
+            "better": metric.better,
+            "relevance": relevance_descriptions.get(name, metric.relevance_description),
+            "tools": {
+                tool: tool_metric_summary(
+                    tool,
+                    results.tool_metric_values(tool, name) or [],
+                    name,
+                    metric,
+                    results.required_ratio(tool, name) > metric.smallest_relevant_difference_ratio,
+                )
+                for tool in sorted(results.runs)
+            },
+            "repeatToolNoiseCheck": " ".join(dict.fromkeys(filter(None, noise_sentences))) or None,
+            "comparisons": [
+                {
+                    "tools": [item.first_tool, item.second_tool],
+                    "ratio": item.ratio,
+                    "interval": None if item.lower is None else [item.lower, item.upper],
+                    "requiredRatio": None if math.isinf(item.required_ratio) else item.required_ratio,
+                    "statement": item.statement,
+                    "sentence": write_tool_comparison_sentence(item, metric),
+                }
+                for item in comparisons
+            ],
+        }
     return {
         "tools": [
             {
-                "name": name,
-                "version": tool.version,
-                "color": positions[name],
+                "name": tool,
+                "version": run.benchmark.tools[tool].version,
+                "color": positions[tool],
+                "warning": ". ".join(warnings.get(tool, [])),
+                "comparableGroup": next(
+                    number for number, tools in enumerate(results.comparable_tool_groups) if tool in tools
+                ),
             }
-            for name, tool in sorted(benchmark.tools.items())
+            for tool, run in sorted(results.runs.items())
         ],
-        "metrics": {
-            name: {
-                "unit": metric.unit,
-                "better": metric.better,
-                "relevance": relevance_descriptions.get(name, metric.relevance_description),
-                "requiredRatio": None if math.isinf(required_ratios[name]) else required_ratios[name],
-                "tools": {
-                    tool: tool_metric_summary(
-                        tool, own, name, metric, required_ratios[name] > metric.smallest_relevant_difference_ratio
-                    )
-                    for tool, own in own_measurements.items()
-                },
-                "repeatToolNoiseCheck": write_noise_sentence(noise_checks.get(name), metric, bool(comparisons)),
-                "comparisons": [
-                    {
-                        "tools": [item.first_tool, item.second_tool],
-                        "ratio": item.ratio,
-                        "interval": None if item.lower is None else [item.lower, item.upper],
-                        "statement": item.statement,
-                        "sentence": write_tool_comparison_sentence(item, metric),
-                    }
-                    for item in comparisons
-                    if item.metric == name
-                ],
-            }
-            for name, metric in sorted(benchmark.metrics.items())
-        },
+        "metrics": metrics,
     }

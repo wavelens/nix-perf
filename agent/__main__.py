@@ -22,7 +22,6 @@ from agent.aws_run import MACHINE_TYPES, REGIONS, AwsRunChoices, run_benchmarks_
 from agent.benchmark_definition import BenchmarkTest
 from agent.gradient_run import GradientRunChoices, own_nix_system, pack_results, run_benchmarks_on_gradient
 from agent.local_run import RunChoices, current_time, new_run_name, run_benchmark
-from agent.measure_again import add_later_tool_run, load_merged_run, make_rerun_benchmark
 from agent.official_run_rules import check_official_run_rules
 from agent.public_random_value import (
     fetch_round_signature,
@@ -83,20 +82,6 @@ def create_parser() -> argparse.ArgumentParser:
     run.add_argument("--interactive", metavar="TOOL", help="Start the machines of this tool and open a Python shell to control them.")
     run.add_argument("--machine-set", type=int, action="append", help="Only measure the machine set with this number.")
     run.add_argument("--random-value", type=parse_random_value, help="Value with 64 hexadecimal digits that selects the inputs and the order.")
-
-    run.add_argument(
-        "--update",
-        type=Path,
-        metavar="FOLDER",
-        help="Measure single tools again and add them to this earlier run of all tools. Needs the same computer, inputs and virtual machines.",
-    )
-    run.add_argument(
-        "--tools",
-        nargs="+",
-        metavar="TOOL",
-        help="Tools to measure again with --update. The default is every tool that is new or changed since the earlier run. "
-        "Choose the tools yourself if the test code changed.",
-    )
 
     remote = run.add_argument_group("Remote machines", "Measure on AWS or on the exec workers of a Gradient instance.")
     remote.add_argument(
@@ -235,14 +220,6 @@ def run_command(arguments: argparse.Namespace) -> None:
         raise ValueError("--parallel and --machine-set do not work together with --aws or --gradient.")
     if arguments.gradient and not (arguments.gradient_server and arguments.gradient_project):
         raise ValueError("--gradient needs --gradient-server (or GRADIENT_SERVER) and --gradient-project.")
-    if arguments.tools and not arguments.update:
-        raise ValueError("--tools needs --update.")
-    choices_of_earlier_run = (arguments.size, arguments.random_value, arguments.machine_set, arguments.parallel)
-    if arguments.update and (remote or any(choices_of_earlier_run)):
-        raise ValueError(
-            "--update uses the settings of the earlier run. "
-            "Don't combine it with --size, --random-value, --machine-set, --parallel, --aws or --gradient."
-        )
     size = arguments.size or "small"
     folder = arguments.output or Path("local-results") / new_run_name(benchmark)
     if folder.exists():
@@ -293,7 +270,6 @@ def run_command(arguments: argparse.Namespace) -> None:
                 queue_hours=arguments.gradient_queue_hours,
             )
             run = run_benchmarks_on_gradient(benchmark, description, gradient_choices, folder)
-        write_run_html_report(run, folder / "index.html")
     else:
         choices = RunChoices(
             size=size,
@@ -304,28 +280,8 @@ def run_command(arguments: argparse.Namespace) -> None:
             commit_time=app.commit_time,
             app=app.name,
         )
-        definition, earlier = arguments.definition.read_text(), None
-        if arguments.update:
-            earlier = load_merged_run(arguments.update, folder.resolve().parent)
-            definition, rechecked_tool = make_rerun_benchmark(definition, earlier, arguments.tools)
-            choices = replace(
-                choices,
-                size=earlier.description.size,
-                random_value=bytes.fromhex(earlier.description.random_value),
-                parallel_measurements=max(facts["parallel_measurements"] for facts in earlier.environment.values()),
-                machine_sets=sorted(map(int, earlier.environment)),
-                prior_complete_run=earlier,
-                rechecked_tool=rechecked_tool,
-            )
-        run = run_benchmark(definition, folder, choices)
-        if earlier and run.description.finished:
-            write_run_html_report(
-                add_later_tool_run(earlier, run),
-                folder / "index.html",
-                raw_files_folder=f"{os.path.relpath(arguments.update, folder)}/",
-            )
-        else:
-            write_run_html_report(run, folder / "index.html")
+        run = run_benchmark(arguments.definition.read_text(), folder, choices)
+    write_run_html_report(run, folder / "index.html")
     print(f"Report: {(folder / 'index.html').resolve()}")
     if run.description.finished is None:
         raise ValueError("This run stopped early, so measurements are missing.")

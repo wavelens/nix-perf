@@ -152,6 +152,8 @@ in
       description = "How much a run measures. The command line option --size selects one of them.";
     };
 
+    resultVersion = positiveOption 1 "Version of the measuring method. Increase it when a change to the test changes its values. The website doesn't compare tools that were measured with different versions.";
+
     timeoutSeconds = positiveOption 600 "Time limit in seconds for each of the functions prepare, measure and check.";
 
     expectedMeasurementMinutes = positiveOption 1 "The typical duration of one measurement, in minutes. The minimum time limit that an AWS run accepts and the time limit of the Gradient app derive from this value.";
