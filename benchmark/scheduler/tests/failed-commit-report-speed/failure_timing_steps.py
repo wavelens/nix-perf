@@ -15,7 +15,7 @@ def read_failure_settings() -> dict[str, Any]:
 
 def check_dependent_packages_failed() -> None:
     waiting_packages = count_waiting_packages()
-    expected = read_failure_settings()["dependentCount"]
+    expected = read_failure_settings()["dependentCountsByRepo"][REPOSITORY_NAMES[0]]
     assert waiting_packages == expected, f"{waiting_packages} packages waited instead of {expected}."
     [machine] = running_vms_for_machine_name(PACKAGE_STORE_MACHINE_KIND)
     built = [path for path in machine.succeed("nix path-info --all").splitlines() if not path.endswith(".drv")]

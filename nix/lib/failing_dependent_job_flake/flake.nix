@@ -37,7 +37,7 @@
         builtins.genList (number: {
           name = "job-${toString number}";
           value = mkPackage "dependent-package-${toString number}" "echo ${failingPackage} > $out";
-        }) settings.dependentCount
+        }) settings.dependentCountsByRepo.${selected.repository_name}
       );
     };
 }

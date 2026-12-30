@@ -19,7 +19,8 @@ in
     ./failure_timing_steps.py
   ];
   flake = lib-perf.writeFailingDependentJobFlakeRepo {
-    inherit pkgs dependentCount;
+    inherit pkgs;
+    dependentCountsByRepo.flake1 = dependentCount;
     secondsUntilFailure = 60;
   };
   machines = {

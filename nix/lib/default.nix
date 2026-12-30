@@ -240,7 +240,7 @@ let
     writeFailingDependentJobFlakeRepo =
       {
         pkgs,
-        dependentCount,
+        dependentCountsByRepo,
         secondsUntilFailure,
       }:
       pkgs.runCommand "failing-dependent-job-flake" { } ''
@@ -251,7 +251,7 @@ let
           lib.escapeShellArg (
             builtins.toJSON {
               coreutils = "${pkgs.coreutils}";
-              inherit dependentCount secondsUntilFailure;
+              inherit dependentCountsByRepo secondsUntilFailure;
             }
           )
         } > $out/failure_settings.json

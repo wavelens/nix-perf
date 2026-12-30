@@ -47,6 +47,7 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 - `eight-builders-transfer-speed`: eight commits with eight packages each arrive at the same time. It shows the time until eight builders have built all packages and sent them to the server, with and without 64 MiB of random text per package.
 - `choose-builder-with-input`: four commits each build a package with 512 MiB and then a small package that needs it, while eight builders are free. It shows whether the small package runs on the builder that already has the large one and how long it waits.
 - `builder-memory-core-fit`: packages that need a lot of memory or CPU time, on three builders with different numbers of CPU cores and different amounts of memory. A table shows which builder each scheduler chooses and what it does after a build ran out of memory.
+- `waiting-packages-memory`: 20,000 packages wait for one running build. It shows how much memory the server uses during this time and with only 20 waiting packages.
 - `tool-feature-support`: a table that shows which tool builds packages with which Nix feature
 
 The `dispatch-speed` tests evaluate every flake first. All 16 builders are connected by then, but can't start builds. The time starts with their release and ends with the completion of the last package. For grey-havens it includes the start of the Slurm job on the resumed builder, the walk of the graph over `ssh-ng` and the copy of the finished closure back to the server. For Nix it includes the loading of the dependency graph.
