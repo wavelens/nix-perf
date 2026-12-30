@@ -18,6 +18,7 @@ in
       NETWORK_DELAY_MS = ${toString networkDelayMs}
     '')
     ../../cache_benchmark_setup.py
+    ../../package_cache_steps.py
     ./dependency_upload_steps.py
   ];
   machines = {
@@ -53,7 +54,7 @@ in
     "Every upload command starts without saved data from earlier commands, like on a new CI machine. The time includes the start of the command and the connection. harmonia also logs in over SSH every time. The other tools use an access token or key from before the measurement."
     "Every answer from the network takes ${toString networkDelayMs} ms longer. The delay applies to all data that the client sends to the server and to the S3 storage. The network between the server and the storage has no additional delay. No data gets lost and the bandwidth is not limited."
     "The content is random text in which every line appears twice. It compresses to about 30% of its size, similar to real programs. attic and harmonia send the packages without compression."
-    "Every tool uses its default number of uploads at the same time: 5 for attic, 16 for niks3, up to 32 requests for Gradient and one per CPU core for nix-s3-direct, which makes 4. A tool with few uploads at the same time is already slower without dependencies, so its difference between both cases is smaller."
+    "Every tool uses its default number of uploads at the same time: 5 for attic, 30 for niks3, up to 32 requests for Gradient and one per CPU core for nix-s3-direct, which makes 4. A tool with few uploads at the same time is already slower without dependencies, so its difference between both cases is smaller."
     "Gradient uploads a package only after all packages that it needs. nix-s3-direct does the same for the metadata of the packages and harmonia sends all packages in this order without waiting for answers. niks3 and attic don't use this order. During their uploads, a client can find a package whose dependencies are still missing."
     "The time ends when the upload command ends. The test then checks that the cache offers all packages."
     "The connections use no TLS. HTTPS needs more time for every new connection."

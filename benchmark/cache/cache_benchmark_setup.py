@@ -91,6 +91,11 @@ def restart_cache_and_clear_file_caches() -> None:
         machine.succeed("sync && echo 3 > /proc/sys/vm/drop_caches")
 
 
+def count_cached_packages(package: str) -> int:
+    list_packages = shlex.join(["nix", "path-info", "--recursive", "--store", get_binary_cache_url(), package])
+    return int(client.succeed(f"XDG_CACHE_HOME=$(mktemp --directory) {list_packages} | wc --lines"))
+
+
 def create_download_command(*store_paths: str) -> str:
     download = ["nix-store", "--realise", *store_paths, "--store", EMPTY_STORE_DIR]
     download += ["--option", "substituters", get_binary_cache_url()]

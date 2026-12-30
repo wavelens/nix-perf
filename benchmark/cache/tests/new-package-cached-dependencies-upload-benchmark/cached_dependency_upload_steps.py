@@ -10,11 +10,6 @@ DEPENDENCY_COUNTS_BY_METRIC = {
 }
 
 
-def count_cached_packages(package: str) -> int:
-    list_packages = shlex.join(["nix", "path-info", "--recursive", "--store", get_binary_cache_url(), package])
-    return int(client.succeed(f"XDG_CACHE_HOME=$(mktemp --directory) {list_packages} | wc --lines"))
-
-
 def measure_cached_dependency_upload_ms(salt: str, metric: str) -> float:
     dependencies = (
         client.succeed("cat /root/cached-dependencies").split() if DEPENDENCY_COUNTS_BY_METRIC[metric] else []
