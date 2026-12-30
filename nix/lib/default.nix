@@ -444,6 +444,22 @@ let
         '') textKiBByRepo}
       '';
 
+    writeSharedDependencyCountJobFlakeRepo =
+      {
+        pkgs,
+        packageCount,
+        dependencyCount,
+        dependencyCountsByRepo,
+      }:
+      pkgs.runCommand "shared-dependency-count-job-flake" { } ''
+        mkdir $out
+        cp ${./shared_dependency_count_job_flake/flake.nix} $out/flake.nix
+        echo '{ "packages": ${toString packageCount}, "dependencies": ${toString dependencyCount} }' > $out/package_counts.json
+        ${lib.concatMapAttrsStringSep "\n" (
+          name: count: "echo ${toString count} > $out/${name}.json"
+        ) dependencyCountsByRepo}
+      '';
+
     writeManyInputUsageFlakes =
       {
         pkgs,

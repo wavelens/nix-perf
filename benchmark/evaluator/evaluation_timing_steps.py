@@ -9,10 +9,9 @@ CHANGED_KEYS_BY_STATE = {
     "whole_graph_known": ["commit_only_value"],
     "same_commit": [],
 }
-NEW_PACKAGE_SHARE_BY_STATE = {"first_eval": 1.0, "half_of_graph_known": 0.5, "whole_graph_known": 0, "same_commit": 0}
 
 
-def measure_evaluation_seconds(repository_name: str, state: str, package_count: int) -> float:
+def measure_evaluation_seconds(repository_name: str, state: str) -> float:
     if changed_keys := CHANGED_KEYS_BY_STATE[state]:
         commit_new_input(repository_name, changed_keys)
     known_derivations = count_known_derivations()
@@ -22,7 +21,7 @@ def measure_evaluation_seconds(repository_name: str, state: str, package_count: 
     check_all_job_derivations_exist(repository_name)
     check_all_job_derivations_reported(repository_name)
     new_derivations = count_known_derivations() - known_derivations
-    expected = package_count * NEW_PACKAGE_SHARE_BY_STATE[state]
+    expected = NEW_DRV_COUNT_BY_STATE[state]
     assert new_derivations == expected, f"The tool wrote {new_derivations} .drv files instead of {expected}."
     return seconds
 
@@ -35,19 +34,23 @@ def prepare(selected_input: str) -> None:
 
 
 def measure(selected_input: str) -> None:
-    package_count = int(client.succeed(f"cat {REPOSITORIES_DIRECTORY}/large-text/package_count.json"))
-    seconds: dict[str, list[float]] = {f"large_text_{state}_seconds": [] for state in CHANGED_KEYS_BY_STATE}
-    seconds["small_text_first_eval_seconds"] = []
-    evaluations = [("large-text", list(CHANGED_KEYS_BY_STATE)), ("small-text", ["first_eval"])]
+    seconds: dict[str, list[float]] = {}
+    evaluations = list(REPOSITORY_TEST_STATES.items())
     for round_number in range(COMMIT_ROUNDS):
         for name, states in evaluations if round_number % 2 == 0 else reversed(evaluations):
             for state in states:
                 metric = f"{name.replace('-', '_')}_{state}_seconds"
-                seconds[metric].append(measure_evaluation_seconds(name, state, package_count))
+                seconds.setdefault(metric, []).append(measure_evaluation_seconds(name, state))
     print(f"Seconds: {seconds}")
     for metric, values in seconds.items():
         save_metric_value(metric, statistics.median(values))
 
 
 def check(selected_input: str) -> None:
-    pass
+    for name, expected in DEPENDENCY_COUNTS_BY_REPO.items():
+        check_all_job_derivations_exist(name)
+        counts = client.succeed(
+            "for package in $(cat /tmp/expected-derivations);"
+            " do nix-store --query --references $package | wc --lines; done | sort --unique"
+        ).split()
+        assert counts == [str(expected)], f"The packages of {name} have {counts} dependencies instead of {expected}."

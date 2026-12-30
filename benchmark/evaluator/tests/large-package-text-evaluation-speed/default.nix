@@ -17,7 +17,28 @@ in
   description = "Evaluate ${toString packageCount} packages that each contain a text of ${toString largeTextKiB} KiB in their .drv file. The results show how fast an evaluator handles these texts, compared to the same packages with ${toString smallTextKiB} KiB of text.";
   steps = [
     ../../evaluator_test_steps.py
-    ./package_text_steps.py
+    (import ../../evaluation_timing_constants.nix {
+      repositoryTestStates = {
+        large-text = [
+          "first_eval"
+          "half_of_graph_known"
+          "whole_graph_known"
+          "same_commit"
+        ];
+        small-text = [ "first_eval" ];
+      };
+      dependencyCountsByRepo = {
+        large-text = 0;
+        small-text = 0;
+      };
+      newDrvCountByState = {
+        first_eval = packageCount;
+        half_of_graph_known = packageCount / 2;
+        whole_graph_known = 0;
+        same_commit = 0;
+      };
+    })
+    ../../evaluation_timing_steps.py
   ];
   flake = lib-perf.writePackageTextJobFlakeRepo {
     inherit pkgs packageCount;
