@@ -10,12 +10,15 @@ BUILD_DIRECTORY = "/var/lib/nix-perf-builds"
 # job builds that job. Every other flake builds this derivation, which depends on all of its jobs: one job reserves
 # one builder for the whole commit, the plugin asks that builder in one request which jobs it already has and builds
 # only the others there. Its output lists the outputs of the jobs, so the copy back to the server brings them along.
+# It requires the system features of all jobs, so Slurm reserves a builder that has them.
 ALL_JOBS_NAME = "all-jobs"
 ALL_JOBS_DERIVATION = (
     "derivation {"
     f' name = "{ALL_JOBS_NAME}";'
     " inherit (builtins.head jobs) system;"
     " inherit jobs;"
+    " requiredSystemFeatures = builtins.attrNames (builtins.groupBy (feature: feature)"
+    " (builtins.concatMap (job: job.requiredSystemFeatures or [ ]) jobs));"
     ' passAsFile = [ "jobs" ];'
     ' builder = "/bin/sh";'
     " args = [ \"-c\" ''while read -r line || [ -n \"$line\" ]; do echo \"$line\"; done < \"$jobsPath\" > \"$out\"'' ];"
