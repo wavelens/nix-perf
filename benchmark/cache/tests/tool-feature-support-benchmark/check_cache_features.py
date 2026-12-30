@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import urljoin
 
 DOWNLOAD_TIMEOUT_SECONDS = 300
 INDEX_TIMEOUT_SECONDS = 60
@@ -31,14 +31,8 @@ def build_and_upload_text_package(arguments: str) -> str:
 
 
 def save_cache_file(name: str) -> None:
-    url = urlsplit(get_binary_cache_url())
-    command = ["curl", "--fail", "--silent", "--show-error", "--location"]
-    if url.scheme == "s3":
-        options = {key: values[0] for key, values in parse_qs(url.query).items()}
-        command += ["--aws-sigv4", f"aws:amz:{options['region']}:s3", f"{options['endpoint']}/{url.netloc}/{name}"]
-        request = f"{shlex.join(command)} --user $AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY"
-    else:
-        request = shlex.join([*command, f"{url.geturl()}/{name}"])
+    url, curl_options, _ = get_cache_url_and_sign_options()
+    request = f"curl --fail --silent --show-error --location {curl_options} {shlex.quote(f'{url}/{name}')}"
     decompress = "zstd --decompress --force --stdout /root/response > /root/cache-file"
     run_client_command_with_timeout(f"{request} > /root/response && {decompress}", DOWNLOAD_TIMEOUT_SECONDS)
 

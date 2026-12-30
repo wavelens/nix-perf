@@ -2,10 +2,24 @@
 # SPDX-License-Identifier: MIT
 
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import parse_qs, urlsplit
 
 EMPTY_STORE_DIR = "/root/empty-store"
 READ_SENT_BYTES_COMMAND = "cat /sys/class/net/eth1/statistics/tx_bytes"
 UPLOAD_TIMEOUT_SECONDS = 300
+EMPTY_BODY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+
+def get_cache_url_and_sign_options() -> tuple[str, str, str]:
+    url = urlsplit(get_binary_cache_url())
+    if url.scheme != "s3":
+        return url.geturl(), "", ""
+    storage_options = parse_qs(url.query)
+    sign = f"--aws-sigv4 aws:amz:{storage_options['region'][0]}:s3"
+    login = '"$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY"'
+    curl_options = f"{sign} --user {login}"
+    oha_options = f"{sign} -a {login} -H 'x-amz-content-sha256: {EMPTY_BODY_SHA256}'"
+    return f"{storage_options['endpoint'][0]}/{url.netloc}", curl_options, oha_options
 
 
 def create_packages_command(package_count: int, password: str) -> str:
