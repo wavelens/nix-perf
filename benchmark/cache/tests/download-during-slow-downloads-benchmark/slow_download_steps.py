@@ -4,7 +4,6 @@
 import statistics
 
 ROUND_COUNT = 5
-DOWNLOAD_TIMEOUT_SECONDS = 600
 SLOW_DOWNLOAD_START_TIMEOUT_SECONDS = 120
 SLOW_DOWNLOAD_RECOUNT_TIMEOUT_SECONDS = 5
 SECONDS_BEFORE_FAST_DOWNLOAD = 10
@@ -62,19 +61,11 @@ def start_slow_downloads() -> None:
     wait_until_slow_downloads_received(RECEIVED_BYTES_OF_STARTED_DOWNLOAD, SLOW_DOWNLOAD_START_TIMEOUT_SECONDS)
 
 
-def measure_fast_download_seconds(download_command: str) -> float:
-    start = time.monotonic()
-    run_client_command_with_timeout(download_command, DOWNLOAD_TIMEOUT_SECONDS)
-    seconds = time.monotonic() - start
-    print(f"{seconds:.2f} seconds, messages of Nix: {client.succeed('sed /^copying/d /tmp/tool-errors')}")
-    return seconds
-
-
 def measure_seconds_during_slow_downloads(download_command: str) -> float:
     save_received_bytes_per_slow_download()
     start = time.monotonic()
     time.sleep(SECONDS_BEFORE_FAST_DOWNLOAD)
-    seconds = measure_fast_download_seconds(download_command)
+    seconds = measure_download_seconds(download_command)
     bytes_at_full_speed = SLOW_DOWNLOAD_KIB_PER_SECOND * 1024 * (time.monotonic() - start)
     wait_until_slow_downloads_received(
         SMALLEST_SLOW_DOWNLOAD_SPEED_SHARE * bytes_at_full_speed, SLOW_DOWNLOAD_RECOUNT_TIMEOUT_SECONDS
@@ -108,7 +99,7 @@ def measure(selected_input: str) -> None:
         if round_number % 2 == 0:
             client2.succeed("systemctl stop slow-downloads.service")
             time.sleep(SECONDS_BEFORE_FAST_DOWNLOAD)
-            seconds.append(measure_fast_download_seconds(download_command))
+            seconds.append(measure_download_seconds(download_command))
         else:
             seconds_during_slow_downloads.append(measure_seconds_during_slow_downloads(download_command))
             client2.succeed("systemctl stop slow-downloads.service")

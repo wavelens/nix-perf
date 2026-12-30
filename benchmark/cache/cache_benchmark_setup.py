@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 EMPTY_STORE_DIR = "/root/empty-store"
 READ_SENT_BYTES_COMMAND = "cat /sys/class/net/eth1/statistics/tx_bytes"
 UPLOAD_TIMEOUT_SECONDS = 300
+DOWNLOAD_TIMEOUT_SECONDS = 600
 EMPTY_BODY_SHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 
@@ -95,6 +96,14 @@ def create_download_command(*store_paths: str) -> str:
     download += ["--option", "substituters", get_binary_cache_url()]
     download += ["--option", "trusted-public-keys", nix_signing_public_key()]
     return f"XDG_CACHE_HOME=$(mktemp --directory --tmpdir=/dev/shm) {shlex.join(download)}"
+
+
+def measure_download_seconds(download_command: str) -> float:
+    start = time.monotonic()
+    run_client_command_with_timeout(download_command, DOWNLOAD_TIMEOUT_SECONDS)
+    seconds = time.monotonic() - start
+    print(f"{seconds:.2f} seconds, messages of Nix: {client.succeed('sed /^copying/d /tmp/tool-errors')}")
+    return seconds
 
 
 def replace_empty_store_with_tmpfs() -> None:
