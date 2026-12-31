@@ -40,7 +40,8 @@ let
 in
 {
   name = "Mixed Job Optimal Schedule Test";
-  description = "An update to 300 packages, 3 pull requests and 5 small commits arrive within 190 seconds. Many packages depend on each other. The 3 builders have different numbers of CPU cores. The results show how close each scheduler can get to the optimal time and how long small commits wait.";
+  description = "An update to 300 packages, 3 pull requests and 5 small commits arrive within 190 seconds. Many packages depend on each other and eight of them are 512 MiB large. The 3 builders have different numbers of CPU cores and a 1 Gbit/s network. The results show how close each scheduler can get to the optimal time and how long small commits wait.";
+  resultVersion = 2;
   steps = [
     ../../build_attempt_steps.py
     ./scheduled_commit_build_steps.py
@@ -68,6 +69,7 @@ in
   machines = {
     server = machines.server // {
       cpuCores = 8;
+      diskMiB = 64 * 1024;
       configuration.imports = [
         machines.server.configuration
         ../../hydra_evaluator_workers.nix
@@ -79,6 +81,7 @@ in
     machines.builder
     // {
       inherit cpuCores;
+      diskMiB = 32 * 1024;
       configuration.imports = [
         machines.builder.configuration
         (kvmConfiguration (name == kvmBuilder))
@@ -98,6 +101,7 @@ in
   knownLimits = [
     "The best possible time is the maximum of three values. The first value is the longest dependency chain, including the arrival of that commit. The second value is the total build time of all packages divided by all build slots. The third value is the build time of KVM packages divided by the build slots of the only builder with KVM. These numbers leave out evaluation, copying between machines and the time until a build starts. Real schedules don't reach exactly 1. A simulation without these delays reached 1.1 with the best simple order and 1.5 with a random order."
     "The test used artificial packages with random build times. Half needed up to 7 seconds. Some needed 1 minute. Most packages only waited and used almost no CPU time. Every 25th package needed 120 seconds of CPU time and used all the CPU cores that the builder gave it."
+    "The set has 300 update packages in total. 8 of them are large. The 8 large packages write 512 MiB each. Each large package is a dependency of 2 to 9 other packages. Builders without a large package need to copy the package before the build, so the builder choice changes the result. All other packages write at most 64 MiB."
     "All measurements use new packages, so no scheduler can get their build times. This test doesn't show how much a scheduler can gain from previous builds."
     "Packages need little memory. This test doesn't cover the scheduler's handling of free memory on builders."
     "Each small commit had one package with a 2-second build. The clock started when the test notified the scheduler about the commit. The clock stopped when the builder finished the package, evaluation included. The measurement excluded the copy to the server. The result was the median across five commits."
@@ -106,6 +110,6 @@ in
     "grey-havens asks Slurm for the job status at intervals that double from 0.05 to 6.4 seconds. The results include this wait."
     "Nix doesn't keep a queue for all commits. `nix build` commands each wait for free build slots on their own. A tribuchet command can request at most 56 packages at once. Commands for nix-grpc-store can request at most 64. Remaining packages wait inside the command."
     "Builders build as many packages at once as they have CPU cores. Nix can use the number of CPU cores on each builder as a speed factor. Default settings of the scheduler apply to Gradient. Hydra can sort builders by their number of CPU cores."
-    "All virtual machines run on the same computer. The results don't include the delays of a real network."
+    "All virtual machines send up to 1 Gbit/s. All virtual machines run on the same computer, so the results don't include real network delay."
   ];
 }

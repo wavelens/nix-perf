@@ -53,6 +53,16 @@ let
     16
     64
   ];
+  largeOutputPackagePositions = [
+    23
+    35
+    48
+    65
+    84
+    93
+    95
+    117
+  ];
 
   mkPackageSettings =
     repositoryName: basePackages: packages: number:
@@ -110,7 +120,11 @@ let
         {
           kind = "text";
           seconds = if isInLongChain then 14 else selectByHash "${id}-seconds" buildSeconds;
-          mebibytes = selectByHash "${id}-mebibytes" outputMebibytes;
+          mebibytes =
+            if repositoryName == "package-update" && lib.elem number largeOutputPackagePositions then
+              512
+            else
+              selectByHash "${id}-mebibytes" outputMebibytes;
         }
     );
 

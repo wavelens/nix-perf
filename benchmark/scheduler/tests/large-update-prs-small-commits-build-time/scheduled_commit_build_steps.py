@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: MIT
 
 import statistics
+from contextlib import ExitStack
 
 COMMIT_SCHEDULE_FILE = f"{REPOSITORIES_DIRECTORY}/{REPOSITORY_NAMES[0]}/commit_push_time_and_best_seconds.json"
+VM_GBIT_PER_SECOND = 1
 
 
 def log_build_summary(attempts: list[BuildAttempt], start: float, seconds: float) -> None:
@@ -27,13 +29,16 @@ def measure(selected_input: str) -> None:
     schedule = json.loads(client.succeed(f"cat {COMMIT_SCHEDULE_FILE}"))
     push_delays: dict[str, float] = schedule["commitPushDelaysByRepo"]
     push_times: dict[str, float] = {}
-    start = time.time()
-    for name, delay in sorted(push_delays.items(), key=lambda item: item[1]):
-        time.sleep(max(0, start + delay - time.time()))
-        push_times[name] = time.time()
-        start_flake_build(name)
-    wait_until_commits_succeed(list(push_delays))
-    seconds = time.time() - start
+    with ExitStack() as bandwidth_limits:
+        for vm in [server, client, *running_vms_for_machine_name("builder")]:
+            bandwidth_limits.enter_context(slow_vm_network(vm, 0, VM_GBIT_PER_SECOND))
+        start = time.time()
+        for name, delay in sorted(push_delays.items(), key=lambda item: item[1]):
+            time.sleep(max(0, start + delay - time.time()))
+            push_times[name] = time.time()
+            start_flake_build(name)
+        wait_until_commits_succeed(list(push_delays))
+        seconds = time.time() - start
 
     attempts = read_build_attempts()
     log_build_summary(attempts, start, seconds)
