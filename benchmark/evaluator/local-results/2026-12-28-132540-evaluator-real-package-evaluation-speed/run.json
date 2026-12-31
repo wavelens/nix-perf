@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-132540-evaluator-real-package-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "ea049276d65b5d74d17185c6baf52741362269590355e85e66263e4ebba807bb",
+  "revision": "unknown",
+  "commit_time": 1798463994,
+  "app": "evaluator-iets-real-package-evaluation-speed",
+  "started": "2026-12-28T13:25:40Z",
+  "finished": "2026-12-28T13:43:20Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-235059-evaluator-filtered-source-copy-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "0467dab330e0eb784189df852ee3162b06aaaa4599b782b2c2f10bfc67c68768",
+  "revision": "unknown",
+  "commit_time": 1798501292,
+  "app": "evaluator-evix-filtered-source-copy-speed",
+  "started": "2026-12-28T23:50:59Z",
+  "finished": "2026-12-29T00:09:51Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

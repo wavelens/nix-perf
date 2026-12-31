@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-163344-cache-many-files-package-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "93722256d3bcc8cf5501aa1ee0f03976c7b03374d0450a6ac005f1c91eb78894",
+  "revision": "unknown",
+  "commit_time": 1798561951,
+  "app": "cache-gradient-s3-many-files-package-benchmark",
+  "started": "2026-12-29T16:33:44Z",
+  "finished": "2026-12-29T16:53:46Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

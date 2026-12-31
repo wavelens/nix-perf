@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-030908-cache-delayed-large-package-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "247ac5cb77f935a17d5f96d48704fc572914d44d8b96e9609ae75f5bd28c191f",
+  "revision": "unknown",
+  "commit_time": 1798597293,
+  "app": "cache-nix-s3-direct-delayed-large-package-upload-benchmark",
+  "started": "2026-12-30T03:09:08Z",
+  "finished": "2026-12-30T03:20:30Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

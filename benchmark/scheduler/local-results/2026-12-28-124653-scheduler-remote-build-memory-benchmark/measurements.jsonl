@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-4", "machine_set": 0, "metrics": {"peak_remote_build_memory_increase_mib": 226.91015625, "peak_remote_build_total_memory_mib": 467.51171875}, "position": 0, "repetition": 0, "tool": "nix-grpc-store"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-4", "machine_set": 0, "metrics": {"peak_remote_build_memory_increase_mib": 225.296875, "peak_remote_build_total_memory_mib": 466.265625}, "position": 1, "repetition": 0, "tool": "nix-grpc-store-duplicate"}

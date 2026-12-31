@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-080655-cache-new-package-cached-dependencies-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "5195e059b8bab9783699ab2789c70588dd6d6a84ba29800ae95f940becf2ec4d",
+  "revision": "unknown",
+  "commit_time": 1798615750,
+  "app": "cache-gradient-file-new-package-cached-dependencies-upload-benchmark",
+  "started": "2026-12-30T08:06:55Z",
+  "finished": "2026-12-30T08:16:15Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

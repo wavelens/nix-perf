@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-204917-cache-same-package-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "e84c7e2026fb4c8ea37921d3fdc33ba94cdd5f6f39e27f65d60245c49899fa07",
+  "revision": "unknown",
+  "commit_time": 1798572950,
+  "app": "cache-nix-s3-direct-same-package-download-benchmark",
+  "started": "2026-12-29T20:49:17Z",
+  "finished": "2026-12-29T21:08:39Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

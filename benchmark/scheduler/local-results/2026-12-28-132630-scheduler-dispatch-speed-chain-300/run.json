@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-132630-scheduler-dispatch-speed-chain-300",
+  "source": "local",
+  "size": "single",
+  "random_value": "60addc38b6536d14a0737a355ed4926e57d1646417d800a2481207a8d6a29dc2",
+  "revision": "unknown",
+  "commit_time": 1798464221,
+  "app": "scheduler-tribuchet-dispatch-speed-chain-300",
+  "started": "2026-12-28T13:26:30Z",
+  "finished": "2026-12-28T13:50:52Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

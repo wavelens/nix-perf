@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-121541-evaluator-monorepo-flake-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "0ecc3d780568608282841c77cb90600a79e61cf5025cead6e47096e5ccdcf038",
+  "revision": "unknown",
+  "commit_time": 1798452803,
+  "app": "evaluator-evix-monorepo-flake-evaluation-speed",
+  "started": "2026-12-28T12:15:41Z",
+  "finished": "2026-12-28T12:56:23Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

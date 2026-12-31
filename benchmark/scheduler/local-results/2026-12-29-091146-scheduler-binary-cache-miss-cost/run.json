@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-091146-scheduler-binary-cache-miss-cost",
+  "source": "local",
+  "size": "single",
+  "random_value": "f107fdcff6832c05b7ea038932b89b9e88bf8219d974463879b7dff1e2e498ee",
+  "revision": "unknown",
+  "commit_time": 1798535458,
+  "app": "scheduler-gradient-binary-cache-miss-cost",
+  "started": "2026-12-29T09:11:46Z",
+  "finished": "2026-12-29T10:44:45Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

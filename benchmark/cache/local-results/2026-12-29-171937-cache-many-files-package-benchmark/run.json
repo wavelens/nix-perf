@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-171937-cache-many-files-package-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "ffd0dbd45d21b91e76947c1be3453de5cfd1a7882934f623d37db64f5e668732",
+  "revision": "unknown",
+  "commit_time": 1798561951,
+  "app": "cache-niks3-many-files-package-benchmark",
+  "started": "2026-12-29T17:19:37Z",
+  "finished": "2026-12-29T17:42:21Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-001431-scheduler-dispatch-speed-large-text",
+  "source": "local",
+  "size": "single",
+  "random_value": "d2be781cf0a7cfcdd4a1d5d31db622984acd0a2aac4219b91813fb24c49adf6c",
+  "revision": "unknown",
+  "commit_time": 1798588237,
+  "app": "scheduler-gradient-dispatch-speed-large-text",
+  "started": "2026-12-30T00:14:31Z",
+  "finished": "2026-12-30T00:22:20Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

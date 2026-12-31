@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-091141-scheduler-binary-cache-miss-cost",
+  "source": "local",
+  "size": "single",
+  "random_value": "63551eab45bb9ae0044e41707f8ba4f515decfb4ccb0b2682d38d5f520ec4cdb",
+  "revision": "unknown",
+  "commit_time": 1798535458,
+  "app": "scheduler-nix-grpc-store-binary-cache-miss-cost",
+  "started": "2026-12-29T09:11:41Z",
+  "finished": "2026-12-29T09:58:27Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

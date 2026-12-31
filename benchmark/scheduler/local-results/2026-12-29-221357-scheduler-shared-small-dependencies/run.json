@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-221357-scheduler-shared-small-dependencies",
+  "source": "local",
+  "size": "single",
+  "random_value": "e89337070da5326dbd3855d0fa733ffc0918f6a128f816ac5e3ca0e7f23e6a8d",
+  "revision": "unknown",
+  "commit_time": 1798581064,
+  "app": "scheduler-gradient-shared-small-dependencies",
+  "started": "2026-12-29T22:13:57Z",
+  "finished": "2026-12-29T22:34:52Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

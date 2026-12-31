@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-054513-evaluator-requirements-line-regex-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "3837ff4565a5092812c37d0d3cf7bdb8b6a68bfeec304692c160bbd5ff41b3c1",
+  "revision": "unknown",
+  "commit_time": 1798609433,
+  "app": "evaluator-iets-requirements-line-regex-speed",
+  "started": "2026-12-30T05:45:13Z",
+  "finished": "2026-12-30T05:56:56Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

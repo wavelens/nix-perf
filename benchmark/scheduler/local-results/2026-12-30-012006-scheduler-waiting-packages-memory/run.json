@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-012006-scheduler-waiting-packages-memory",
+  "source": "local",
+  "size": "single",
+  "random_value": "70ab7551201a841c2822d409c8d4b8012d1b99abc22ee1f22503e2dd65e31a33",
+  "revision": "unknown",
+  "commit_time": 1798592502,
+  "app": "scheduler-nix-grpc-store-waiting-packages-memory",
+  "started": "2026-12-30T01:20:06Z",
+  "finished": "2026-12-30T01:30:38Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

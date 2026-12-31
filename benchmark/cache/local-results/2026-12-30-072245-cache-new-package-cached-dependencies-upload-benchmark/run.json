@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-072245-cache-new-package-cached-dependencies-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "c2df8db173e98383c2d48404d40703ba08d19e1162597aa58cdd3d62eaeb9378",
+  "revision": "unknown",
+  "commit_time": 1798615149,
+  "app": "cache-nix-s3-direct-new-package-cached-dependencies-upload-benchmark",
+  "started": "2026-12-30T07:22:45Z",
+  "finished": "2026-12-30T07:36:06Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

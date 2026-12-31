@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-082657-scheduler-eight-builders-transfer-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "d299981b1ef9625ac75e14bf8668a7f180fa24c0a76ffabeb35300f5aab7bedb",
+  "revision": "unknown",
+  "commit_time": 1798532457,
+  "app": "scheduler-gradient-eight-builders-transfer-speed",
+  "started": "2026-12-29T08:26:57Z",
+  "finished": "2026-12-29T09:19:59Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

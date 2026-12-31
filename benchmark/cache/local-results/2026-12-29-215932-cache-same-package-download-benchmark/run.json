@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-215932-cache-same-package-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "f46ef8f826f1c1800c433f3ff95657b2282a19e1960825db3176ffbb347864d7",
+  "revision": "unknown",
+  "commit_time": 1798579581,
+  "app": "cache-gradient-file-same-package-download-benchmark",
+  "started": "2026-12-29T21:59:32Z",
+  "finished": "2026-12-29T22:08:14Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

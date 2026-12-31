@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-045445-evaluator-caught-error-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "660893b49531d97ed72bf228a47c70d7201876b678bb850011d6cdc8e32c8526",
+  "revision": "unknown",
+  "commit_time": 1798605468,
+  "app": "evaluator-evix-caught-error-evaluation-speed",
+  "started": "2026-12-30T04:54:45Z",
+  "finished": "2026-12-30T05:01:36Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

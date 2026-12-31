@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-165420-cache-many-files-package-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "42fee713fdba79a8d2885b10a883865b4b11d0df13ca77e13cbea7d3ad0f20ef",
+  "revision": "unknown",
+  "commit_time": 1798561951,
+  "app": "cache-harmonia-many-files-package-benchmark",
+  "started": "2026-12-29T16:54:20Z",
+  "finished": "2026-12-29T17:19:15Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-001120-evaluator-large-package-text-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "e1a8498ee22f3bb0c06c7f0158120cabf002c3f0345e4723611d0d36ef1ac461",
+  "revision": "unknown",
+  "commit_time": 1798587971,
+  "app": "evaluator-nix-eval-jobs-large-package-text-evaluation-speed",
+  "started": "2026-12-30T00:11:20Z",
+  "finished": "2026-12-30T00:16:56Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

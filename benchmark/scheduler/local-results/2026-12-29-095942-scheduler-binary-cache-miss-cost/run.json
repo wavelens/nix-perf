@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-095942-scheduler-binary-cache-miss-cost",
+  "source": "local",
+  "size": "single",
+  "random_value": "54a8e238495f57fee6d557092bacdebcc7e19758276adbec0dd5a36ac7502b94",
+  "revision": "unknown",
+  "commit_time": 1798538317,
+  "app": "scheduler-grey-havens-binary-cache-miss-cost",
+  "started": "2026-12-29T09:59:42Z",
+  "finished": "2026-12-29T10:34:12Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

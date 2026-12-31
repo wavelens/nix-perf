@@ -1,0 +1,60 @@
+{
+  "0": {
+    "architecture": "x86_64",
+    "cpu_frequency_governor": "powersave",
+    "cpu_model": "AMD EPYC 7702P 64-Core Processor",
+    "cpu_threads": 128,
+    "kernel": "6.18.65",
+    "load_average_at_start": 36.31,
+    "machine_type": "Super Server",
+    "memory_gib": 504,
+    "parallel_measurements": 1,
+    "separate_cpu_cores": true,
+    "virtual_machines": {
+      "grey-havens": {
+        "builder1": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/vrq5m3qni7yb9xg69y85lj3f81a78dw8-nixos-system-builder1-test"
+        },
+        "builder2": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/i11n20bbdvq205iz3dps0bfrafr0q5ga-nixos-system-builder2-test"
+        },
+        "builder3": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/68b2m9nvkgm8ir18vxz883d5j3p83qi3-nixos-system-builder3-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/9zwb6gf5a0l64xy4a94s5wn6s9gmz8fa-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/j2pbirf8riy4jwikd9pcyq9cl10xjfwp-nixos-system-server-test"
+        }
+      },
+      "grey-havens-duplicate": {
+        "builder1": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/vrq5m3qni7yb9xg69y85lj3f81a78dw8-nixos-system-builder1-test"
+        },
+        "builder2": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/i11n20bbdvq205iz3dps0bfrafr0q5ga-nixos-system-builder2-test"
+        },
+        "builder3": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/68b2m9nvkgm8ir18vxz883d5j3p83qi3-nixos-system-builder3-test"
+        },
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/9zwb6gf5a0l64xy4a94s5wn6s9gmz8fa-nixos-system-client-test"
+        },
+        "server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/j2pbirf8riy4jwikd9pcyq9cl10xjfwp-nixos-system-server-test"
+        }
+      }
+    }
+  }
+}

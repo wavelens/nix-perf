@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-153749-evaluator-lock-file-parsing-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "08d609e0f1bd1fd4e020b36b7c420bc89ea6df5b80b96e33e81b360d5980a73a",
+  "revision": "unknown",
+  "commit_time": 1798558216,
+  "app": "evaluator-nix-eval-jobs-lock-file-parsing-speed",
+  "started": "2026-12-29T15:37:49Z",
+  "finished": "2026-12-29T15:43:51Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

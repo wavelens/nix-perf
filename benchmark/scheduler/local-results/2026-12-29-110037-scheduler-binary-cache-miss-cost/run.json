@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-110037-scheduler-binary-cache-miss-cost",
+  "source": "local",
+  "size": "single",
+  "random_value": "0fa7b7c9e88576cd80393aa11dc80c3d9c2bf97d67a38551ea118641b48fffb8",
+  "revision": "unknown",
+  "commit_time": 1798538317,
+  "app": "scheduler-tribuchet-binary-cache-miss-cost",
+  "started": "2026-12-29T11:00:37Z",
+  "finished": "2026-12-29T11:23:35Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-153229-cache-upload-while-deleting-old-packages-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "aa3b0b451e732d5c997dfa0bc0838aef5a7468ea7010bef24c1b4325788c61b7",
+  "revision": "unknown",
+  "commit_time": 1798556953,
+  "app": "cache-niks3-upload-while-deleting-old-packages-benchmark",
+  "started": "2026-12-29T15:32:29Z",
+  "finished": "2026-12-29T15:43:29Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

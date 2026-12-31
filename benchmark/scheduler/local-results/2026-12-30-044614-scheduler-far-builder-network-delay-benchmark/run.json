@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-044614-scheduler-far-builder-network-delay-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "a23860a02f41d338ae2da56c707f61e67c93d654e80f01243d65cb4d72e53373",
+  "revision": "unknown",
+  "commit_time": 1798605468,
+  "app": "scheduler-nix-grpc-store-far-builder-network-delay-benchmark",
+  "started": "2026-12-30T04:46:14Z",
+  "finished": "2026-12-30T05:00:33Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

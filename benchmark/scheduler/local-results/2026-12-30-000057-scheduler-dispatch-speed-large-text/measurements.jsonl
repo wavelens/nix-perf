@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-20", "machine_set": 0, "metrics": {"milliseconds_per_build_large_text": 520.0000000000007, "milliseconds_per_build_small_text": 511.33333333333445}, "position": 0, "repetition": 0, "tool": "hydra-duplicate"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-20", "machine_set": 0, "metrics": {"milliseconds_per_build_large_text": 520.6666666666667, "milliseconds_per_build_small_text": 513.3333333333335}, "position": 1, "repetition": 0, "tool": "hydra"}

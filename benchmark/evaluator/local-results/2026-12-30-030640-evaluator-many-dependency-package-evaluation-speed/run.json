@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-030640-evaluator-many-dependency-package-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "9b29e418546da3dd2b18aee5c51b242841c31e2eb6879a66b01e6beebcea1a96",
+  "revision": "unknown",
+  "commit_time": 1798598297,
+  "app": "evaluator-nix-eval-jobs-many-dependency-package-evaluation-speed",
+  "started": "2026-12-30T03:06:40Z",
+  "finished": "2026-12-30T03:14:51Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

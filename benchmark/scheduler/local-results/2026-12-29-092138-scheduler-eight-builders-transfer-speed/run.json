@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-092138-scheduler-eight-builders-transfer-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "a9f342fc997067061e1e0b521338085b83b070f6608297ef6c9f51ceb2007993",
+  "revision": "unknown",
+  "commit_time": 1798532457,
+  "app": "scheduler-nix-grpc-store-eight-builders-transfer-speed",
+  "started": "2026-12-29T09:21:38Z",
+  "finished": "2026-12-29T09:54:08Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

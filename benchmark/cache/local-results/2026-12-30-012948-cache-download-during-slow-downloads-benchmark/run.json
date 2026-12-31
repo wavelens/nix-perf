@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-012948-cache-download-during-slow-downloads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "30fe56911f5a56ee242c89dc929d37612787523b00f0d1f9841d3c61530f9ca2",
+  "revision": "unknown",
+  "commit_time": 1798593326,
+  "app": "cache-niks3-download-during-slow-downloads-benchmark",
+  "started": "2026-12-30T01:29:48Z",
+  "finished": "2026-12-30T01:46:32Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-001011-evaluator-filtered-source-copy-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "75c7c310fd936f5faa9a7e48a3d719d954c4952e20c809a913e90500de06737d",
+  "revision": "unknown",
+  "commit_time": 1798501292,
+  "app": "evaluator-nix-eval-jobs-filtered-source-copy-speed",
+  "started": "2026-12-29T00:10:11Z",
+  "finished": "2026-12-29T00:31:19Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

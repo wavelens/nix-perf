@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-050155-evaluator-caught-error-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "91e68c832681c3c9b7e5a01b9f8ab7ab802617bc8721cc678f40893b20947b78",
+  "revision": "unknown",
+  "commit_time": 1798606706,
+  "app": "evaluator-nix-eval-jobs-caught-error-evaluation-speed",
+  "started": "2026-12-30T05:01:55Z",
+  "finished": "2026-12-30T05:08:03Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

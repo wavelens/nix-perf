@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-102317-evaluator-real-package-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "25f03e7d41cb9588f2be5d1d29697770cad3aca43807544f2f8e15a93d4ee965",
+  "revision": "unknown",
+  "commit_time": 1798452803,
+  "app": "evaluator-nix-real-package-evaluation-speed",
+  "started": "2026-12-28T10:23:17Z",
+  "finished": "2026-12-28T10:32:53Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

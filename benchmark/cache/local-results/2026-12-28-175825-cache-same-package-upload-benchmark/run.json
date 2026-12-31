@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-175825-cache-same-package-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "3d132dc4eca25ecc140349e9bd0c0344180e75c60f6ef1df6bd384ce64d64483",
+  "revision": "unknown",
+  "commit_time": 1798473397,
+  "app": "cache-harmonia-same-package-upload-benchmark",
+  "started": "2026-12-28T17:58:25Z",
+  "finished": "2026-12-28T18:42:16Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

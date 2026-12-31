@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-093236-cache-new-package-upload-slow-s3",
+  "source": "local",
+  "size": "single",
+  "random_value": "c021cadaaf96c6ed1ad3b0f0c293de145a582a06177800c35e9a04ba110e8731",
+  "revision": "unknown",
+  "commit_time": 1798621353,
+  "app": "cache-nix-s3-direct-new-package-upload-slow-s3",
+  "started": "2026-12-30T09:32:36Z",
+  "finished": "2026-12-30T09:43:25Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

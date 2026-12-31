@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-075554-scheduler-eight-builders-transfer-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "c2cbfbdb9e6ea701cb8cffb52f411fd392202c9b613b6ab11e5311e08c767866",
+  "revision": "unknown",
+  "commit_time": 1798527387,
+  "app": "scheduler-hydra-eight-builders-transfer-speed",
+  "started": "2026-12-29T07:55:54Z",
+  "finished": "2026-12-29T08:25:11Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-002255-scheduler-dispatch-speed-large-text",
+  "source": "local",
+  "size": "single",
+  "random_value": "2cabc1dd391dac1f1fcbee87006d635347e3a655c0fc80ee867b00b07c4063f8",
+  "revision": "unknown",
+  "commit_time": 1798588237,
+  "app": "scheduler-nix-grpc-store-dispatch-speed-large-text",
+  "started": "2026-12-30T00:22:55Z",
+  "finished": "2026-12-30T00:36:55Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

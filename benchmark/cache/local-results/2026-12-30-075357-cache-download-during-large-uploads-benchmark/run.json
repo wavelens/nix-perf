@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-075357-cache-download-during-large-uploads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "d3965f37f0c625f63591d73c36f1fac522635ec51c251b6874242f391a2b463a",
+  "revision": "unknown",
+  "commit_time": 1798615750,
+  "app": "cache-niks3-download-during-large-uploads-benchmark",
+  "started": "2026-12-30T07:53:57Z",
+  "finished": "2026-12-30T08:10:49Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

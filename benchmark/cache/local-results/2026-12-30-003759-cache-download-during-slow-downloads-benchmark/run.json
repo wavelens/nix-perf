@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-003759-cache-download-during-slow-downloads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "044ebef9538a3a9c0ae62adf93cf195853913f3ebc190d14774c79bda6597d98",
+  "revision": "unknown",
+  "commit_time": 1798591011,
+  "app": "cache-gradient-s3-download-during-slow-downloads-benchmark",
+  "started": "2026-12-30T00:37:59Z",
+  "finished": "2026-12-30T00:55:47Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-071849-cache-download-during-large-uploads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "cbe2e6bbb6436c66b36f314a8d3980365b3b5a4d2fb8602af30c0c4ec745e36d",
+  "revision": "unknown",
+  "commit_time": 1798615084,
+  "app": "cache-harmonia-download-during-large-uploads-benchmark",
+  "started": "2026-12-30T07:18:49Z",
+  "finished": "2026-12-30T07:34:11Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

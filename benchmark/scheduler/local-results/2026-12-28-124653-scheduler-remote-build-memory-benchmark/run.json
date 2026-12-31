@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-124653-scheduler-remote-build-memory-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "caf922b0a2316ca1136a65583069a5823397063656434496291a931ac7f605c6",
+  "revision": "unknown",
+  "commit_time": 1798459691,
+  "app": "scheduler-nix-grpc-store-remote-build-memory-benchmark",
+  "started": "2026-12-28T12:46:53Z",
+  "finished": "2026-12-28T13:08:12Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

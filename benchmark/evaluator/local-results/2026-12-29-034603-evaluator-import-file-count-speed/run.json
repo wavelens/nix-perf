@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-034603-evaluator-import-file-count-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "cacd4b2e0e6b5175d85d66dd90966a10a612781171eab7aa8712fd0848f68989",
+  "revision": "unknown",
+  "commit_time": 1798514582,
+  "app": "evaluator-iets-import-file-count-speed",
+  "started": "2026-12-29T03:46:03Z",
+  "finished": "2026-12-29T04:05:28Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

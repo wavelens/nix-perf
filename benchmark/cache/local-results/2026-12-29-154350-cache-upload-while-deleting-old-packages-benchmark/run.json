@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-154350-cache-upload-while-deleting-old-packages-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "9276eeff5ff3c6fa48f952f5dca0ba3696bee465b814d50153564ca608966cd1",
+  "revision": "unknown",
+  "commit_time": 1798556953,
+  "app": "cache-attic-upload-while-deleting-old-packages-benchmark",
+  "started": "2026-12-29T15:43:50Z",
+  "finished": "2026-12-29T15:54:09Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

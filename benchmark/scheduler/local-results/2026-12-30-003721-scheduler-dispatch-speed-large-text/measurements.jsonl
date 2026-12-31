@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-13", "machine_set": 0, "metrics": {"milliseconds_per_build_large_text": 676.3333333333336, "milliseconds_per_build_small_text": 606.0000000000002}, "position": 0, "repetition": 0, "tool": "tribuchet-duplicate"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-13", "machine_set": 0, "metrics": {"milliseconds_per_build_large_text": 625.0, "milliseconds_per_build_small_text": 604.3333333333333}, "position": 1, "repetition": 0, "tool": "tribuchet"}

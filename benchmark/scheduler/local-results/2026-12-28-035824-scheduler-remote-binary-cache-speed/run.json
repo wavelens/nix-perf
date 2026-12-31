@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-035824-scheduler-remote-binary-cache-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "fb69762231ea047e1c1d50575f3acdaeda74bbc8ea4aee8872b2296b650afac0",
+  "revision": "unknown",
+  "commit_time": 1798430175,
+  "app": "scheduler-all-remote-binary-cache-speed",
+  "started": "2026-12-28T03:58:24Z",
+  "finished": "2026-12-28T05:52:34Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

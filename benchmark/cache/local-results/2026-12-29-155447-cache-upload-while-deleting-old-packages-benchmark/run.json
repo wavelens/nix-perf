@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-155447-cache-upload-while-deleting-old-packages-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "1b4e5901d42bb01a3a55c538459ca2a0ae9fe81f69590f1e89fb3e7541b77939",
+  "revision": "unknown",
+  "commit_time": 1798556953,
+  "app": "cache-gradient-file-upload-while-deleting-old-packages-benchmark",
+  "started": "2026-12-29T15:54:47Z",
+  "finished": "2026-12-29T16:05:43Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

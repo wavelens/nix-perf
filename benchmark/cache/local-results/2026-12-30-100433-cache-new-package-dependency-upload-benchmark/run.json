@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-100433-cache-new-package-dependency-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "75eb7417606f42fe51ed9fdbdfa47a2315fd1f17936b98c97f1e38a02b6a3587",
+  "revision": "unknown",
+  "commit_time": 1798624950,
+  "app": "cache-gradient-s3-new-package-dependency-upload-benchmark",
+  "started": "2026-12-30T10:04:33Z",
+  "finished": "2026-12-30T10:14:29Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

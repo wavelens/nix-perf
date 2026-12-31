@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-064149-evaluator-requirements-line-regex-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "bb4ff093e30012f6243eecb9b34279e2c9e94cfef6be1a62fdec85d2bdf5f119",
+  "revision": "unknown",
+  "commit_time": 1798612533,
+  "app": "evaluator-nix-eval-jobs-requirements-line-regex-speed",
+  "started": "2026-12-30T06:41:49Z",
+  "finished": "2026-12-30T06:55:17Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

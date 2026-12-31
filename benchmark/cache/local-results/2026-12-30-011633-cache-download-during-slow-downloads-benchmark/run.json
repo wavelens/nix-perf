@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-011633-cache-download-during-slow-downloads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "f7848226acffaed45c458c0268e32eb3add702e778ec5011642e3784eeefebaf",
+  "revision": "unknown",
+  "commit_time": 1798593326,
+  "app": "cache-harmonia-download-during-slow-downloads-benchmark",
+  "started": "2026-12-30T01:16:33Z",
+  "finished": "2026-12-30T01:29:15Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

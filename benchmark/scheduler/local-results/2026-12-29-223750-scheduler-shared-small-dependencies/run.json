@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-223750-scheduler-shared-small-dependencies",
+  "source": "local",
+  "size": "single",
+  "random_value": "40b829bf6dd7306fa79da90841f59cdbef2f0dd62083b3b5e67904c9c49b2b97",
+  "revision": "unknown",
+  "commit_time": 1798581064,
+  "app": "scheduler-nix-grpc-store-shared-small-dependencies",
+  "started": "2026-12-29T22:37:50Z",
+  "finished": "2026-12-29T22:57:22Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

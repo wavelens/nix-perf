@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-121922-scheduler-tool-feature-support",
+  "source": "local",
+  "size": "single",
+  "random_value": "1632fbcbccca5bfccfd61b42a0900c9e61505008b765facc480905b719fbe89c",
+  "revision": "unknown",
+  "commit_time": 1798459691,
+  "app": "scheduler-nix-grpc-store-tool-feature-support",
+  "started": "2026-12-28T12:19:22Z",
+  "finished": "2026-12-28T12:26:06Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

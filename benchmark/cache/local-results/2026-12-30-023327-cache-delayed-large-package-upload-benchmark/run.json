@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-023327-cache-delayed-large-package-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "227e309fbb1d2b563c8d1760e23315d5e5bee887f7dc950a9d981d12b51123ff",
+  "revision": "unknown",
+  "commit_time": 1798597293,
+  "app": "cache-attic-delayed-large-package-upload-benchmark",
+  "started": "2026-12-30T02:33:27Z",
+  "finished": "2026-12-30T02:47:23Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

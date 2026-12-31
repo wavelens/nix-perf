@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-103515-evaluator-real-package-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "39e786a73da82cb393ded9c853460836a6c3408f37829e9496ef70cc3b6edb3c",
+  "revision": "unknown",
+  "commit_time": 1798452803,
+  "app": "evaluator-gradient-real-package-evaluation-speed",
+  "started": "2026-12-28T10:35:15Z",
+  "finished": "2026-12-28T10:48:51Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

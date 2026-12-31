@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-135115-scheduler-remote-build-memory-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "867522391a96581899ce7412729f603cdd3e414b17624a63747cd2cdc099177e",
+  "revision": "unknown",
+  "commit_time": 1798464882,
+  "app": "scheduler-tribuchet-remote-build-memory-benchmark",
+  "started": "2026-12-28T13:51:15Z",
+  "finished": "2026-12-28T14:08:58Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

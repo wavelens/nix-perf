@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-122706-scheduler-many-log-lines-build-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "8e47a4b7f322fa8337f584997344918e5c8c2916c30c2f673275d6c2a2ff572a",
+  "revision": "unknown",
+  "commit_time": 1798459691,
+  "app": "scheduler-nix-grpc-store-many-log-lines-build-benchmark",
+  "started": "2026-12-28T12:27:06Z",
+  "finished": "2026-12-28T12:45:33Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

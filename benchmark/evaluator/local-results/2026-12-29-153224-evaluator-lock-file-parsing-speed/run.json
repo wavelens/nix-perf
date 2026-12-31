@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-153224-evaluator-lock-file-parsing-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "c5fe5c1805bb0ee33ea059015dc9858472f40666b6c059150e21f0011ec8bd1a",
+  "revision": "unknown",
+  "commit_time": 1798558216,
+  "app": "evaluator-iets-lock-file-parsing-speed",
+  "started": "2026-12-29T15:32:24Z",
+  "finished": "2026-12-29T15:37:27Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

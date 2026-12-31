@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-104936-evaluator-monorepo-flake-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "9c64525069198490347e75763e25bcdd57d6acddca08e0a4edcdbe0ada9d010c",
+  "revision": "unknown",
+  "commit_time": 1798452803,
+  "app": "evaluator-fix-monorepo-flake-evaluation-speed",
+  "started": "2026-12-28T10:49:36Z",
+  "finished": "2026-12-28T11:37:33Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

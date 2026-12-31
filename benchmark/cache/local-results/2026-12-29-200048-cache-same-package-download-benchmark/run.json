@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-200048-cache-same-package-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "eb35fc61fdcc50b867f5f8026a8b9c02aa5126be571268d22015ae51132043f0",
+  "revision": "unknown",
+  "commit_time": 1798572950,
+  "app": "cache-niks3-same-package-download-benchmark",
+  "started": "2026-12-29T20:00:48Z",
+  "finished": "2026-12-29T20:29:25Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

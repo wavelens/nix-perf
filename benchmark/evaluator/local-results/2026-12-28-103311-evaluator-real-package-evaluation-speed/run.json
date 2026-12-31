@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-103311-evaluator-real-package-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "9e2a38e1d250f9072b0ebe58a50c5266e7c09756b1b92d9430364f53124985c6",
+  "revision": "unknown",
+  "commit_time": 1798452803,
+  "app": "evaluator-evix-real-package-evaluation-speed",
+  "started": "2026-12-28T10:33:11Z",
+  "finished": "2026-12-28T10:42:36Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

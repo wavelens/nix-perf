@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-110629-scheduler-dispatch-speed-chain-300",
+  "source": "local",
+  "size": "single",
+  "random_value": "a0f23e1266d253cf0f565162dcc856470a505e0c113f82ee805980a1ec5c46b0",
+  "revision": "unknown",
+  "commit_time": 1798455181,
+  "app": "scheduler-nix-grpc-store-dispatch-speed-chain-300",
+  "started": "2026-12-28T11:06:29Z",
+  "finished": "2026-12-28T11:21:19Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

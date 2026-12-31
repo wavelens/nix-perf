@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-092244-cache-new-package-upload-slow-s3",
+  "source": "local",
+  "size": "single",
+  "random_value": "2407faa4c9c257ae1d1bd9bbab1e8805d737e1100d312900b9cf73e6f4a073b7",
+  "revision": "unknown",
+  "commit_time": 1798621353,
+  "app": "cache-attic-new-package-upload-slow-s3",
+  "started": "2026-12-30T09:22:44Z",
+  "finished": "2026-12-30T09:32:10Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

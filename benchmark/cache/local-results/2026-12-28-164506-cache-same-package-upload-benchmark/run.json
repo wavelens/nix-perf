@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-164506-cache-same-package-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "936010d389c40e25bd7e1b0b8b233f7f17c23414bce4ac52c9adb24ffa1f8348",
+  "revision": "unknown",
+  "commit_time": 1798473397,
+  "app": "cache-attic-same-package-upload-benchmark",
+  "started": "2026-12-28T16:45:06Z",
+  "finished": "2026-12-28T17:12:24Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

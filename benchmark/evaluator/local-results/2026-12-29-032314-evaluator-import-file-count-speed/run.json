@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-032314-evaluator-import-file-count-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "32492163fcdfe9b8329e6f7ed5f90a788c21a346acfdea5a6ceea376ce945a9a",
+  "revision": "unknown",
+  "commit_time": 1798514582,
+  "app": "evaluator-nix-import-file-count-speed",
+  "started": "2026-12-29T03:23:14Z",
+  "finished": "2026-12-29T03:45:30Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

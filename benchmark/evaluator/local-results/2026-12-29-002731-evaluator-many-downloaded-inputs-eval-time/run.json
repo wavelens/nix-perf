@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-002731-evaluator-many-downloaded-inputs-eval-time",
+  "source": "local",
+  "size": "single",
+  "random_value": "55692a07898971fdfd12b9337bf0b3708962991d85dc6bec167a513c10755fc5",
+  "revision": "unknown",
+  "commit_time": 1798501363,
+  "app": "evaluator-fix-many-downloaded-inputs-eval-time",
+  "started": "2026-12-29T00:27:31Z",
+  "finished": "2026-12-29T00:34:41Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

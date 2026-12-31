@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-081132-cache-download-during-large-uploads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "b48b5ffd392aa5580fe5752bdc74a421ea68c262f4bcab0d02956969a4c51ce7",
+  "revision": "unknown",
+  "commit_time": 1798618118,
+  "app": "cache-gradient-file-download-during-large-uploads-benchmark",
+  "started": "2026-12-30T08:11:32Z",
+  "finished": "2026-12-30T08:25:57Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

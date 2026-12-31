@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-154415-evaluator-lock-file-parsing-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "e70c6abb3d4b96d009c802f6896ed6625a1876e4cf8a16963ebd7cbe0ae9d4f6",
+  "revision": "unknown",
+  "commit_time": 1798558216,
+  "app": "evaluator-evix-lock-file-parsing-speed",
+  "started": "2026-12-29T15:44:15Z",
+  "finished": "2026-12-29T15:50:50Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

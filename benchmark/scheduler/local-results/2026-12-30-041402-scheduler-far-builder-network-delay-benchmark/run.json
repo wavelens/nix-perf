@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-041402-scheduler-far-builder-network-delay-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "077fd0051fb3b175b1b0466f37b40ead997cc27d771e83bd7e91e45d2a0069e7",
+  "revision": "unknown",
+  "commit_time": 1798603551,
+  "app": "scheduler-gradient-far-builder-network-delay-benchmark",
+  "started": "2026-12-30T04:14:02Z",
+  "finished": "2026-12-30T04:25:10Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

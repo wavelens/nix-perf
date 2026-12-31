@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-13", "machine_set": 0, "metrics": {"eight_commits_with_files_seconds": 54.3216965328902, "eight_commits_without_files_seconds": 30.017472337000072}, "position": 0, "repetition": 0, "tool": "nix-duplicate"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-13", "machine_set": 0, "metrics": {"eight_commits_with_files_seconds": 44.08559886692092, "eight_commits_without_files_seconds": 18.446138973813504}, "position": 1, "repetition": 0, "tool": "nix"}

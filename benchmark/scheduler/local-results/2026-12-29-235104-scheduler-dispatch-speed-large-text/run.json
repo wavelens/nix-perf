@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-235104-scheduler-dispatch-speed-large-text",
+  "source": "local",
+  "size": "single",
+  "random_value": "01fabd68b83dce9bdeb312831ef4221f0a5b25212236bdf3ae85137cde898682",
+  "revision": "unknown",
+  "commit_time": 1798588237,
+  "app": "scheduler-nix-dispatch-speed-large-text",
+  "started": "2026-12-29T23:51:04Z",
+  "finished": "2026-12-30T00:00:30Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

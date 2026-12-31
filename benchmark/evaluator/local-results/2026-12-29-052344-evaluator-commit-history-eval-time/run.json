@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-052344-evaluator-commit-history-eval-time",
+  "source": "local",
+  "size": "single",
+  "random_value": "349c13a0ef7aff998bc386aa1c03871675407d777ccd40c7292c00b72dda6e34",
+  "revision": "unknown",
+  "commit_time": 1798520914,
+  "app": "evaluator-nix-commit-history-eval-time",
+  "started": "2026-12-29T05:23:44Z",
+  "finished": "2026-12-29T05:35:30Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

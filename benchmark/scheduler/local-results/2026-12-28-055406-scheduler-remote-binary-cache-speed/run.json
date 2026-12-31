@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-055406-scheduler-remote-binary-cache-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "11063db3c7df136c4a201d979b0c206e4bc90a073c72db928fdd62aa9b67fcbc",
+  "revision": "unknown",
+  "commit_time": 1798437216,
+  "app": "scheduler-hydra-remote-binary-cache-speed",
+  "started": "2026-12-28T05:54:06Z",
+  "finished": "2026-12-28T06:48:24Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

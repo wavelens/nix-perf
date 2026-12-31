@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-185359-cache-many-files-package-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "c7661f94bf74dea8c4c75ab2aaaaef2effc01fda73d4cf4bd8a7694f649a89c3",
+  "revision": "unknown",
+  "commit_time": 1798570403,
+  "app": "cache-nix-s3-direct-many-files-package-benchmark",
+  "started": "2026-12-29T18:53:59Z",
+  "finished": "2026-12-29T19:34:04Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

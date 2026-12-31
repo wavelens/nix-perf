@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-073654-cache-new-package-cached-dependencies-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "1c18f407b8135a0d65e2192d41b1bb78e1add415301fc874f23b3194244ac623",
+  "revision": "unknown",
+  "commit_time": 1798615750,
+  "app": "cache-attic-new-package-cached-dependencies-upload-benchmark",
+  "started": "2026-12-30T07:36:54Z",
+  "finished": "2026-12-30T07:45:28Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-014704-cache-download-during-slow-downloads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "7ef0595e69fb0db6cd8047fed6cd133d39352742e7b64019f83157365525fec5",
+  "revision": "unknown",
+  "commit_time": 1798593326,
+  "app": "cache-attic-download-during-slow-downloads-benchmark",
+  "started": "2026-12-30T01:47:04Z",
+  "finished": "2026-12-30T02:05:02Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

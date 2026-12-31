@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-152154-cache-upload-while-deleting-old-packages-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "72bbc8688d3e275392ed83248c6b0a49003ffec6fb7d5f2b25d7e1a3f1e3dc61",
+  "revision": "unknown",
+  "commit_time": 1798556953,
+  "app": "cache-harmonia-upload-while-deleting-old-packages-benchmark",
+  "started": "2026-12-29T15:21:54Z",
+  "finished": "2026-12-29T15:32:05Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

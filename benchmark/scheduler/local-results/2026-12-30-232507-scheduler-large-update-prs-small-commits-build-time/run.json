@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-232507-scheduler-large-update-prs-small-commits-build-time",
+  "source": "local",
+  "size": "single",
+  "random_value": "51782c3d5fc86f26393ec20dfc6418fe9663c124a6fabd4996bf75da252126e7",
+  "revision": "01b3c7b3f34d9ccc07dcdab0d9270a00df578080-dirty",
+  "commit_time": 1798673055,
+  "app": "scheduler-grey-havens-large-update-prs-small-commits-build-time",
+  "started": "2026-12-30T23:25:07Z",
+  "finished": "2026-12-30T23:41:11Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

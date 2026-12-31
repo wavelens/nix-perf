@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-215326-scheduler-shared-small-dependencies",
+  "source": "local",
+  "size": "single",
+  "random_value": "0f4ce8368fd77cba7689aa008a132c9dcf9ee022136a6bb82e7cddf51ae24220",
+  "revision": "unknown",
+  "commit_time": 1798581064,
+  "app": "scheduler-nix-shared-small-dependencies",
+  "started": "2026-12-29T21:53:26Z",
+  "finished": "2026-12-29T22:08:59Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

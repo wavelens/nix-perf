@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-195838-cache-same-package-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "b55e48ff69037d270d50150a6c15e3a2af06bc632fcdff4f093323e08de3c6ce",
+  "revision": "unknown",
+  "commit_time": 1798473397,
+  "app": "cache-niks3-same-package-upload-benchmark",
+  "started": "2026-12-28T19:58:38Z",
+  "finished": "2026-12-28T20:43:16Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

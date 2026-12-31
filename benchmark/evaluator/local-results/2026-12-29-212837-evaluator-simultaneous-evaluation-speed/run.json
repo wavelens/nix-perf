@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-212837-evaluator-simultaneous-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "52a1d8bab3834c9bbf13f9d587b6d88468072c6379065c74ba6c684309242193",
+  "revision": "unknown",
+  "commit_time": 1798579581,
+  "app": "evaluator-nix-eval-jobs-simultaneous-evaluation-speed",
+  "started": "2026-12-29T21:28:37Z",
+  "finished": "2026-12-29T21:56:21Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

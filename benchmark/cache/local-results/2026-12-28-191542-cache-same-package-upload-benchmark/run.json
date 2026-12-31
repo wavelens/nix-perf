@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-191542-cache-same-package-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "c2891c002d7b7e6126c4545007a45cefca42fe508f10d8a8471ca23a9212a150",
+  "revision": "unknown",
+  "commit_time": 1798473397,
+  "app": "cache-gradient-file-same-package-upload-benchmark",
+  "started": "2026-12-28T19:15:42Z",
+  "finished": "2026-12-28T19:57:54Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

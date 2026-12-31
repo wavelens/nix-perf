@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-005409-evaluator-many-downloaded-inputs-eval-time",
+  "source": "local",
+  "size": "single",
+  "random_value": "6036f08c28cdb3a3d0b7dba877dd01eb8156cde51500d2f956bc71d4b0b178be",
+  "revision": "unknown",
+  "commit_time": 1798505619,
+  "app": "evaluator-nix-eval-jobs-many-downloaded-inputs-eval-time",
+  "started": "2026-12-29T00:54:09Z",
+  "finished": "2026-12-29T01:27:24Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

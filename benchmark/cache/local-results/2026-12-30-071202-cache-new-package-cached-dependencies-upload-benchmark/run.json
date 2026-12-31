@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-071202-cache-new-package-cached-dependencies-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "4e8b80a9efeedd744ac327597038365170de0eaec2d9525b03f3bd24a9d6f763",
+  "revision": "unknown",
+  "commit_time": 1798614647,
+  "app": "cache-niks3-new-package-cached-dependencies-upload-benchmark",
+  "started": "2026-12-30T07:12:02Z",
+  "finished": "2026-12-30T07:22:08Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

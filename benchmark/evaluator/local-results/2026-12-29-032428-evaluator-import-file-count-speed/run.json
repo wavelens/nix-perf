@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-032428-evaluator-import-file-count-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "e77fce07ad1472001e2e5e806460918b22b7bad5b5e90a18b2c8ef97bb7156fb",
+  "revision": "unknown",
+  "commit_time": 1798514629,
+  "app": "evaluator-evix-import-file-count-speed",
+  "started": "2026-12-29T03:24:28Z",
+  "finished": "2026-12-29T03:51:02Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

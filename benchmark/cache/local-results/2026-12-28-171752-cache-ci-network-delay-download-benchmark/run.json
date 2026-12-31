@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-171752-cache-ci-network-delay-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "0acdc8c2b7821f9e98228c6ff4d5129aeefc82077696917a246627cfe433bf98",
+  "revision": "unknown",
+  "commit_time": 1798473397,
+  "app": "cache-attic-ci-network-delay-download-benchmark",
+  "started": "2026-12-28T17:17:52Z",
+  "finished": "2026-12-28T17:52:39Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

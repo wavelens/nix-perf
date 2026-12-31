@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-235340-evaluator-flake-input-eval-time",
+  "source": "local",
+  "size": "single",
+  "random_value": "d48fa7471fcf696f2ef01ab71f5d85ebb4a69e6fb18fc5c1a0f82555148de4ce",
+  "revision": "unknown",
+  "commit_time": 1798501292,
+  "app": "evaluator-iets-flake-input-eval-time",
+  "started": "2026-12-28T23:53:40Z",
+  "finished": "2026-12-29T00:27:08Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

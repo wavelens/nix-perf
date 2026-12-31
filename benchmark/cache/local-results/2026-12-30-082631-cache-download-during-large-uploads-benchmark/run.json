@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-082631-cache-download-during-large-uploads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "410671caae52cab0b92e358b6f070e325cbdb7401bf96fa365a15c40d4e256c8",
+  "revision": "unknown",
+  "commit_time": 1798619022,
+  "app": "cache-nix-s3-direct-download-during-large-uploads-benchmark",
+  "started": "2026-12-30T08:26:31Z",
+  "finished": "2026-12-30T08:40:42Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

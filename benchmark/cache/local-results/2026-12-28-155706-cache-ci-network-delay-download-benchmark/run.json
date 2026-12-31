@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-155706-cache-ci-network-delay-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "49750f84a1fd3046399f3dc018613800d5a8fd09fdda33da94d159ba6b468fd4",
+  "revision": "unknown",
+  "commit_time": 1798473397,
+  "app": "cache-niks3-ci-network-delay-download-benchmark",
+  "started": "2026-12-28T15:57:06Z",
+  "finished": "2026-12-28T16:27:31Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

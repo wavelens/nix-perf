@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-17", "machine_set": 0, "metrics": {"milliseconds_per_unchanged_job": 0.43002182090034086}, "position": 0, "repetition": 0, "tool": "nix-grpc-store"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-17", "machine_set": 0, "metrics": {"milliseconds_per_unchanged_job": 0.20158499096416765}, "position": 1, "repetition": 0, "tool": "nix-grpc-store-duplicate"}

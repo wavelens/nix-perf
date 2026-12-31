@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-025749-evaluator-many-dependency-package-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "7e65ac9bd412b5b3d139de6bb4b0b1fa6aa23a8e9de99ecaa11aa65568f0a92b",
+  "revision": "unknown",
+  "commit_time": 1798598297,
+  "app": "evaluator-evix-many-dependency-package-evaluation-speed",
+  "started": "2026-12-30T02:57:49Z",
+  "finished": "2026-12-30T03:06:14Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

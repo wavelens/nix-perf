@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-162809-cache-ci-network-delay-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "cf5462f2d84fccbfd00fa9eaf937379dbbad568ed6413756a186f8acb80a3414",
+  "revision": "unknown",
+  "commit_time": 1798473397,
+  "app": "cache-gradient-s3-ci-network-delay-download-benchmark",
+  "started": "2026-12-28T16:28:09Z",
+  "finished": "2026-12-28T16:53:46Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

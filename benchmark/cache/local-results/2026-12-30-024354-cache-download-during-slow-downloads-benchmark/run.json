@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-024354-cache-download-during-slow-downloads-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "3d279aa3d8d8fc09af8b79bce90f8e2fe06aa5b345f04d063f6f2f46fc86ce35",
+  "revision": "unknown",
+  "commit_time": 1798593326,
+  "app": "cache-nix-s3-direct-download-during-slow-downloads-benchmark",
+  "started": "2026-12-30T02:43:54Z",
+  "finished": "2026-12-30T02:57:57Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

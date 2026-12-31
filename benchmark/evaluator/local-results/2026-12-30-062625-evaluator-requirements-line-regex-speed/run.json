@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-062625-evaluator-requirements-line-regex-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "58cb08cf941f40e460429e13738cfe0406480747c9edf0d804cacbb44ca70509",
+  "revision": "unknown",
+  "commit_time": 1798611851,
+  "app": "evaluator-evix-requirements-line-regex-speed",
+  "started": "2026-12-30T06:26:25Z",
+  "finished": "2026-12-30T06:41:27Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

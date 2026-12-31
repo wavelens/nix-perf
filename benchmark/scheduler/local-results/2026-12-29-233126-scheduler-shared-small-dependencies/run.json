@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-233126-scheduler-shared-small-dependencies",
+  "source": "local",
+  "size": "single",
+  "random_value": "8a82062fc1c9fbc8b5c4da3e1bbc7b2456e96c34322cfe0383c5385bc32f6a4d",
+  "revision": "unknown",
+  "commit_time": 1798586731,
+  "app": "scheduler-hydra-shared-small-dependencies",
+  "started": "2026-12-29T23:31:26Z",
+  "finished": "2026-12-29T23:59:42Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-165411-cache-ci-network-delay-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "113614f460bb7c9ec60cab711e9f8112a2f13f63967226c9a7f930db8354b462",
+  "revision": "unknown",
+  "commit_time": 1798473397,
+  "app": "cache-harmonia-ci-network-delay-download-benchmark",
+  "started": "2026-12-28T16:54:11Z",
+  "finished": "2026-12-28T17:17:26Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

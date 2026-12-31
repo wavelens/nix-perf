@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-1", "machine_set": 0, "metrics": {"microseconds_per_log_line": 47.7939901384525, "server_cpu_microseconds_per_log_line": 79.34375}, "position": 0, "repetition": 0, "tool": "nix-grpc-store-duplicate"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-1", "machine_set": 0, "metrics": {"microseconds_per_log_line": 71.42984501231695, "server_cpu_microseconds_per_log_line": 111.025}, "position": 1, "repetition": 0, "tool": "nix-grpc-store"}

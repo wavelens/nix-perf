@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-234942-evaluator-flake-input-eval-time",
+  "source": "local",
+  "size": "single",
+  "random_value": "8cf8343f5f6f5f6d0a1bb197aceee9e1d6333105727cd9b9fb09e40be6d9a5d3",
+  "revision": "unknown",
+  "commit_time": 1798501292,
+  "app": "evaluator-gradient-flake-input-eval-time",
+  "started": "2026-12-28T23:49:42Z",
+  "finished": "2026-12-29T01:03:32Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

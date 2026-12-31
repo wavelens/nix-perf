@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-174243-cache-many-files-package-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "0ca40203db646bd78e8058163f3046daa08ecd8a8b5379a9cfdf1ac723da7afd",
+  "revision": "unknown",
+  "commit_time": 1798561951,
+  "app": "cache-attic-many-files-package-benchmark",
+  "started": "2026-12-29T17:42:43Z",
+  "finished": "2026-12-29T18:13:40Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

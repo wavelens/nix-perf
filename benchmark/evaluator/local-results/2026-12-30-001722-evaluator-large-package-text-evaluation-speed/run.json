@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-001722-evaluator-large-package-text-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "c5a413921965575844bf40d0efc6f329883c1cad2be1545acfdd0d0fcbb0ff7f",
+  "revision": "unknown",
+  "commit_time": 1798587971,
+  "app": "evaluator-gradient-large-package-text-evaluation-speed",
+  "started": "2026-12-30T00:17:22Z",
+  "finished": "2026-12-30T00:26:28Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

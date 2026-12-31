@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-140927-scheduler-many-log-lines-build-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "8429238848f43c65ae8d5dc05effb142f6e858d53072d06ff24c48ed7ed20211",
+  "revision": "unknown",
+  "commit_time": 1798464882,
+  "app": "scheduler-tribuchet-many-log-lines-build-benchmark",
+  "started": "2026-12-28T14:09:27Z",
+  "finished": "2026-12-28T14:19:06Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

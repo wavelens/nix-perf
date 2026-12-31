@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-28-122106-scheduler-unchanged-package-check-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "3d8ef9ada70520abedd1156ba17bc7894da620df57895f1641b4b54def901ade",
+  "revision": "unknown",
+  "commit_time": 1798459691,
+  "app": "scheduler-nix-grpc-store-unchanged-package-check-speed",
+  "started": "2026-12-28T12:21:06Z",
+  "finished": "2026-12-28T13:11:34Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

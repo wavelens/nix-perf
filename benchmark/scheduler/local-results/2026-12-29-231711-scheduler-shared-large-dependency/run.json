@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-231711-scheduler-shared-large-dependency",
+  "source": "local",
+  "size": "single",
+  "random_value": "e7e5926efba3045385e5df7ea461b03af131fd26b04a1600b7883ab65580ce12",
+  "revision": "unknown",
+  "commit_time": 1798586075,
+  "app": "scheduler-hydra-shared-large-dependency",
+  "started": "2026-12-29T23:17:11Z",
+  "finished": "2026-12-29T23:30:23Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

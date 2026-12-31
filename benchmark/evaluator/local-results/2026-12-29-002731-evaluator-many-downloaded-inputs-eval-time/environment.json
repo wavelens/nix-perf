@@ -1,0 +1,36 @@
+{
+  "0": {
+    "architecture": "x86_64",
+    "cpu_frequency_governor": "performance",
+    "cpu_model": "AMD EPYC 7702P 64-Core Processor",
+    "cpu_threads": 128,
+    "kernel": "6.18.65",
+    "load_average_at_start": 121.39,
+    "machine_type": "Super Server",
+    "memory_gib": 504,
+    "parallel_measurements": 1,
+    "separate_cpu_cores": true,
+    "virtual_machines": {
+      "fix": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/5d19w08qb92p83sn6fhb6rh6h018j1rc-nixos-system-client-test"
+        },
+        "flake-input-archive-server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/69i7hk99c450rk8g9w9lcsjxsrjq7hw4-nixos-system-flake-input-archive-server-test"
+        }
+      },
+      "fix-duplicate": {
+        "client": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/5d19w08qb92p83sn6fhb6rh6h018j1rc-nixos-system-client-test"
+        },
+        "flake-input-archive-server": {
+          "kernel": "6.18.68",
+          "nixos_system": "/nix/store/69i7hk99c450rk8g9w9lcsjxsrjq7hw4-nixos-system-flake-input-archive-server-test"
+        }
+      }
+    }
+  }
+}

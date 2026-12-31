@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-234709-evaluator-large-package-text-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "53f6dfa36e1b241455bdcde1fb0e074b5fc1540c90f323856032e05f9d252d00",
+  "revision": "unknown",
+  "commit_time": 1798587971,
+  "app": "evaluator-iets-large-package-text-evaluation-speed",
+  "started": "2026-12-29T23:47:09Z",
+  "finished": "2026-12-29T23:53:15Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

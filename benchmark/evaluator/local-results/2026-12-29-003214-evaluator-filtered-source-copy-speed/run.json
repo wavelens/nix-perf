@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-003214-evaluator-filtered-source-copy-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "d669d75ab6ead1f45b2d965cb4eec481ceb6aa6a3e0a58f79e2fb0806521e6c3",
+  "revision": "unknown",
+  "commit_time": 1798501292,
+  "app": "evaluator-gradient-filtered-source-copy-speed",
+  "started": "2026-12-29T00:32:14Z",
+  "finished": "2026-12-29T01:03:39Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

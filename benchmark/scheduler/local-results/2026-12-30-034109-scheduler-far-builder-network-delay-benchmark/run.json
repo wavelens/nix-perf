@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-034109-scheduler-far-builder-network-delay-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "3cbf6e0cca0170abb99af23f08723e4dce11210d58dd4bb4e3feab38628a73ea",
+  "revision": "unknown",
+  "commit_time": 1798601976,
+  "app": "scheduler-hydra-far-builder-network-delay-benchmark",
+  "started": "2026-12-30T03:41:09Z",
+  "finished": "2026-12-30T03:50:09Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

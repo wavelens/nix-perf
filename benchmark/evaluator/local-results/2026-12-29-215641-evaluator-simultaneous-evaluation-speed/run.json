@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-215641-evaluator-simultaneous-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "5408534bddb33c6ab2607b9e0bffccb61dd02af9ac6b81c7a274f3dc8d4ab3ab",
+  "revision": "unknown",
+  "commit_time": 1798579581,
+  "app": "evaluator-fix-simultaneous-evaluation-speed",
+  "started": "2026-12-29T21:56:41Z",
+  "finished": "2026-12-29T22:24:11Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-052154-cache-new-package-dependency-upload-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "ecff9145eb73a0413a83486264556951c9c6a835dabac6f41786cd569a06399c",
+  "revision": "unknown",
+  "commit_time": 1798608016,
+  "app": "cache-harmonia-new-package-dependency-upload-benchmark",
+  "started": "2026-12-30T05:21:54Z",
+  "finished": "2026-12-30T05:30:18Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

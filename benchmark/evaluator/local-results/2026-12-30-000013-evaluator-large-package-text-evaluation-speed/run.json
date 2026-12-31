@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-000013-evaluator-large-package-text-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "696808ad82ed237442138840aebaf22e0d534eae7cde7c81c18a8bfe593f4995",
+  "revision": "unknown",
+  "commit_time": 1798587971,
+  "app": "evaluator-evix-large-package-text-evaluation-speed",
+  "started": "2026-12-30T00:00:13Z",
+  "finished": "2026-12-30T00:05:36Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

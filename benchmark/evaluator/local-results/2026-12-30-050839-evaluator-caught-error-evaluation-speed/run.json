@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-050839-evaluator-caught-error-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "9bcc35b219a960e86e2140fe1f76b48f9dba953c15d63a58992ce701b0d47adb",
+  "revision": "unknown",
+  "commit_time": 1798607270,
+  "app": "evaluator-gradient-caught-error-evaluation-speed",
+  "started": "2026-12-30T05:08:39Z",
+  "finished": "2026-12-30T05:16:47Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

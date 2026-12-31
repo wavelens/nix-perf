@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-212827-cache-same-package-download-benchmark",
+  "source": "local",
+  "size": "single",
+  "random_value": "d4b8520412952a8d68d2f37e99528d80695d615d85d7decb158ae7a481a51e8f",
+  "revision": "unknown",
+  "commit_time": 1798579581,
+  "app": "cache-attic-same-package-download-benchmark",
+  "started": "2026-12-29T21:28:27Z",
+  "finished": "2026-12-29T21:58:09Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-30-041121-evaluator-many-dependency-package-evaluation-speed",
+  "source": "local",
+  "size": "single",
+  "random_value": "b860611fab126ba1e271614890dbd99c9396d40ee06bad9a60a0989f20f915e9",
+  "revision": "unknown",
+  "commit_time": 1798603801,
+  "app": "evaluator-gradient-many-dependency-package-evaluation-speed",
+  "started": "2026-12-30T04:11:21Z",
+  "finished": "2026-12-30T04:22:22Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

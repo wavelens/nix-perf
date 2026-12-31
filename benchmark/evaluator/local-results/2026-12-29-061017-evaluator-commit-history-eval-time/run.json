@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-061017-evaluator-commit-history-eval-time",
+  "source": "local",
+  "size": "single",
+  "random_value": "d4358f9e993a2bcecb2a4ca8e1e071961b95a1a52b430b63380b98c2dde5f4f8",
+  "revision": "unknown",
+  "commit_time": 1798520914,
+  "app": "evaluator-evix-commit-history-eval-time",
+  "started": "2026-12-29T06:10:17Z",
+  "finished": "2026-12-29T06:19:57Z",
+  "random_round": null,
+  "random_signature_hex": null
+}

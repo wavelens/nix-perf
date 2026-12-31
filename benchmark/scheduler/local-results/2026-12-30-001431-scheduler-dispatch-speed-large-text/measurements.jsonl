@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-9", "machine_set": 0, "metrics": {"milliseconds_per_build_large_text": 262.3333333333325, "milliseconds_per_build_small_text": 191.33333333333363}, "position": 0, "repetition": 0, "tool": "gradient-duplicate"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-9", "machine_set": 0, "metrics": {"milliseconds_per_build_large_text": 235.6666666666674, "milliseconds_per_build_small_text": 190.66666666666663}, "position": 1, "repetition": 0, "tool": "gradient"}

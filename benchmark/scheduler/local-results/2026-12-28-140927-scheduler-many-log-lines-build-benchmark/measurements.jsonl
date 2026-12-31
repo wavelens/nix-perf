@@ -1,0 +1,2 @@
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-15", "machine_set": 0, "metrics": {"microseconds_per_log_line": 9.986923233809648, "server_cpu_microseconds_per_log_line": 16.071875}, "position": 0, "repetition": 0, "tool": "tribuchet"}
+{"failure": null, "feature_errors": {}, "feature_partial_reasons": {}, "input": "salt-15", "machine_set": 0, "metrics": {"microseconds_per_log_line": 10.475802138680592, "server_cpu_microseconds_per_log_line": 17.853125}, "position": 1, "repetition": 0, "tool": "tribuchet-duplicate"}
