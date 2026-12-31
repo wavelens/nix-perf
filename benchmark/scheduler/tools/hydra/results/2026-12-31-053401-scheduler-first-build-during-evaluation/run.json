@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-31-053401-scheduler-first-build-during-evaluation",
+  "source": "gradient-published",
+  "size": "full",
+  "random_value": "bb2034ea2313a6f207ed252cd36717d9d1e99533230da6be2ec926d32c46f94c",
+  "revision": "f460aa812a005e12ec91e63e38062d2f78c728c9",
+  "commit_time": 1798683838,
+  "app": "scheduler-all-first-build-during-evaluation",
+  "started": "2026-12-31T07:03:46Z",
+  "finished": "2026-12-31T18:40:43Z",
+  "random_round": 35293492,
+  "random_signature_hex": "921d6a973a776f2ef834263ac58159d3285ec0a5ce6be5733a56e191a984553702e3ccd591f5bb68eb4281fdde9823c7"
+}
