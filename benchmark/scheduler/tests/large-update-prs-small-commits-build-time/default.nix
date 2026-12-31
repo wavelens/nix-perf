@@ -18,6 +18,13 @@ let
   graph = import ./commit_package_graph.nix { inherit lib coresByBuilder kvmBuilder; };
   bestSeconds = graph.shortestBuildSeconds;
 
+  pullRequestPackageNames = lib.concatMap (map (package: package.name)) (
+    lib.attrValues (lib.filterAttrs (name: _: lib.hasPrefix "pull-request-" name) graph.packagesByRepo)
+  );
+  sharedPackageCount = lib.count (
+    package: lib.elem package.name pullRequestPackageNames
+  ) graph.packagesByRepo.package-update;
+
   machines = import ../../scheduler_test_machines.nix {
     inherit pkgs;
     builderCount = 1;
@@ -95,6 +102,14 @@ in
       relevanceDescription = "This is the total build time of all commits divided by ${toString bestSeconds} seconds. No scheduler can finish in less than ${toString bestSeconds} seconds, so 1 is the best result. A value of 2 means the same builder can complete only half as many commits per day.";
     };
     commit_to_package_build_seconds_full_queue.relevanceDescription = "Developers with small fixes often push while large updates fill all builders. This metric measures the time until builders build the package for that commit. Schedulers that build packages in arrival order make this time grow long.";
+    network_gibibytes_sent = {
+      unit = "GiB";
+      relevanceDescription = "Every copy of a package between two machines uses the network, which is often slower than in this test or costs money per GiB. This is the amount of data that all machines sent to each other until all commits were built. A scheduler that builds a package where its large dependencies already are sends less.";
+    };
+    builds_per_package = {
+      unit = "builds";
+      relevanceDescription = "Pull requests often contain packages that another commit already builds. This is the number of builds that the builders started, divided by the number of different packages. A value of 1 means that no package was built twice. A higher value means that builders repeated work.";
+    };
   };
   timeoutSeconds = 2 * 3600;
   expectedMeasurementMinutes = 20;
@@ -112,6 +127,8 @@ in
     "grey-havens asks Slurm for the job status at intervals that double from 0.05 to 6.4 seconds. The results include this wait."
     "Nix doesn't keep a queue for all commits. `nix build` commands each wait for free build slots on their own. A tribuchet command can request at most 56 packages at once. Commands for nix-grpc-store can request at most 64. Remaining packages wait inside the command."
     "Builders build as many packages at once as they have CPU cores. Nix can use the number of CPU cores on each builder as a speed factor. Default settings of the scheduler apply to Gradient. Hydra can sort builders by their number of CPU cores."
+    "The amount of sent data was the sum over the network interfaces of the server, the client and the three builders. It included the packages, the commits and all messages between the tools. It was not the size of the packages: tools that compress a package send less, and a package that goes from a builder to the server and from there to another builder counts twice."
+    "${toString sharedPackageCount} of the ${toString (lib.length graph.packagesByRepo.package-update)} update packages were also part of at least one pull request, which arrived while the update was still in progress. The number of builds per package counted every start of a build on a builder. Finished packages of an earlier commit don't need another build, so the value only rises if a tool builds a package again while it is in progress or already done."
     "Virtual machines send at most 1 Gbit/s each. All virtual machines run on the same computer and share its disk without a speed limit. Results exclude actual network latency."
   ];
 }

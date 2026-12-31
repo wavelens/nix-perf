@@ -8,6 +8,11 @@ COMMIT_SCHEDULE_FILE = f"{REPOSITORIES_DIRECTORY}/{REPOSITORY_NAMES[0]}/commit_p
 VM_GBIT_PER_SECOND = 1
 
 
+def read_sent_network_bytes(vms: list[Any]) -> int:
+    # Every packet between two machines leaves one of them through this interface, so each byte counts once.
+    return sum(int(vm.succeed("cat /sys/class/net/eth1/statistics/tx_bytes")) for vm in vms)
+
+
 def log_build_summary(attempts: list[BuildAttempt], start: float, seconds: float) -> None:
     for builder in running_vms_for_machine_name("builder"):
         slots = int(builder.succeed("nproc"))
@@ -30,8 +35,10 @@ def measure(selected_input: str) -> None:
     push_delays: dict[str, float] = schedule["commitPushDelaysByRepo"]
     push_times: dict[str, float] = {}
     with ExitStack() as bandwidth_limits:
-        for vm in [server, client, *running_vms_for_machine_name("builder")]:
+        vms = [server, client, *running_vms_for_machine_name("builder")]
+        for vm in vms:
             bandwidth_limits.enter_context(limit_vm_bandwidth(vm, VM_GBIT_PER_SECOND))
+        sent_bytes_before = read_sent_network_bytes(vms)
         start = time.time()
         for name, delay in sorted(push_delays.items(), key=lambda item: item[1]):
             time.sleep(max(0, start + delay - time.time()))
@@ -39,6 +46,7 @@ def measure(selected_input: str) -> None:
             start_flake_build(name)
         wait_until_commits_succeed(list(push_delays))
         seconds = time.time() - start
+        sent_bytes = read_sent_network_bytes(vms) - sent_bytes_before
 
     attempts = read_build_attempts()
     log_build_summary(attempts, start, seconds)
@@ -52,6 +60,8 @@ def measure(selected_input: str) -> None:
     print(f"Seconds until each small commit was built: {small_commit_seconds}")
     save_metric_value("commit_build_span_over_best_time", seconds / schedule["shortestBuildSeconds"])
     save_metric_value("commit_to_package_build_seconds_full_queue", statistics.median(small_commit_seconds))
+    save_metric_value("network_gibibytes_sent", sent_bytes / 2**30)
+    save_metric_value("builds_per_package", len(attempts) / len({attempt.package for attempt in attempts}))
 
 
 def check(selected_input: str) -> None:
