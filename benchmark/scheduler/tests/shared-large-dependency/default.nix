@@ -33,8 +33,7 @@ sharedTest
   knownLimits = [
     "The dependency is finished and all machines are idle before the commits arrive. The builder that built the dependency usually keeps it, so the other seven builders need a copy. The builders of tribuchet delete it after the build, so all eight need a copy. A scheduler can also build several packages one after another on a builder that already has the dependency."
     "The large dependency has ${toString largeMebibytes} files with 1 MiB of text each. zstd compresses it to about 19% of its size. The libraries of LLVM 21 have a similar size and compress equally well."
-    "Nix, Hydra and tribuchet send the dependency from the Nix store of the server to the builders. Gradient and nix-grpc-store send it from their binary cache on the server. All of them except Nix compress it with zstd."
-    "The builders of grey-havens don't get packages from each other or from the server. They build the dependency again, so its time contains these builds. Writing the dependency takes only a few seconds here, but a real compiler can take hours."
+    "Nix, Hydra, grey-havens and tribuchet send the dependency from the Nix store of the server to the builders. Gradient and nix-grpc-store send it from their binary cache on the server. All of them except Nix and grey-havens compress it with zstd."
   ]
   ++ sharedTest.knownLimits;
 }

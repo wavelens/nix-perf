@@ -36,6 +36,7 @@ in
     [ dependency ] ++ map (number: "${dependency}-commit${toString number}") (lib.range 1 builderCount)
   ) (lib.attrNames dependencies);
   testUseCapacityScheduler = true;
+  testSpreadCommitPackages = true;
   machines = lib.mapAttrs (
     _: machine:
     machine
@@ -54,6 +55,7 @@ in
     "The time includes the evaluation of all commits."
     "Each measurement has 5 rounds with new packages for both kinds of dependencies, in alternating order. The results are the medians."
     "tribuchet can fail this test. A builder prepares the next package while another package is still in progress. Sometimes the prepared package never starts, even though the builder is free again."
+    "grey-havens asks Slurm for the job status at intervals that double from 0.05 to 6.4 seconds. The results include this wait."
     "All repositories belong to the same Hydra or Gradient project."
     "All virtual machines run on the same computer. The results don't include the limits of a real network."
   ];

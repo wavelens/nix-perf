@@ -43,8 +43,7 @@ sharedTest
     "Both kinds of commits evaluate and check the same number of packages. In one case the dependency contains the store paths of the small packages, in the other case only their text."
     "Each build creates ${toString smallPackagesPerBuild} of the small packages as separate outputs with their own store paths, which shortens the preparation."
     "Every small package contains 1 KiB of text. Real packages are larger. The test `shared-large-dependency` measures the effect of the size."
-    "Nix, Hydra and tribuchet send the dependencies from the Nix store of the server to the builders. Gradient and nix-grpc-store send them from their binary cache on the server."
-    "The builders of grey-havens don't get packages from each other or from the server. One builder has built all dependencies. Each of the others builds all small packages again, one build after another and for both kinds of commits. These builds take most of its time."
+    "Nix, Hydra, grey-havens and tribuchet send the dependencies from the Nix store of the server to the builders. Gradient and nix-grpc-store send them from their binary cache on the server."
     "With a real network, tools that ask for one package after another lose more time."
   ]
   ++ sharedTest.knownLimits;
