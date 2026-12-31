@@ -229,6 +229,14 @@ let
       ]
     );
 in
+assert lib.all (
+  position:
+  let
+    package = lib.elemAt updatePackages (position - 1);
+  in
+  package.mebibytes or 0 == 512
+  && lib.any (other: lib.elem package.name other.dependsOn) updatePackages
+) largeOutputPackagePositions;
 {
   inherit packagesByRepo commitPushDelaysByRepo shortestBuildSeconds;
 }

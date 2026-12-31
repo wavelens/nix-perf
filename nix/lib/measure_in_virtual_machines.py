@@ -212,6 +212,13 @@ def slow_vm_network(
     vm.succeed("tc qdisc delete dev eth1 root")
 
 
+@contextmanager
+def limit_vm_bandwidth(vm: Any, gbit_per_second: float) -> Generator[None]:
+    vm.succeed(f"tc qdisc add dev eth1 root tbf rate {gbit_per_second}gbit burst 1mb limit 4mb")
+    yield
+    vm.succeed("tc qdisc delete dev eth1 root")
+
+
 def commit_new_input(repository_name: str, changed_keys: list[str]) -> None:
     repository = f"{REPOSITORIES_DIRECTORY}/{repository_name}"
     selected = json.loads(client.succeed(f"cat {repository}/benchmark.json"))

@@ -12,13 +12,6 @@ def package_paths_file(round_number: int) -> str:
     return f"/root/packages-of-round-{round_number}"
 
 
-@contextmanager
-def limit_client_bandwidth() -> Generator[None]:
-    client.succeed("tc qdisc add dev eth1 root tbf rate 1gbit burst 1mb limit 4mb")
-    yield
-    client.succeed("tc qdisc delete dev eth1 root")
-
-
 def prepare(selected_input: str) -> None:
     wait_until_cache_accepts_uploads()
     for round_number in range(ROUND_COUNT):
@@ -49,7 +42,7 @@ def measure_upload_peak_memory(round_number: int) -> dict[str, float]:
     client.succeed(f"{get_upload_command()} $(nix-store --add /root/small-package-{round_number})")
     sync_and_wait_for_vms_idle(machines_qemu)
     memory_before_kib = {vm.name: start_memory_log_and_return_initial_use(vm) for vm in (server, client)}
-    with limit_client_bandwidth():
+    with limit_vm_bandwidth(client, 1):
         upload_all_packages_at_once(round_number)
     sync_and_wait_for_vms_idle(machines_qemu)
     peak_memory_kib = {vm.name: max(stop_memory_recording(vm)) for vm in (server, client)}

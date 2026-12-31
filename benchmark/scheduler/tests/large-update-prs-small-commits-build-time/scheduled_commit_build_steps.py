@@ -31,7 +31,7 @@ def measure(selected_input: str) -> None:
     push_times: dict[str, float] = {}
     with ExitStack() as bandwidth_limits:
         for vm in [server, client, *running_vms_for_machine_name("builder")]:
-            bandwidth_limits.enter_context(slow_vm_network(vm, 0, VM_GBIT_PER_SECOND))
+            bandwidth_limits.enter_context(limit_vm_bandwidth(vm, VM_GBIT_PER_SECOND))
         start = time.time()
         for name, delay in sorted(push_delays.items(), key=lambda item: item[1]):
             time.sleep(max(0, start + delay - time.time()))
