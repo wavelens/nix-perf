@@ -96,7 +96,7 @@ The website shows every test folder automatically. The graphs appear after the f
 - `ToolFailure(reason)`: error for a failure of the tool. A feature test shows it as unsupported. All other errors make the measurement fail.
 - `running_vms_for_machine_name(name)`: all virtual machines of one entry in `machines`, for example all builders
 - `wait_for_condition(function)`: repeat a function until the return value is true
-- `sync_and_wait_for_vms_idle(vms)`: write unsaved files to disk and wait until the virtual machines use almost no CPU time. Earlier work then doesn't slow down the next measurement.
+- `sync_and_wait_for_vms_idle(vms)`: Flush unsaved files to disk and wait until all VMs go idle. All VMs count as idle when they use less than 500 ms of CPU time over 5 seconds. Some tools always run in the background. All VMs also count as idle after 30 seconds of steady usage below 1,500 ms. Tests that measure CPU time disable this second rule with the parameter `count_steady_cpu_as_idle`.
 - `call_api_from_vm(url, method, body, headers)`: send a JSON request from the client
 
 Both Python files go through a Nix check during the command build. Missing functions and wrong types show up before the machines boot.

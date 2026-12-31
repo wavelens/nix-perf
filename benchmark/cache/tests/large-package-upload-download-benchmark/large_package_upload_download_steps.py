@@ -22,7 +22,7 @@ def measure_seconds_and_cpu_seconds(command: str) -> tuple[float, float]:
     start = time.monotonic()
     client.succeed(command)
     seconds = time.monotonic() - start
-    sync_and_wait_for_vms_idle(machines_qemu)
+    sync_and_wait_for_vms_idle(machines_qemu, count_steady_cpu_as_idle=False)
     return seconds, sum_vm_cpu_time_seconds() - cpu_start
 
 

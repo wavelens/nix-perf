@@ -29,7 +29,7 @@ def measure(selected_input: str) -> None:
         start = time.monotonic()
         evaluate_and_build_flake(name, BUILD_TIMEOUT_SECONDS)
         milliseconds[name] = (time.monotonic() - start) * 1000
-        sync_and_wait_for_vms_idle([server])
+        sync_and_wait_for_vms_idle([server], count_steady_cpu_as_idle=False)
         server_cpu_milliseconds[name] = read_vm_cpu_time_ms(server) - cpu_start
     for metric, results in (
         ("microseconds_per_log_line", milliseconds),

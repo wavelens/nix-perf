@@ -123,16 +123,30 @@ def set_vm_clocks_to_host(vms: list[Any]) -> None:
         wait_for_condition(partial(set_clock_and_check_difference, vm), timeout_seconds=60)
 
 
-def sync_and_wait_for_vms_idle(vms: list[Any]) -> None:
+def is_vm_idle(cpu_ms: list[float], count_steady_cpu_as_idle: bool) -> bool:
+    last_30_seconds = cpu_ms[-6:]
+    lowest = min(last_30_seconds)
+    is_steady = len(last_30_seconds) == 6 and lowest < 1500 and max(last_30_seconds) - lowest < 500
+    return cpu_ms[-1] < 500 or (count_steady_cpu_as_idle and is_steady)
+
+
+def sync_and_wait_for_vms_idle(vms: list[Any], count_steady_cpu_as_idle: bool = True) -> None:
     for vm in vms:
         vm.succeed("sync")
-
-    def used_little_cpu_time() -> bool:
+    vm_cpu_ms_intervals: dict[str, list[float]] = {vm.name: [] for vm in vms}
+    start = time.monotonic()
+    while time.monotonic() - start < 600:
         cpu_starts = [read_vm_cpu_time_ms(vm) for vm in vms]
         time.sleep(5)
-        return all(read_vm_cpu_time_ms(vm) - start < 500 for vm, start in zip(vms, cpu_starts, strict=True))
-
-    wait_for_condition(used_little_cpu_time, timeout_seconds=600)
+        for vm, cpu_start in zip(vms, cpu_starts, strict=True):
+            vm_cpu_ms_intervals[vm.name].append(read_vm_cpu_time_ms(vm) - cpu_start)
+        if all(is_vm_idle(cpu_ms, count_steady_cpu_as_idle) for cpu_ms in vm_cpu_ms_intervals.values()):
+            return
+    last_interval = {name: round(cpu_ms[-1]) for name, cpu_ms in vm_cpu_ms_intervals.items()}
+    raise TimeoutError(
+        "The virtual machine was not idle after 600 seconds."
+        f" The last 5-second interval used the following CPU time in milliseconds. {last_interval}"
+    )
 
 
 def start_memory_log_and_return_initial_use(vm: Any) -> int:
