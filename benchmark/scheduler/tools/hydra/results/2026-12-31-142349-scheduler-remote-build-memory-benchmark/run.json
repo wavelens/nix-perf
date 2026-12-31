@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-31-142349-scheduler-remote-build-memory-benchmark",
+  "source": "gradient-published",
+  "size": "full",
+  "random_value": "d30eb54bfb5d15cd3ce7b0a49c3b04a59078f51075f4906da4974774a41ec969",
+  "revision": "57f563cf4f64a409488c13399f9fc0f1b9da90aa",
+  "commit_time": 1798714356,
+  "app": "scheduler-all-remote-build-memory-benchmark",
+  "started": "2026-12-31T15:25:41Z",
+  "finished": "2026-12-31T21:19:04Z",
+  "random_round": 35303665,
+  "random_signature_hex": "b5ec983f3f813c64d7ce7433d076df513d0ef5111beee225b6134de3f7635518589a6e809d71f4a4c4803d2598df852b"
+}
