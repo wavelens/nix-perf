@@ -26,6 +26,11 @@ sharedTest
 // {
   name = "Shared Large Dependency Test";
   description = "Eight commits arrive at the same time. Each has one package and all of them need the same dependency with ${toString largeMebibytes} MiB, which was built before. Eight builders are free. The result is the time until all eight packages are built.";
+  topic = {
+    id = "moving-build-results";
+    metric = "eight_packages_large_dependency_seconds";
+    includesEvaluation = true;
+  };
   metrics = {
     eight_packages_large_dependency_seconds.relevanceDescription = "After an update of a compiler or another large package, many builds need the new version at the same time. Every builder has to get it before its build can start.";
     eight_packages_small_dependency_seconds.relevanceDescription = "The same commits with a dependency of 1 KiB. The difference to the time with the large dependency is the additional time that the size of the dependency causes. 5 seconds is the best possible result.";

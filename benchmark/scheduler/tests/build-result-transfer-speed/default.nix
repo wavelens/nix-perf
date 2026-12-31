@@ -47,6 +47,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "result-transfer-speed";
+    metric = "build_result_transfer_mebibytes_per_second";
+    includesEvaluation = false;
+  };
   metrics = {
     build_result_transfer_mebibytes_per_second = {
       relevanceDescription = "A finished build needs to reach the server before users can download it. Other builders wait for this transfer on many CI systems.";

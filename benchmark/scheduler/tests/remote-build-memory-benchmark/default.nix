@@ -34,6 +34,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "server-memory";
+    metric = "peak_remote_build_memory_increase_mib";
+    includesEvaluation = false;
+  };
   metrics = {
     peak_remote_build_memory_increase_mib = {
       unit = "MiB";

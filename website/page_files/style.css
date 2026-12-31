@@ -113,6 +113,12 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .partly-supported { color: light-dark(#8a6100, #f2c744); }
 :is(th, td):last-child { padding-right: 0; }
 
+.topics small { display: block; color: var(--quiet); font-size: 0.8rem; font-weight: 400; }
+.topics tbody th { color: var(--text); font-size: 1rem; }
+.topics :is(thead th, td, details tbody th) { white-space: normal; }
+.topics :is(th, td) { padding-right: 1rem; }
+.topics details { padding-block: 0.8rem; }
+.topics summary small { display: inline; margin-left: 0.4rem; }
 .overview { margin-top: 1.75rem; }
 .overview table { border-collapse: separate; border-spacing: 0; border-block: 2px solid var(--text); }
 .overview :is(th, td) { border: 0; padding-block: 0.3rem; color: var(--text); }

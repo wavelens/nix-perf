@@ -14,6 +14,7 @@ from agent.tool_run_comparison import ResultSelections, TestToolResults
 from website.comparison_page_json import SOURCE_LABELS, results_badge_text, tool_metric_summary
 from website.render_pages import render_page
 from website.run_report import FEATURE_TABLE_KEY, feature_support_table_rows
+from website.topic_aggregates import Topic, TopicOfTest, topic_tables
 
 Mark = Literal["best", "second-best"]
 
@@ -164,6 +165,8 @@ def write_benchmark_type_page(
     relevance_descriptions: Mapping[str, Mapping[str, str]],
     results_of_tests: Mapping[str, ResultSelections],
     tools: Collection[str],
+    topics: Sequence[Topic] = (),
+    topics_of_tests: Mapping[str, TopicOfTest] | None = None,
 ) -> None:
     has_published = any(selections.published for selections in results_of_tests.values())
     blocks = []
@@ -206,6 +209,9 @@ def write_benchmark_type_page(
             heading=heading,
             tools=sorted(tools),
             blocks=blocks,
+            topic_tables=topic_tables(
+                topics, topics_of_tests or {}, test_names, results_of_tests, has_published, tools
+            ),
             show_published_only_switch=any(block.visible_for_switch_position for block in blocks),
             unmeasured=unmeasured,
             published_labels=[SOURCE_LABELS[source] for source in PUBLISHED_SOURCES],

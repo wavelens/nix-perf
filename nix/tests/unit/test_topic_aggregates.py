@@ -1,0 +1,181 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+import json
+import re
+from pathlib import Path
+from typing import Any, Literal
+
+import pytest
+
+from agent.comparison import ComparisonStatement, ToolComparison
+from conftest import MakeRun
+from website.build_website import BenchmarkType, build_website, load_benchmark_types
+from website.build_website import TestDescription as DescribedTest
+from website.topic_aggregates import (
+    RatioToBest,
+    Topic,
+    TopicOfTest,
+    aggregate_topic_ratios,
+    compared_test_count_text,
+    ratio_to_other_tool,
+    topic_cell,
+)
+
+SECONDS = {"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0}
+HIGHER_IS_BETTER = {"metrics": {"seconds": {"unit": "/s", "better": "higher", "smallest_relevant_difference": 0.05}}}
+TOPICS = [Topic("speed", "Speed", "How fast builds start."), Topic("memory", "Memory", "How much memory builds need.")]
+
+
+def described_test(topic: str | None, metric: str = "seconds") -> DescribedTest:
+    return DescribedTest("Name", "Text.", {"seconds": "Why."}, topic=topic and TopicOfTest(topic, metric, False))
+
+
+def topic_rows(
+    tmp_path: Path, make_run: MakeRun, runs: dict[str, dict[str, Any]], tests: dict[str, str | None]
+) -> dict[str, list[str]]:
+    for test, options in runs.items():
+        changes = {"test": test, **options.pop("changes", {})}
+        make_run({**SECONDS, **options.pop("seconds", {})}, name=test, changes=changes, **options).write(
+            tmp_path / test
+        )
+    types = {
+        "scheduler": BenchmarkType(
+            ["gradient", "hydra"], {test: described_test(topic) for test, topic in tests.items()}, TOPICS
+        )
+    }
+    build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / test for test in runs])
+    page = (tmp_path / "site/scheduler/index.html").read_text()
+    summary = page.split("<details")[0]
+    return {
+        tool: re.findall(r'<td class="number">(?:<a [^>]*>)?([^<]*)', row)
+        for row in summary.split("<tr>")
+        for tool in re.findall(r'^<th scope="row">(\w+)</th>', row)
+    }
+
+
+@pytest.mark.parametrize(
+    ("tool", "better", "expected"),
+    [
+        ("hydra", "lower", RatioToBest(4.0, (2.0, 8.0))),
+        ("gradient", "lower", RatioToBest(0.25, (0.125, 0.5))),
+        ("hydra", "higher", RatioToBest(0.25, (0.125, 0.5))),
+        ("gradient", "higher", RatioToBest(4.0, (2.0, 8.0))),
+    ],
+)
+def test_ratio_counts_how_many_times_worse(
+    tool: str, better: Literal["lower", "higher"], expected: RatioToBest
+) -> None:
+    comparison = ToolComparison("seconds", "hydra", "gradient", 4.0, 2.0, 8.0, ComparisonStatement.WORSE, 1.05)
+    assert ratio_to_other_tool(comparison, tool, better) == expected
+
+
+def test_ratio_needs_a_comparison() -> None:
+    failed = ToolComparison(
+        "seconds", "hydra", "gradient", None, None, None, ComparisonStatement.FAILED_MEASUREMENTS, 1.05
+    )
+    one_set = ToolComparison(
+        "seconds", "hydra", "gradient", 4.0, None, None, ComparisonStatement.SINGLE_MACHINE_SET, 1.05
+    )
+    assert ratio_to_other_tool(failed, "hydra", "lower") is None
+    assert ratio_to_other_tool(one_set, "hydra", "lower") == RatioToBest(4.0, None)
+
+
+def test_aggregate_is_the_geometric_mean_with_equal_weights() -> None:
+    aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.0, 4.0)), RatioToBest(8.0, (4.0, 16.0))])
+    assert aggregate.ratio == pytest.approx(4.0)
+    assert aggregate.interval == pytest.approx((2.0, 8.0))
+    assert topic_cell(aggregate).text == "4.00×" and topic_cell(aggregate).note == "2.00 to 8.00"
+
+
+def test_aggregate_without_every_interval_shows_lowest_and_highest_test() -> None:
+    aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.0, 4.0)), RatioToBest(8.0, None)])
+    assert aggregate.ratio == pytest.approx(4.0) and aggregate.interval is None
+    assert topic_cell(aggregate).note == "tests: 2.00 to 8.00"
+
+
+def test_missing_test_leaves_no_aggregate() -> None:
+    aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.0, 4.0)), None])
+    assert aggregate.ratio is None and aggregate.interval is None
+    assert topic_cell(aggregate) == topic_cell(aggregate_topic_ratios([None, RatioToBest(1.0, None)]))
+    assert topic_cell(aggregate).text == "incomplete (1 of 2 tests)"
+    assert topic_cell(aggregate_topic_ratios([])).text == "-"
+
+
+def test_single_test_topic_is_labelled() -> None:
+    assert [compared_test_count_text(*counts) for counts in [(0, 2), (1, 1), (1, 3), (2, 3), (3, 3)]] == [
+        "no comparison yet",
+        "single test",
+        "single test, 2 more without comparison",
+        "2 of 3 tests",
+        "3 tests",
+    ]
+    aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.5, 2.5))])
+    assert aggregate.ratio == pytest.approx(2.0) and aggregate.interval == pytest.approx((1.5, 2.5))
+
+
+def test_overview_shows_one_aggregate_per_topic_and_tool(tmp_path: Path, make_run: MakeRun) -> None:
+    runs = {"chain": {}, "wide": {"seconds": {"hydra": 8.0}}, "memory": {"changes": HIGHER_IS_BETTER}, "other": {}}
+    tests = {"chain": "speed", "wide": "speed", "memory": "memory", "other": None, "unmeasured": "speed"}
+    assert topic_rows(tmp_path, make_run, runs, tests) == {"gradient": ["1.00×", "2.00×"], "hydra": ["4.00×", "1.00×"]}
+    page = (tmp_path / "site/scheduler/index.html").read_text()
+    assert "2 of 3 tests" in page and "single test" in page
+    assert page.count('<details class="panel scroll" id="topic-results-') == 2 and "open_topic_tests.js" in page
+    assert re.findall(r'href="(wide/index.html)">Name</a><small>seconds, seconds, lower is better', page)
+
+
+@pytest.mark.parametrize("failed_tool", ["hydra", "gradient-duplicate"])
+def test_failed_measurement_leaves_no_aggregate(tmp_path: Path, make_run: MakeRun, failed_tool: str) -> None:
+    runs = {"chain": {}, "wide": {}, "far": {"failed_tool": failed_tool}}
+    rows = topic_rows(tmp_path, make_run, runs, dict.fromkeys(runs, "speed"))
+    # Without the noise check of the failed duplicate, the website compares no tools of this test.
+    gradient = "1.00×" if failed_tool == "hydra" else "incomplete (2 of 3 tests)"
+    assert rows == {"gradient": [gradient, "-"], "hydra": ["incomplete (2 of 3 tests)", "-"]}
+    tests = (tmp_path / "site/scheduler/index.html").read_text().split("<details")[1]
+    assert ("failed" in tests) == (failed_tool == "hydra") and ("no comparison" in tests) == (failed_tool != "hydra")
+
+
+def test_overview_without_topics_has_no_summary(tmp_path: Path, make_run: MakeRun) -> None:
+    make_run(SECONDS).write(tmp_path / "run")
+    types = {
+        "scheduler": {"tools": ["gradient", "hydra"], "tests": {"chain": {"name": "Chain", "description": "Text."}}}
+    }
+    (tmp_path / "types.json").write_text(json.dumps(types))
+    build_website(
+        load_benchmark_types(tmp_path / "types.json"), tmp_path / "none", tmp_path / "site", [tmp_path / "run"]
+    )
+    page = (tmp_path / "site/scheduler/index.html").read_text()
+    assert "Summary by topic" not in page and "open_topic_tests.js" not in page
+
+
+@pytest.mark.parametrize(
+    ("topics", "error"),
+    [
+        (
+            {"chain": ("speed", "seconds", False), "wide": ("speed", "seconds", True)},
+            "mixes times with and without the evaluation",
+        ),
+        ({"chain": ("price", "seconds", False)}, "has the topic price"),
+        ({"chain": ("speed", "minutes", False)}, "has no metric minutes"),
+    ],
+)
+def test_topics_of_tests_are_checked(tmp_path: Path, topics: dict[str, tuple[str, str, bool]], error: str) -> None:
+    tests = {
+        test: {
+            "name": test,
+            "description": "Text.",
+            "relevance_descriptions": {"seconds": "Why."},
+            "topic": {"id": topic, "metric": metric, "includes_evaluation": includes_evaluation},
+        }
+        for test, (topic, metric, includes_evaluation) in topics.items()
+    }
+    types = {
+        "scheduler": {
+            "tools": ["gradient"],
+            "tests": tests,
+            "topics": [{"id": "speed", "name": "Speed", "description": "Text."}],
+        }
+    }
+    (tmp_path / "types.json").write_text(json.dumps(types))
+    with pytest.raises(ValueError, match=error):
+        load_benchmark_types(tmp_path / "types.json")

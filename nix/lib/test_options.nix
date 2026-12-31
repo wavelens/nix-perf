@@ -142,6 +142,29 @@ in
       default = { };
     };
 
+    topic = mkOption {
+      default = null;
+      description = "Topic of the test on the overview page of its benchmark type. The page shows one aggregate per topic and tool. Tests without metrics and tests that fit no topic have none.";
+      type = types.nullOr (
+        types.submodule {
+          options = {
+            id = mkOption {
+              type = types.nonEmptyStr;
+              description = "The id of a topic in the file topics.nix of the benchmark type.";
+            };
+            metric = mkOption {
+              type = types.nonEmptyStr;
+              description = "The one metric of this test that counts for the topic.";
+            };
+            includesEvaluation = mkOption {
+              type = types.bool;
+              description = "Whether this metric is a time that includes the evaluation. All tests of a topic need the same answer.";
+            };
+          };
+        }
+      );
+    };
+
     features = mkOption {
       type = types.attrsOf types.nonEmptyStr;
       default = { };

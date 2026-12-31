@@ -34,6 +34,11 @@ sharedTest
 // {
   name = "Shared Small Dependencies Test";
   description = "Eight commits arrive at the same time. Each has one package and all of them need the same ${toString smallPackageCount} small packages, which were built before. Eight builders are free. The result is the time until all eight packages are built.";
+  topic = {
+    id = "moving-build-results";
+    metric = "eight_packages_many_dependencies_seconds";
+    includesEvaluation = true;
+  };
   metrics = {
     eight_packages_many_dependencies_seconds.relevanceDescription = "Real packages often need hundreds of small ones. A new builder or one that deleted its old packages first has to get all of them. The build can't start before the last one has arrived.";
     eight_packages_one_dependency_seconds.relevanceDescription = "The same commits with one dependency that contains the text of all ${toString smallPackageCount} small packages. A builder needs only this one. For tools that send packages to the builders, the difference to the time with many dependencies is the time for sending many packages. 5 seconds is the best possible result.";

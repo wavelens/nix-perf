@@ -37,6 +37,11 @@ in
     coresPerBuilder = 2;
   }) { server.memoryMiB = 16 * 1024; };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "server-memory";
+    metric = "server_memory_mib_with_20000_waiting_packages";
+    includesEvaluation = false;
+  };
   metrics = {
     server_memory_mib_with_20000_waiting_packages = {
       unit = "MiB";

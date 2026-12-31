@@ -24,6 +24,11 @@ in
   repositoryNames = lib.attrNames dependencyCountsByRepo;
   machines = import ../../remote_cache_test_machines.nix { inherit pkgs; };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "using-the-cache";
+    metric = "additional_ms_per_remote_cache_dependency";
+    includesEvaluation = false;
+  };
   metrics = {
     additional_ms_per_remote_cache_dependency = {
       unit = "ms/dependency";

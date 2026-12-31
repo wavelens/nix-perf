@@ -40,6 +40,11 @@ in
     builder = addMoreCaches machines.builder;
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "using-the-cache";
+    metric = "five_caches_requests_per_dependency";
+    includesEvaluation = false;
+  };
   metrics = {
     five_caches_thousand_dependencies_seconds.relevanceDescription = "Many projects use their own binary caches in addition to cache.nixos.org. If a tool asks one cache after another, every cache without the package makes the build wait longer.";
     five_caches_requests_per_dependency = {

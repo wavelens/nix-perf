@@ -18,6 +18,22 @@
 
 A tool is better only if the whole interval is outside a difference with no practical impact and outside the 95% interval of the two measurements of the same tool. A machine set is one computer on AWS or one repetition of the whole measurement on a local computer.
 
+## Summary by Topic
+
+The overview page of a benchmark type starts with one number per topic and tool. A topic is a group of tests that answer the same question, for example "Overhead per build". `benchmark/<type>/topics.nix` lists the topics with a name and a description. A test joins a topic with its option `topic`, which also names the one metric of the test that counts.
+
+1. The ratio between the tool and the best tool of each test, from the comparison above. The ratio says how many times worse the tool is. The best tool has 1, for metrics where lower is better and for metrics where higher is better. Ratios have no unit, so seconds, MiB and requests fit into one number.
+2. The geometric mean of these ratios over all tests of the topic. Every test has the same weight.
+
+- A tool gets no number for a topic if one of its measurements in a test of the topic failed, is missing or can't be compared. The page shows "incomplete (2 of 3 tests)" instead.
+- A test counts as soon as two tools with comparable runs exist for its metric. The page says how many tests of a topic count and lists the others. It labels a number that comes from only one test with "single test".
+- Times that include the evaluation and times that don't never share a topic. Every test states this in its option `topic` and the website refuses to build if a topic mixes them.
+- The interval of a number is the geometric mean of the lower ends and the geometric mean of the upper ends of the 95% intervals of its tests. The best tool of a test counts as exactly 1 there. The standard error of a mean is never larger than the mean of the standard errors, even if the tests depend on each other. The interval is therefore at least as wide as a 95% interval of the number, and wider than necessary if the tests are independent. It doesn't account for the fact that the same measurements also select the best tool.
+- If a test has no interval, for example with one machine set, the page shows the lowest and the highest ratio of the tests after "tests:" instead. This range is not an interval.
+- The best tool of a test is the best of the measured tools. A new tool can therefore change the numbers of the other tools.
+- A number per topic hides in which tests a tool is good or bad. Each number links to the ratios of its tests, and the table of all results below it stays the same.
+- The topics change nothing about the measurements. Results from before the topics get the topic of the current test. A test counts only if its results have the metric that the topic names.
+
 ## Runs on AWS
 
 `nix run .#scheduler-all-build-chain -- --aws` rents one computer per machine set, runs the benchmark there, copies the results back and terminates the computers. The normal AWS login from the AWS command line or environment variables is enough.

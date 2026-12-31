@@ -52,6 +52,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "moving-build-results";
+    metric = "eight_commits_with_files_seconds";
+    includesEvaluation = true;
+  };
   metrics = {
     eight_commits_with_files_seconds.relevanceDescription = "Many builders often finish packages at the same time. If the server receives them too slowly, the builders wait instead of starting their next build and additional builders don't help.";
     eight_commits_without_files_seconds.relevanceDescription = "The same commits, but every package deletes its text at the end of the build. The difference to the time with files is the additional time for calculating hashes, compressing, sending and saving the files.";

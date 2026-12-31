@@ -96,6 +96,11 @@ in
     }
   ) coresByBuilder;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "scheduling-quality";
+    metric = "commit_build_span_over_best_time";
+    includesEvaluation = true;
+  };
   metrics = {
     commit_build_span_over_best_time = {
       unit = "times the best possible time";

@@ -18,6 +18,7 @@ from website.category_overview_page import write_benchmark_type_page
 from website.comparison_page_json import PUBLISHED_SOURCE_NAMES, SOURCE_LABELS
 from website.render_pages import copy_page_assets, render_page
 from website.run_report import write_test_html_report
+from website.topic_aggregates import Topic, TopicOfTest, check_topics_of_tests
 
 BENCHMARK_TYPE_HEADINGS = {"scheduler": "Scheduler", "cache": "Binary Cache", "evaluator": "Evaluator"}
 
@@ -28,21 +29,35 @@ class TestDescription:
     description: str
     relevance_descriptions: Mapping[str, str] = field(default_factory=dict)
     result_version: int = 1
+    topic: TopicOfTest | None = None
 
 
 @dataclass(frozen=True)
 class BenchmarkType:
     tools: Sequence[str]
     tests: Mapping[str, TestDescription]
+    topics: Sequence[Topic] = ()
+
+    @property
+    def topics_of_tests(self) -> dict[str, TopicOfTest]:
+        return {test: item.topic for test, item in self.tests.items() if item.topic is not None}
 
 
 def load_benchmark_types(path: Path) -> dict[str, BenchmarkType]:
-    return {
-        name: BenchmarkType(
-            data["tools"], {test: TestDescription(**description) for test, description in data["tests"].items()}
+    types = {}
+    for name, data in json.loads(path.read_text()).items():
+        tests = {
+            test: TestDescription(**{**description, "topic": topic and TopicOfTest(**topic)})
+            for test, description in data["tests"].items()
+            for topic in [description.get("topic")]
+        }
+        types[name] = BenchmarkType(data["tools"], tests, [Topic(**topic) for topic in data.get("topics", [])])
+        check_topics_of_tests(
+            types[name].topics,
+            types[name].topics_of_tests,
+            {test: item.relevance_descriptions for test, item in tests.items()},
         )
-        for name, data in json.loads(path.read_text()).items()
-    }
+    return types
 
 
 def build_website(
@@ -106,6 +121,8 @@ def build_website(
             {test: item.relevance_descriptions for (name, test), item in tests.items() if name == type_name},
             {test: selections for (name, test), selections in selections_of_tests.items() if name == type_name},
             tools[type_name],
+            benchmark_types[type_name].topics if type_name in benchmark_types else (),
+            benchmark_types[type_name].topics_of_tests if type_name in benchmark_types else {},
         )
 
     headings = list(BENCHMARK_TYPE_HEADINGS)

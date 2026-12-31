@@ -43,6 +43,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "overhead-per-build";
+    metric = "milliseconds_per_build";
+    includesEvaluation = false;
+  };
   metrics = {
     milliseconds_per_build = {
       unit = "ms/build";

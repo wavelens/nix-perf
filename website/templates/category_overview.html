@@ -9,6 +9,44 @@
 {% if show_published_only_switch %}
 {% include "published_only_switch.html" %}
 {% endif %}
+{% for table in topic_tables %}
+<section class="topics"{% if table.visible_for_switch_position %} data-results="{{ table.visible_for_switch_position }}"{% endif %}>
+<h2>Summary by topic</h2>
+<p class="description">Each number shows how many times worse a tool is than the best tool, as the geometric mean over the tests of a topic. 1.00× is the best possible value. Each test counts with one of its results and all tests have the same weight. A tool gets no number for a topic if one of its measurements there failed or is missing. The small numbers are an interval of at least 95% around the number. After "tests:" they are the lowest and the highest test instead, because these runs allow no interval. Select a number to see its tests.</p>
+<div class="panel scroll">
+<table>
+<thead><tr><th scope="col">Tool</th>{% for topic in table.topics %}<th scope="col" class="number"><a href="#{{ topic.anchor }}">{{ topic.name }}</a>&nbsp;{{ help("about-" ~ topic.anchor, "?", "What " ~ topic.name ~ " means", topic.description) }}<small>{{ topic.test_count }}</small></th>{% endfor %}</tr></thead>
+<tbody>
+{% for tool in tools %}
+<tr><th scope="row">{{ tool }}</th>{% for topic in table.topics %}<td class="number">{% set cell = topic.cells[tool] %}{% if cell.text == "-" %}-{% else %}<a href="#{{ topic.anchor }}">{{ cell.text }}</a>{% endif %}{% if cell.note %}<small>{{ cell.note }}</small>{% endif %}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% for topic in table.topics %}
+<details class="panel scroll" id="{{ topic.anchor }}">
+<summary>{{ topic.name }} <small>{{ topic.test_count }}</small></summary>
+<p class="description">{{ topic.description }}</p>
+{% if topic.rows %}
+<table>
+<thead><tr><th scope="col">Test</th>{% for tool in tools %}<th scope="col" class="number">{{ tool }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in topic.rows %}
+<tr><th scope="row"><a href="{{ row.link }}">{{ row.name }}</a><small>{{ row.metric }}, {{ row.unit }}</small></th>{% for tool in tools %}<td class="number">{{ row.cells[tool] }}</td>{% endfor %}</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+{% if topic.tests_without_comparison %}
+<p class="description">Tests of this topic without two comparable tools yet: {% for name, link in topic.tests_without_comparison %}<a href="{{ link }}">{{ name }}</a>{{ ", " if not loop.last }}{% endfor %}</p>
+{% endif %}
+</details>
+{% endfor %}
+</section>
+{% endfor %}
+{% if topic_tables %}
+<script src="{{ page_files }}/open_topic_tests.js"></script>
+{% endif %}
 <div class="panel scroll overview">
 <table>
 <thead><tr><th scope="col">Test</th>{% for tool in tools %}<th scope="col" class="number">{{ tool }}</th>{% endfor %}</tr></thead>

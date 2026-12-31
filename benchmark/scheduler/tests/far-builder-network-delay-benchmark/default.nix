@@ -41,6 +41,11 @@ in
     coresPerBuilder = 4;
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "moving-build-results";
+    metric = "dependent_packages_100ms_delay_seconds";
+    includesEvaluation = true;
+  };
   metrics = {
     dependent_packages_100ms_delay_seconds.relevanceDescription = "Builders for macOS or ARM often run in another data center than the server. If the scheduler waits for many answers of the builder per package, a chain of packages takes much longer.";
     dependent_packages_0ms_delay_seconds.relevanceDescription = "The same chain with a builder close to the server. The difference to the time with the delay is the time lost to waiting for the network.";

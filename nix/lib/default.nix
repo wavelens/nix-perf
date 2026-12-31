@@ -628,6 +628,9 @@ let
         builtins.toJSON (
           lib.genAttrs (listDirectoryNames directory) (type: {
             tools = listDirectoryNames (directory + "/${type}/tools");
+            topics = lib.optionals (builtins.pathExists (directory + "/${type}/topics.nix")) (
+              import (directory + "/${type}/topics.nix")
+            );
             tests = lib.genAttrs (listDirectoryNames (directory + "/${type}/tests")) (
               folder:
               let
@@ -636,6 +639,14 @@ let
               {
                 inherit (test) name description;
                 result_version = test.resultVersion;
+                topic =
+                  if test.topic == null then
+                    null
+                  else
+                    {
+                      inherit (test.topic) id metric;
+                      includes_evaluation = test.topic.includesEvaluation;
+                    };
                 relevance_descriptions =
                   lib.mapAttrs (_: metric: metric.relevanceDescription) test.metrics
                   // lib.optionalAttrs (test.features != { }) {

@@ -1,0 +1,243 @@
+# SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
+# SPDX-License-Identifier: MIT
+
+import math
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass
+from statistics import fmean, geometric_mean
+from typing import Literal
+
+from agent.comparison import ToolComparison, median_metric_by_machine_set_and_input
+from agent.tool_run_comparison import ResultSelections, TestToolResults
+from website.comparison_page_json import format_number
+
+
+@dataclass(frozen=True)
+class Topic:
+    id: str
+    name: str
+    description: str
+
+
+@dataclass(frozen=True)
+class TopicOfTest:
+    """The topic of one test and the only metric of this test that counts for the topic."""
+
+    id: str
+    metric: str
+    includes_evaluation: bool
+
+
+@dataclass(frozen=True)
+class RatioToBest:
+    """How many times worse a tool is than the best tool of one test. The best tool has 1."""
+
+    ratio: float
+    interval: tuple[float, float] | None
+
+
+@dataclass(frozen=True)
+class TopicAggregate:
+    ratio: float | None
+    interval: tuple[float, float] | None
+    lowest_and_highest_test: tuple[float, float] | None
+    measured_tests: int
+    tests: int
+
+
+@dataclass(frozen=True)
+class TopicCell:
+    text: str
+    note: str
+
+
+@dataclass(frozen=True)
+class TopicTestRow:
+    name: str
+    link: str
+    metric: str
+    unit: str
+    cells: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class TopicColumn:
+    anchor: str
+    name: str
+    description: str
+    test_count: str
+    cells: Mapping[str, TopicCell]
+    rows: Sequence[TopicTestRow]
+    tests_without_comparison: Sequence[tuple[str, str]]
+
+
+@dataclass(frozen=True)
+class TopicTable:
+    visible_for_switch_position: str | None
+    topics: Sequence[TopicColumn]
+
+
+def check_topics_of_tests(
+    topics: Collection[Topic],
+    topics_of_tests: Mapping[str, TopicOfTest],
+    metrics_of_tests: Mapping[str, Collection[str]],
+) -> None:
+    known = {topic.id for topic in topics}
+    includes_evaluation: dict[str, bool] = {}
+    for test, own in sorted(topics_of_tests.items()):
+        if own.id not in known:
+            raise ValueError(
+                f"The test {test} has the topic {own.id}, but the known topics are {', '.join(sorted(known))}."
+            )
+        if own.metric not in metrics_of_tests[test]:
+            raise ValueError(f"The test {test} has no metric {own.metric} for its topic {own.id}.")
+        if includes_evaluation.setdefault(own.id, own.includes_evaluation) != own.includes_evaluation:
+            raise ValueError(
+                f"The topic {own.id} mixes times with and without the evaluation. The test {test} differs from the others."
+            )
+
+
+def ratio_to_other_tool(
+    comparison: ToolComparison, tool: str, better: Literal["lower", "higher"]
+) -> RatioToBest | None:
+    """Turns a comparison into "times worse than the other tool", whatever the order and the better direction are."""
+    if comparison.ratio is None:
+        return None
+    is_inverse = (comparison.first_tool == tool) != (better == "lower")
+    ratio = 1 / comparison.ratio if is_inverse else comparison.ratio
+    lower, upper = comparison.lower, comparison.upper
+    if not lower or upper is None or math.isinf(upper):
+        return RatioToBest(ratio, None)
+    return RatioToBest(ratio, (1 / upper, 1 / lower) if is_inverse else (lower, upper))
+
+
+def ratios_to_best_tool(results: TestToolResults, metric_name: str) -> dict[str, RatioToBest] | None:
+    """None if the test has no two comparable tools yet. Tools with failed or missing measurements get no ratio."""
+    metric = results.metrics.get(metric_name)
+    if metric is None or len(results.largest_tool_group) < 2:
+        return None
+    mean_logarithms = {}
+    for tool in results.largest_tool_group:
+        measurements = results.tool_metric_values(tool, metric_name)
+        if measurements and results.runs[tool].is_complete and all(item.failure is None for item in measurements):
+            medians = median_metric_by_machine_set_and_input(measurements, metric_name)
+            mean_logarithms[tool] = fmean(fmean(map(math.log, inputs.values())) for inputs in medians.values())
+    if not mean_logarithms:
+        return {}
+    direction = 1 if metric.better == "lower" else -1
+    best = min(sorted(mean_logarithms), key=lambda tool: direction * mean_logarithms[tool])
+    ratios = {best: RatioToBest(1.0, (1.0, 1.0))}
+    for comparison in results.comparisons:
+        tools = {comparison.first_tool, comparison.second_tool}
+        if comparison.metric == metric_name and best in tools and tools <= mean_logarithms.keys():
+            [tool] = tools - {best}
+            ratio = ratio_to_other_tool(comparison, tool, metric.better)
+            if ratio is not None:
+                ratios[tool] = ratio
+    # Without a noise check the website compares no tools, so the best tool gets no ratio either.
+    return ratios if len(ratios) > 1 or len(mean_logarithms) == 1 else {}
+
+
+def aggregate_topic_ratios(test_ratios: Sequence[RatioToBest | None]) -> TopicAggregate:
+    """The geometric mean of one ratio per test, each with the same weight. None stands for a test without a ratio."""
+    found = [item for item in test_ratios if item is not None]
+    if not found or len(found) < len(test_ratios):
+        return TopicAggregate(None, None, None, len(found), len(test_ratios))
+    ratios = [item.ratio for item in found]
+    intervals = [item.interval for item in found if item.interval is not None]
+    interval = None
+    if len(intervals) == len(found):
+        interval = (geometric_mean(lower for lower, _ in intervals), geometric_mean(upper for _, upper in intervals))
+    return TopicAggregate(geometric_mean(ratios), interval, (min(ratios), max(ratios)), len(found), len(found))
+
+
+def ratio_text(ratio: float) -> str:
+    return f"{format_number(ratio)}×"
+
+
+def topic_cell(aggregate: TopicAggregate) -> TopicCell:
+    if aggregate.ratio is None or aggregate.lowest_and_highest_test is None:
+        if aggregate.tests == 0:
+            return TopicCell("-", "")
+        return TopicCell(f"incomplete ({aggregate.measured_tests} of {aggregate.tests} tests)", "")
+    label, (lower, upper) = (
+        ("", aggregate.interval) if aggregate.interval else ("tests: ", aggregate.lowest_and_highest_test)
+    )
+    texts = format_number(lower), format_number(upper)
+    return TopicCell(ratio_text(aggregate.ratio), "" if texts[0] == texts[1] else f"{label}{texts[0]} to {texts[1]}")
+
+
+def compared_test_count_text(compared: int, tests: int) -> str:
+    if compared == 0:
+        return "no comparison yet"
+    if compared == 1:
+        return "single test" if tests == 1 else f"single test, {tests - 1} more without comparison"
+    return f"{tests} tests" if compared == tests else f"{compared} of {tests} tests"
+
+
+def ratio_cell_text(results: TestToolResults, tool: str, metric_name: str, ratio: RatioToBest | None) -> str:
+    if ratio is not None:
+        return ratio_text(ratio.ratio)
+    if tool not in results.runs:
+        return "-"
+    measurements = results.tool_metric_values(tool, metric_name) or []
+    return "failed" if any(item.failure is not None for item in measurements) else "no comparison"
+
+
+def topic_column(
+    topic: Topic,
+    anchor: str,
+    tests: Mapping[str, tuple[str, str, TestToolResults | None]],
+    tools: Collection[str],
+) -> TopicColumn:
+    """tests maps the folder of every test of the topic to its name, its metric and its results."""
+    ratios = {
+        test: found
+        for test, (_, metric, results) in tests.items()
+        if results and (found := ratios_to_best_tool(results, metric)) is not None
+    }
+    rows = []
+    for test, found in ratios.items():
+        name, metric_name, results = tests[test]
+        metric = results.metrics[metric_name] if results else None
+        if results and metric:
+            cells = {tool: ratio_cell_text(results, tool, metric_name, found.get(tool)) for tool in tools}
+            unit = f"{metric.unit}, {metric.better} is better"
+            rows.append(TopicTestRow(name, f"{test}/index.html", metric_name.replace("_", " "), unit, cells))
+    return TopicColumn(
+        anchor,
+        topic.name,
+        topic.description,
+        compared_test_count_text(len(ratios), len(tests)),
+        {tool: topic_cell(aggregate_topic_ratios([found.get(tool) for found in ratios.values()])) for tool in tools},
+        rows,
+        [(tests[test][0], f"{test}/index.html") for test in tests if test not in ratios],
+    )
+
+
+def topic_tables(
+    topics: Sequence[Topic],
+    topics_of_tests: Mapping[str, TopicOfTest],
+    test_names: Mapping[str, str],
+    results_of_tests: Mapping[str, ResultSelections],
+    has_published: bool,
+    tools: Collection[str],
+) -> list[TopicTable]:
+    choices = {
+        test: selections.page_results_by_published_only_switch(has_published)
+        for test, selections in results_of_tests.items()
+    }
+    has_switch = any(None not in choice for choice in choices.values())
+    tables = []
+    for position in ("published", "newest") if has_switch else (None,):
+        columns = []
+        for topic in topics:
+            tests = {}
+            for test, name in test_names.items():
+                if test in topics_of_tests and topics_of_tests[test].id == topic.id:
+                    choice = choices.get(test, {})
+                    tests[test] = (name, topics_of_tests[test].metric, choice.get(position, choice.get(None)))
+            columns.append(topic_column(topic, f"topic-{position or 'results'}-{topic.id}", tests, sorted(tools)))
+        if any(column.rows for column in columns):
+            tables.append(TopicTable(position, columns))
+    return tables

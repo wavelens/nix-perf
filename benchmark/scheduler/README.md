@@ -38,6 +38,31 @@ Gradient comes from its `main` branch. `flake.lock` pins the commit and the repo
 - `waiting-packages-memory`: 20,000 packages wait for one running build. It shows how much memory the server uses during this time and with only 20 waiting packages.
 - `tool-feature-support`: a table that shows which tool builds packages with which Nix feature
 
+## Topics
+
+The overview page shows one number per topic and tool: how many times worse the tool is than the best tool, as the geometric mean over the tests of the topic. [How nix-perf Measures](../../docs/how-it-measures.md#summary-by-topic) describes the method. `topics.nix` lists the topics and each test names its topic and the one metric that counts in its `default.nix`.
+
+| Topic | Tests | Metric of each test |
+| --- | --- | --- |
+| Overhead per build | `dispatch-speed-chain`, `dispatch-speed-chain-300`, `dispatch-speed-wide`, `dispatch-speed-many`, `dispatch-speed-many-quick`, `dispatch-mirror`, `dispatch-mirror-8`, `dispatch-mirror-1` | `milliseconds_per_build` |
+| | `dispatch-speed-many-dependencies` | `milliseconds_per_build_1000_dependencies` |
+| | `dispatch-speed-large-text` | `milliseconds_per_build_large_text` |
+| Result transfer speed | `build-result-transfer-speed` | `build_result_transfer_mebibytes_per_second` |
+| Moving build results | `eight-builders-transfer-speed` | `eight_commits_with_files_seconds` |
+| | `shared-large-dependency` | `eight_packages_large_dependency_seconds` |
+| | `shared-small-dependencies` | `eight_packages_many_dependencies_seconds` |
+| | `far-builder-network-delay-benchmark` | `dependent_packages_100ms_delay_seconds` |
+| Using the cache | `remote-binary-cache-speed` | `additional_ms_per_remote_cache_dependency` |
+| | `binary-cache-miss-cost` | `five_caches_requests_per_dependency` |
+| Memory of the server | `remote-build-memory-benchmark` | `peak_remote_build_memory_increase_mib` |
+| | `waiting-packages-memory` | `server_memory_mib_with_20000_waiting_packages` |
+| Scheduling quality | `large-update-prs-small-commits-build-time` | `commit_build_span_over_best_time` |
+
+- "Overhead per build" uses the time without the evaluation. The quick variants of a test count like the test itself, so the chain, the 32 flakes and the mirrored graphs each count more than once.
+- "Result transfer speed" stands alone. Its value comes from the difference to a build that deletes its files, which leaves the evaluation out. The times of "Moving build results" start with the commit and include the evaluation.
+- "Using the cache" counts the requests in `binary-cache-miss-cost`. The times of that test include the whole evaluation, while `remote-binary-cache-speed` reports only the additional time per dependency.
+- `many-log-lines-build-benchmark`, `unchanged-package-check-speed`, `first-build-during-evaluation` and `tool-feature-support` have no topic.
+
 The `dispatch-speed` tests evaluate every flake first. All 16 builders are connected by then, but can't start builds. The time starts with their release and ends with the completion of the last package. For grey-havens it includes the start of the Slurm job on the resumed builder, the walk of the graph over `ssh-ng` and the copy of the finished closure back to the server. For Nix it includes the loading of the dependency graph.
 
 One result is this time divided by the number of packages, in milliseconds per build. The other one also includes the evaluation. Packages shared across multiple flakes count once.
