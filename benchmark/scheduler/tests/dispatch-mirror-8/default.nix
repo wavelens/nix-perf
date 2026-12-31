@@ -5,7 +5,6 @@ arguments:
 import ../dispatch-mirror (arguments // { packageCount = 8; })
 // {
   name = "Dispatch Mirror Test (8 packages)";
-  description = "Build the Linux kernel, Firefox, GHC, LLVM, GCC, Rust, Go and Node.js with a fresh salt, so every one of them compiles for real.";
-  timeoutSeconds = 28800;
-  expectedMeasurementMinutes = 240;
+  description = "Build the real dependency graph of the Linux kernel, Firefox, GHC, LLVM, GCC, Rust, Go and Node.js from the bootstrap tools up. Every package of the graph finishes immediately.";
+  expectedMeasurementMinutes = 15;
 }

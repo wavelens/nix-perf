@@ -5,6 +5,8 @@
 let
   duplicateSuffix = "-duplicate";
 
+  mirrorGraph = import ./mirror_graph.nix;
+
   listDirectoryNames =
     path:
     lib.optionals (builtins.pathExists path) (
@@ -56,6 +58,7 @@ let
     inherit (import ./dependency_graph.nix) mkGraph mkGraphRoot mkGraphRoots;
 
     mirror = import ./mirror_packages.nix;
+    inherit mirrorGraph;
 
     writeBenchmarkGraphRepo =
       {
@@ -78,15 +81,8 @@ let
       pkgs.runCommand "mirror-${toString packageCount}-flake" { } ''
         mkdir $out
         cp ${./mirror_flake/flake.nix} $out/flake.nix
-        cp ${./mirror_packages.nix} $out/mirror_packages.nix
-        echo ${
-          lib.escapeShellArg (
-            builtins.toJSON {
-              count = packageCount;
-              nixpkgs = "${pkgs.path}";
-            }
-          )
-        } > $out/mirror.json
+        cp ${./mirror_graph.nix} $out/mirror_graph.nix
+        cp ${mirrorGraph.graphFile pkgs.stdenv.hostPlatform.system packageCount} $out/mirror.json
       '';
 
     writeImportGraphRepo =

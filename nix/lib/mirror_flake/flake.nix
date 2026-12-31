@@ -6,20 +6,11 @@
     _:
     let
       selected = builtins.fromJSON (builtins.readFile ./benchmark.json);
-      mirror = builtins.fromJSON (builtins.readFile ./mirror.json);
-      # The same expression as the test definition, so the packages and their
-      # inputs are the ones in the store of the virtual machines.
-      pkgs = import mirror.nixpkgs {
-        inherit (selected) system;
-        config = { };
-        overlays = [ ];
-      };
     in
     {
-      hydraJobs.job = (import ./mirror_packages.nix).mkMirrorRoot {
-        inherit pkgs;
+      hydraJobs.job = (import ./mirror_graph.nix).mkMirrorGraphRoot {
+        graph = builtins.fromJSON (builtins.readFile ./mirror.json);
         inherit (selected) system;
-        inherit (mirror) count;
         salt = selected.input;
       };
     };
