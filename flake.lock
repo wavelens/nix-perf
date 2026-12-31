@@ -317,14 +317,15 @@
       "inputs": {
         "crane": "crane",
         "flake-utils": "flake-utils_2",
+        "nix-grpc-store": "nix-grpc-store",
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1798308065,
-        "narHash": "sha256-eJeB2cgvCx7fut7v+A9VAzoA+Hn/XnTlW2XlxlWcHvU=",
+        "lastModified": 1798711934,
+        "narHash": "sha256-tJI9doO8DcE5tUFe7NBpTXUSgbHZkisT8CxOeh/Yz4s=",
         "owner": "wavelens",
         "repo": "gradient",
-        "rev": "b61d9bfc9e7119a8b3965a3503dd6779de0e633d",
+        "rev": "bff3738cd0099e6ae96fb0ec30cb153940211ff4",
         "type": "github"
       },
       "original": {
@@ -396,6 +397,22 @@
       }
     },
     "nix-grpc-store": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798504998,
+        "narHash": "sha256-7LawEMO+5QNIxfcISp02nT2qsSOVb/naKp0NwuPyoR0=",
+        "owner": "Mic92",
+        "repo": "nix-grpc-store",
+        "rev": "bca85dcc51b42ec498ab45baed93c73c10bda69e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Mic92",
+        "repo": "nix-grpc-store",
+        "type": "github"
+      }
+    },
+    "nix-grpc-store_2": {
       "inputs": {
         "niks3": [
           "niks3"
@@ -408,11 +425,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798452076,
-        "narHash": "sha256-kTAv+jQ1vWpgDo7eDZbCjqPbN/jqEVnOadk2vvq3/Jo=",
+        "lastModified": 1798506453,
+        "narHash": "sha256-K+CGebJ/kDLarTQhRQ07ScxS12zg8SSZSRVGY2TKn4E=",
         "owner": "Mic92",
         "repo": "nix-grpc-store",
-        "rev": "bbde0b214517f8e42254995f29178fe970454d51",
+        "rev": "467164e9573714456851168e13af5352fcb9e416",
         "type": "github"
       },
       "original": {
@@ -683,7 +700,7 @@
         "gradient": "gradient",
         "iets": "iets",
         "niks3": "niks3",
-        "nix-grpc-store": "nix-grpc-store",
+        "nix-grpc-store": "nix-grpc-store_2",
         "nix-scheduler-hook": "nix-scheduler-hook",
         "nixpkgs": "nixpkgs_9",
         "tribuchet": "tribuchet"
