@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-29-102648-cache-concurrent-upload-memory-benchmark",
+  "source": "gradient-published",
+  "size": "full",
+  "random_value": "bf09343cb2e19d2192706d3ddc3dce85f055cd71039f9b11523d7283bd5f3a50",
+  "revision": "1709d27d6974d6854a29204772a6fd03c874f6b6",
+  "commit_time": 1798429569,
+  "app": "cache-all-concurrent-upload-memory-benchmark",
+  "started": "2026-12-29T10:28:03Z",
+  "finished": "2026-12-31T07:02:54Z",
+  "random_round": 35237535,
+  "random_signature_hex": "ad882e4e7cba54454c270749958541c2bed716ec8db11fc0b8b486a00d317fc9bbbfc84738eb11ec247ac11691ec8c2d"
+}
