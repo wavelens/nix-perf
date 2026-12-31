@@ -21,7 +21,7 @@ from agent.measurements import (
     validate_feature_support_results,
     validate_metric_values,
 )
-from agent.public_random_value import first_round_one_day_after_commit, time_of_round, verify_round_signature
+from agent.public_random_value import RULE_CHANGE_TIME, round_number_after_commit, time_of_round, verify_round_signature
 from agent.virtual_machines import (
     assign_physical_cpu_cores,
     check_virtualisation_usable,
@@ -122,9 +122,16 @@ def test_random_value_of_other_round_is_rejected() -> None:
         verify_round_signature(1000001, SIGNATURE)
 
 
-def test_official_round_starts_one_day_after_commit() -> None:
-    commit_time = 1_800_000_000
-    chosen = first_round_one_day_after_commit(commit_time)
+@pytest.mark.parametrize("seconds_after_change", range(4))
+def test_official_round_is_first_after_commit(seconds_after_change: int) -> None:
+    commit_time = RULE_CHANGE_TIME + seconds_after_change
+    chosen = round_number_after_commit(commit_time)
+    assert time_of_round(chosen) > commit_time >= time_of_round(chosen - 1)
+
+
+def test_official_round_of_old_commit_starts_one_day_later() -> None:
+    commit_time = RULE_CHANGE_TIME - 1
+    chosen = round_number_after_commit(commit_time)
     assert time_of_round(chosen) >= commit_time + 86400 > time_of_round(chosen - 1)
 
 

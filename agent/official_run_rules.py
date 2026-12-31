@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 from agent.benchmark_definition import BenchmarkTest
-from agent.public_random_value import first_round_one_day_after_commit, verify_round_signature
+from agent.public_random_value import round_number_after_commit, verify_round_signature
 from agent.result_folders import LoadedRun, RunDescription
 
 
@@ -24,11 +24,11 @@ def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTe
 def check_run_for_official_results(run: LoadedRun) -> None:
     benchmark, description = run.benchmark, run.description
     check_official_run_rules(description, benchmark)
-    random_round = first_round_one_day_after_commit(description.commit_time)
+    random_round = round_number_after_commit(description.commit_time)
     random_value = verify_round_signature(random_round, bytes.fromhex(description.random_signature_hex or ""))
     if (description.random_round, description.random_value) != (random_round, random_value.hex()):
         raise ValueError(
-            f"The random value for {description.name} does not come from the first public random round one day after the commit."
+            f"The random value for {description.name} doesn't come from the public random round for its commit time."
         )
 
     machine_sets = {str(number) for number in range(benchmark.size_with_name(description.size).machine_sets)}

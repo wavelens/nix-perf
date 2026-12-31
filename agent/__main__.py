@@ -25,7 +25,7 @@ from agent.local_run import RunChoices, current_time, new_run_name, run_benchmar
 from agent.official_run_rules import check_official_run_rules
 from agent.public_random_value import (
     fetch_round_signature,
-    first_round_one_day_after_commit,
+    round_number_after_commit,
     time_of_round,
     verify_round_signature,
 )
@@ -189,7 +189,7 @@ def verify_public_commit(app: NixAppEnv) -> None:
 def add_official_random_value(description: RunDescription, benchmark: BenchmarkTest, app: NixAppEnv) -> RunDescription:
     check_official_run_rules(description, benchmark)
     verify_public_commit(app)
-    random_round = first_round_one_day_after_commit(app.commit_time)
+    random_round = round_number_after_commit(app.commit_time)
     remaining = time_of_round(random_round) - time.time()
     if remaining > 0:
         raise ValueError(f"The random value of this commit becomes public in {remaining / 3600:.1f} hours.")

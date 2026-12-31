@@ -20,6 +20,7 @@ CHAIN_PUBLIC_KEY = bytes.fromhex(
 CHAIN_START_TIME = 1692803367
 SECONDS_PER_ROUND = 3
 SECONDS_PER_DAY = 24 * 60 * 60
+RULE_CHANGE_TIME = 1798675200
 SIGNATURE_DOMAIN = b"BLS_SIG_BLS12381G1_XMD:SHA-256_SSWU_RO_NUL_"
 
 
@@ -27,7 +28,9 @@ def time_of_round(round_number: int) -> int:
     return CHAIN_START_TIME + (round_number - 1) * SECONDS_PER_ROUND
 
 
-def first_round_one_day_after_commit(commit_time: int) -> int:
+def round_number_after_commit(commit_time: int) -> int:
+    if commit_time >= RULE_CHANGE_TIME:
+        return 2 + (commit_time - CHAIN_START_TIME) // SECONDS_PER_ROUND
     return 1 + math.ceil((commit_time + SECONDS_PER_DAY - CHAIN_START_TIME) / SECONDS_PER_ROUND)
 
 

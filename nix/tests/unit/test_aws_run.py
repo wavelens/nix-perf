@@ -442,7 +442,7 @@ def test_official_run_rules(make_run: MakeRun, monkeypatch: pytest.MonkeyPatch) 
     ):
         with pytest.raises(ValueError, match=message):
             add_official_random_value(replace(planned, **changes), run.benchmark, changed_app)
-    now = int(time.time())
-    public["lastModified"] = now
-    with pytest.raises(ValueError, match="becomes public in 24"):
-        add_official_random_value(planned, run.benchmark, replace(app, commit_time=now))
+    future = int(time.time()) + 3600
+    public["lastModified"] = future
+    with pytest.raises(ValueError, match="becomes public in 1.0 hours"):
+        add_official_random_value(planned, run.benchmark, replace(app, commit_time=future))

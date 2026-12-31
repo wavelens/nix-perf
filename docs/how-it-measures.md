@@ -4,7 +4,7 @@
 
 - All measurements start new virtual machines, so files and caches from earlier measurements don't carry over.
 - Each virtual machine uses dedicated physical CPU cores if enough are available. The report states when they were shared. Every measurement checks this at the end and fails if a virtual machine used other cores.
-- A random value selects the inputs and the order of the measurements. Official runs use the public random value from drand for the first round with a start time at least 24 hours after the commit. Nobody can choose that value.
+- A random value selects the inputs and the order of the measurements. Official runs use the first public drand value to appear after the commit. The value is unknown at commit time. Commits before 2026-12-31 use the first value 24 hours after the commit.
 - The run measures one tool twice under two names. This shows how much the average over all machine sets differs by chance. A difference between two tools counts only if it is larger than that.
 - Failed measurements stay in the results. Comparisons skip any tool with a failed measurement.
 - Failed measurements of the twice-measured tool lead the noise check to ignore this input for this machine set. Fewer than two machine sets left lead to no noise check and no tool comparison on the website.
@@ -55,7 +55,7 @@ Every tool can run on its own. The same tool can also run for official results: 
 
 ## Known Gaps
 
-- Commit timestamps come from the committer, so they prove 24 hours only together with the push time to GitHub.
+- Commit timestamps come from the committer and can be wrong. Only the push time on GitHub shows that the commit is older than its random value.
 - The website can check the commit time and the random value that a run stores. It can't check whether the results are real. Repeat the run to verify the results.
 - Results record the kernel of the AWS machine, but not the NixOS image. Official results can come from a custom image (`--aws-image`).
 - Results don't record whether AWS took a spot machine away and the run measured a machine set again.
