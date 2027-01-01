@@ -15,11 +15,11 @@ PANEL_WIDTH = 404
 PANEL_GAP = 24
 WIDTH = 2 * EDGE + 2 * PANEL_WIDTH + PANEL_GAP
 AXIS_START = 112
-AXIS_END = 302
+AXIS_END = 344
 ROW_HEIGHT = 18
 BAR_HEIGHT = 10
 TICK_TEXT_WIDTH = 42
-FOOTER_LINE_CHARACTERS = 140
+FOOTER_LINE_CHARACTERS = 150
 COLORS = ("text", "quiet", "edge")
 MARKS_NOTE = "Bold: best, underlined: second best. Tools with intervals that reach each other share the mark."
 
@@ -152,9 +152,10 @@ def topic_chart_svg(heading: str, table: TopicTable, tools: Sequence[str]) -> st
     for line in lines:
         parts.append(f'<text x="{EDGE}" y="{y}" class="quiet footer">{escape(line)}</text>')
         y += 15
+    y -= 3
     light, dark = page_colors((*COLORS, *(f"tool-{number}" for number in range(1, len(tools) + 1))))
     style = (
-        f":root{{color-scheme:light dark}}svg{{{light}width:100%;max-width:{WIDTH}px;height:auto;"
+        f":root{{color-scheme:light dark}}svg{{{light}width:100%;height:auto;"
         "font:13px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}"
         f"@media (prefers-color-scheme:dark){{svg{{{dark}}}}}"
         "text{fill:var(--text)}.quiet{fill:var(--quiet)}.title{font-size:16px;font-weight:650}"

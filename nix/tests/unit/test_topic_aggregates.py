@@ -134,11 +134,11 @@ def test_overview_shows_one_aggregate_per_topic_and_tool(tmp_path: Path, make_ru
     chart = (tmp_path / "site/scheduler/summary-by-topic.svg").read_text()
     assert ">Scheduler Benchmark</text>" in chart and "times worse than the best tool" in chart
     assert "Speed: gradient 1.00×, hydra 4.00×." in chart and "Tool versions: gradient 1.0; hydra 1.0" in chart
-    # The axis has the lines 1×, 2× and 4× from 112 to 302. A tool with 1 keeps a short mark on its line.
+    # The axis has the lines 1×, 2× and 4× from 112 to 344. A tool with 1 keeps a short mark on its line.
     assert re.findall(r'<path d="M([\d.]+) [\d.]+H([\d.]+)a[^"]*" fill="var\(--tool-(\d)\)"/>', chart) == [
         ("110.5", "112.0", "1"),
-        ("112.0", "298.0", "2"),
-        ("112.0", "203.0", "1"),
+        ("112.0", "340.0", "2"),
+        ("112.0", "224.0", "1"),
         ("110.5", "112.0", "2"),
     ]
     # The second topic stands next to the first one.
@@ -182,7 +182,7 @@ def test_numbers_compare_with_the_baseline_tool(tmp_path: Path, make_run: MakeRu
     chart = (tmp_path / "site/scheduler/summary-by-topic.svg").read_text()
     # The axis starts at 1/4×, so the line of 1× is in the middle and the bar of a better tool goes to the left.
     assert "times worse than hydra" in chart and ">1/4×<" in chart and ">2×<" in chart
-    assert re.findall(r'<path d="M([\d.]+) [\d.]+H([\d.]+)a', chart)[0] == ("238.7", "116.0")
+    assert re.findall(r'<path d="M([\d.]+) [\d.]+H([\d.]+)a', chart)[0] == ("266.7", "116.0")
     speed = page.split("<details")[1]
     assert re.findall(r'<td class="number">(?:<\w+>)?([^<]*)', speed) == ["0.500×", "1.00×", "0.125×", "1.00×"]
 
