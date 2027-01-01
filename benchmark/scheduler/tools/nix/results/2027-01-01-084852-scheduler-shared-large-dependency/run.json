@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "2027-01-01-084852-scheduler-shared-large-dependency",
+  "source": "gradient-published",
+  "size": "full",
+  "random_value": "b8e5f6d50f9450049f5ecd8506f052491d6e7f460bad161e428e03577da82dd7",
+  "revision": "f2c893937511f7075b02749cde9a7b8197aa4736",
+  "commit_time": 1798780932,
+  "app": "scheduler-all-shared-large-dependency",
+  "started": "2027-01-01T08:53:29Z",
+  "finished": "2027-01-01T15:25:00Z",
+  "random_round": 35325857,
+  "random_signature_hex": "98f90f2e193d461b557ffe595d44836e4c98d5ef1c889dadb70ef4fceb496a0d6864cdabb0c1d86d2f39c837086cc5c1",
+  "without_tools": []
+}
