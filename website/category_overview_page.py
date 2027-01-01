@@ -5,7 +5,7 @@ import math
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from agent.benchmark_definition import Metric
 from agent.comparison import ComparisonStatement
@@ -161,6 +161,29 @@ def measured_test_table_rows(
     return [feature_table_row(results, relevance_descriptions.get(FEATURE_TABLE_KEY, "")), *rows]
 
 
+def feature_rows_of_tests(results_of_tests: Sequence[TestToolResults | None]) -> list[tuple[str, dict[str, str]]]:
+    """The rows of the feature tables of all tests, with "yes", "partly", "no" or "" (not checked) for each tool.
+
+    A feature that only some measurements of a tool support has their number instead, for example "2 of 3".
+    """
+
+    def state(result: Mapping[str, Any]) -> str:
+        if not result["measurements"]:
+            return ""
+        if not result["successful_measurements"]:
+            return "no"
+        if result["error"]:
+            return f"{result['successful_measurements']} of {result['measurements']}"
+        return "partly" if result["partial_reason"] else "yes"
+
+    return [
+        (row["label"], {tool: state(result) for tool, result in row["tools"].items()})
+        for results in results_of_tests
+        if results is not None and results.features
+        for row in feature_support_table_rows(results)
+    ]
+
+
 def write_benchmark_type_page(
     output: Path,
     type_name: str,
@@ -212,15 +235,28 @@ def write_benchmark_type_page(
         topics, topics_of_tests or {}, test_names, results_of_tests, has_published, tools, topic_baseline_tool
     )
     topic_charts = []
+    features = {
+        table.visible_for_switch_position: feature_rows_of_tests(
+            [
+                own.get(table.visible_for_switch_position, own.get(None))
+                for test in test_names
+                if test in results_of_tests
+                for own in [results_of_tests[test].page_results_by_published_only_switch(has_published)]
+            ]
+        )
+        for table in tables
+    }
     for table in tables:
-        chart = topic_chart_svg(heading, table, sorted(tools))
+        position = table.visible_for_switch_position
+        chart = topic_chart_svg(heading, table, sorted(tools), features=features[position])
         if chart:
             file = f"summary-by-topic{'-newest' if table.visible_for_switch_position == 'newest' else ''}.svg"
             (output / type_name / file).write_text(chart)
             topic_charts.append((table.visible_for_switch_position, file))
     # Pages that choose between light and dark themselves, such as the README on GitHub, need one file for each.
     for colors in ("light", "dark") if tables else ():
-        chart = topic_chart_svg(heading, tables[0], sorted(tools), colors)
+        position = tables[0].visible_for_switch_position
+        chart = topic_chart_svg(heading, tables[0], sorted(tools), colors, features[position])
         if chart:
             (output / type_name / f"summary-by-topic-{colors}.svg").write_text(chart)
     (output / type_name / "index.html").write_text(

@@ -4,7 +4,7 @@
 import math
 import re
 import textwrap
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from html import escape
 from typing import Literal
 
@@ -20,14 +20,26 @@ AXIS_END = 344
 ROW_HEIGHT = 18
 BAR_HEIGHT = 10
 TICK_TEXT_WIDTH = 42
-FOOTER_LINE_CHARACTERS = 150
-COLORS = ("text", "quiet", "edge")
+FOOTER_LINE_CHARACTERS = 138
+COLORS = ("text", "quiet", "edge", "supported", "partly-supported", "unsupported")
+FEATURE_NAME_WIDTH = 352
+FEATURE_NAME_CHARACTERS = 50
+FEATURE_MARKS = {
+    "yes": '<path d="M-5 0l3.5 3.5 6.5-8" class="supported"/>',
+    "partly": '<path d="M-5 0l3.5 3.5 6.5-8" class="partly-supported"/>',
+    "no": '<path d="M-4-6l8 8m0-8l-8 8" class="unsupported"/>',
+    "": '<path d="M-4-2h8" class="axis"/>',
+}
 
 
 def page_colors(names: Sequence[str]) -> tuple[str, str]:
     """The light and the dark values of colors of the website, as CSS declarations. The chart has no other colors."""
     style = (PAGE_FILES / "style.css").read_text()
     found = {name: values for name, *values in re.findall(r"--([\w-]+): light-dark\((#\w+), (#\w+)\);", style)}
+    # The marks of the features have the colors of the feature tables, which are no variables.
+    found |= {
+        name: values for name, *values in re.findall(r"\.([\w-]+) \{ color: light-dark\((#\w+), (#\w+)\); \}", style)
+    }
     light = "".join(f"--{name}:{found[name][0]};" for name in names)
     dark = "".join(f"--{name}:{found[name][1]};" for name in names)
     return light, dark
@@ -55,14 +67,55 @@ def tick_text(doublings: int) -> str:
     return f"{2**doublings}×" if doublings >= 0 else f"1/{2**-doublings}×"
 
 
+def feature_matrix(
+    features: Sequence[tuple[str, Mapping[str, str]]], tools: Sequence[str], top: float
+) -> tuple[list[str], float, str]:
+    """One row per feature and one column per tool, with a mark for "yes", "partly", "no" and "" (not checked).
+
+    Another text, such as "2 of 3" successful measurements, stands there as it is.
+    Returns the parts of the image, the position below them and the same content as text.
+    """
+    column = (WIDTH - 2 * EDGE - FEATURE_NAME_WIDTH) / len(tools)
+    centers = [EDGE + FEATURE_NAME_WIDTH + column * (number + 0.5) for number in range(len(tools))]
+    parts = [f'<text x="{EDGE}" y="{top + 16}" class="topic">Features</text>']
+    parts += [
+        f'<text x="{x:.1f}" y="{top + 16}" class="quiet tick">{escape(tool)}</text>'
+        for tool, x in zip(tools, centers, strict=True)
+    ]
+    y = top + 24
+    described = []
+    for label, states in features:
+        parts.append(f'<path d="M{EDGE} {y}H{WIDTH - EDGE}" class="line"/>')
+        lines = textwrap.wrap(label, FEATURE_NAME_CHARACTERS)
+        parts += [
+            f'<text x="{EDGE}" y="{y + 15 + ROW_HEIGHT * number}">{escape(line)}</text>'
+            for number, line in enumerate(lines)
+        ]
+        for tool, x in zip(tools, centers, strict=True):
+            state = states.get(tool, "")
+            if state in FEATURE_MARKS:
+                parts.append(f'<g transform="translate({x:.1f} {y + 13})">{FEATURE_MARKS[state]}</g>')
+            else:
+                parts.append(f'<text x="{x:.1f}" y="{y + 15}" class="tick partly">{escape(state)}</text>')
+        checked = ", ".join(f"{tool} {states[tool]}" for tool in tools if states.get(tool))
+        described.append(f"{label}: {checked}.")
+        y += ROW_HEIGHT * len(lines) + 6
+    return parts, y + 14, f"Features: {' '.join(described)}"
+
+
 def topic_chart_svg(
-    heading: str, table: TopicTable, tools: Sequence[str], colors: Literal["light", "dark"] | None = None
+    heading: str,
+    table: TopicTable,
+    tools: Sequence[str],
+    colors: Literal["light", "dark"] | None = None,
+    features: Sequence[tuple[str, Mapping[str, str]]] = (),
 ) -> str | None:
     """The chart of one summary by topic: two topics side by side, each with one bar per tool on a logarithmic axis.
 
     The bars start at 1, the number of the baseline tool or of the best tool. None if no topic has a number.
     tools has every tool of the benchmark type in the order of the pages, which gives each tool its color.
     Without colors the chart follows the light or dark setting of the viewer.
+    features has the rows of the feature tables of the benchmark type, which stand below the topics.
     """
     topics = [topic for topic in table.topics if topic.has_numbers]
     if not topics:
@@ -146,7 +199,11 @@ def topic_chart_svg(
         panel_parts, text = panel(topic, left, 58 + (number // 2) * panel_height)
         parts += panel_parts
         described.append(text)
-    y = 58 + math.ceil(len(topics) / 2) * panel_height + 8
+    y: float = 58 + math.ceil(len(topics) / 2) * panel_height + 8
+    if features:
+        matrix, y, text = feature_matrix(features, tools, y - 8)
+        parts += matrix
+        described.append(text)
     versions = "; ".join(f"{tool} {', '.join(found)}" for tool, found in table.tool_versions.items())
     lines = textwrap.wrap(f"Tool versions: {versions}", FOOTER_LINE_CHARACTERS)
     for line in lines:
@@ -162,6 +219,9 @@ def topic_chart_svg(
         ".topic,.best{font-weight:650}.note{font-weight:400}.second-best{text-decoration:underline}"
         ".tick,.footer{font-size:11px}.tick{text-anchor:middle}.line{stroke:var(--edge)}.axis{stroke:var(--quiet)}"
         ".interval,.range{stroke:var(--text);stroke-width:1.5;fill:none}.range{stroke-dasharray:3 2}"
+        ".supported,.partly-supported,.unsupported{stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}"
+        ".supported{stroke:var(--supported)}.partly-supported{stroke:var(--partly-supported)}"
+        ".unsupported{stroke:var(--unsupported)}.partly{fill:var(--partly-supported);font-weight:650}"
     )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {y:.0f}" '

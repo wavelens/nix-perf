@@ -166,6 +166,40 @@ def test_overview_shows_one_aggregate_per_topic_and_tool(tmp_path: Path, make_ru
     assert re.findall(r'href="(wide/index.html)">Name</a><small>seconds, seconds, lower is better', page)
 
 
+def test_chart_shows_the_features_below_the_topics(tmp_path: Path, make_run: MakeRun) -> None:
+    make_run(SECONDS, name="chain", changes={"test": "chain"}).write(tmp_path / "chain")
+    features = {"ifd": "Import from derivation", "recursive": "Recursive Nix", "ca": "Content-addressed derivations"}
+    run = make_run(SECONDS, name="features", changes={"test": "features", "metrics": {}, "features": features})
+    measurements = [
+        replace(
+            item,
+            metrics={},
+            feature_errors={**dict.fromkeys(features), **({"recursive": "No."} if item.tool == "hydra" else {})},
+            feature_partial_reasons={"ifd": "only on the server"} if item.tool == "hydra" else {},
+        )
+        for item in run.measurements
+    ]
+    replace(run, measurements=measurements).write(tmp_path / "features")
+    tests = {"chain": described_test("speed"), "features": DescribedTest("Features", "Text.", {})}
+    types = {"scheduler": BenchmarkType(["gradient", "hydra"], tests, TOPICS)}
+    build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / "chain", tmp_path / "features"])
+    chart = (tmp_path / "site/scheduler/summary-by-topic.svg").read_text()
+    rows = re.findall(
+        r'<text x="16" y="[\d.]+">([^<]*)</text>((?:<g transform[^>]*><path d="[^"]*" class="[\w-]+"/></g>)+)', chart
+    )
+    assert [(label, re.findall(r'class="([\w-]+)"', marks)) for label, marks in rows] == [
+        ("Import from derivation", ["supported", "partly-supported"]),
+        ("Recursive Nix", ["supported", "unsupported"]),
+        ("Content-addressed derivations", ["supported", "supported"]),
+    ]
+    assert (
+        "Features: Import from derivation: gradient yes, hydra partly. Recursive Nix: gradient yes, hydra no." in chart
+    )
+    assert chart.index(">Speed<") < chart.index(">Features<") < chart.rindex("Tool versions:")
+    dark = (tmp_path / "site/scheduler/summary-by-topic-dark.svg").read_text()
+    assert ">Recursive Nix<" in dark and "--unsupported:#ff8283" in dark and "--unsupported:#c42a2b" in chart
+
+
 def test_close_numbers_share_the_marks() -> None:
     with_intervals = {
         "gradient": RatioToBest(1.0, (1.0, 1.0)),
