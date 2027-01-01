@@ -14,9 +14,7 @@ from agent.tool_run_comparison import ResultSelections, TestToolResults
 from website.comparison_page_json import SOURCE_LABELS, results_badge_text, tool_metric_summary
 from website.render_pages import render_page
 from website.run_report import FEATURE_TABLE_KEY, feature_support_table_rows
-from website.topic_aggregates import Topic, TopicOfTest, topic_tables
-
-Mark = Literal["best", "second-best"]
+from website.topic_aggregates import Mark, Topic, TopicOfTest, topic_tables
 
 
 @dataclass(frozen=True)

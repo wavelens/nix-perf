@@ -15,9 +15,11 @@ from website.build_website import TestDescription as DescribedTest
 from website.topic_aggregates import (
     RatioToBest,
     Topic,
+    TopicCell,
     TopicOfTest,
     aggregate_topic_ratios,
     compared_test_count_text,
+    mark_two_lowest_ratios,
     ratio_to_other_tool,
     topic_cell,
 )
@@ -47,11 +49,9 @@ def topic_rows(
     build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / test for test in runs])
     page = (tmp_path / "site/scheduler/index.html").read_text()
     summary = page.split("<details")[0]
-    return {
-        tool: re.findall(r'<td class="number">(?:<a [^>]*>)?([^<]*)', row)
-        for row in summary.split("<tr>")
-        for tool in re.findall(r'^<th scope="row">(\w+)</th>', row)
-    }
+    assert re.findall(r'<th scope="col" class="number">(\w+)</th>', summary) == ["gradient", "hydra"]
+    rows = [re.findall(r'<td class="number">(?:<(?:strong|u)>)?([^<]*)', row) for row in summary.split("<tr>")[2:]]
+    return dict(zip(["gradient", "hydra"], map(list, zip(*rows, strict=True)), strict=True))
 
 
 @pytest.mark.parametrize(
@@ -98,7 +98,7 @@ def test_missing_test_leaves_no_aggregate() -> None:
     aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.0, 4.0)), None])
     assert aggregate.ratio is None and aggregate.interval is None
     assert topic_cell(aggregate) == topic_cell(aggregate_topic_ratios([None, RatioToBest(1.0, None)]))
-    assert topic_cell(aggregate).text == "incomplete (1 of 2 tests)"
+    assert topic_cell(aggregate) == TopicCell("incomplete", "1 of 2 tests")
     assert topic_cell(aggregate_topic_ratios([])).text == "-"
 
 
@@ -120,8 +120,16 @@ def test_overview_shows_one_aggregate_per_topic_and_tool(tmp_path: Path, make_ru
     assert topic_rows(tmp_path, make_run, runs, tests) == {"gradient": ["1.00×", "2.00×"], "hydra": ["4.00×", "1.00×"]}
     page = (tmp_path / "site/scheduler/index.html").read_text()
     assert "2 of 3 tests" in page and "single test" in page
+    assert '<td class="number"><strong>1.00×</strong></td><td class="number"><u>4.00×</u>' in page
     assert page.count('<details class="panel scroll" id="topic-results-') == 2 and "open_topic_tests.js" in page
     assert re.findall(r'href="(wide/index.html)">Name</a><small>seconds, seconds, lower is better', page)
+
+
+def test_two_lowest_numbers_get_marks() -> None:
+    marks = mark_two_lowest_ratios({"gradient": 1.0, "hydra": 4.981, "nix": 4.984, "tribuchet": 4.99})
+    assert marks == {"gradient": "best", "hydra": "second-best", "nix": "second-best"}
+    assert mark_two_lowest_ratios({"gradient": 1.0, "hydra": 1.001}) == {}
+    assert mark_two_lowest_ratios({"gradient": 1.0}) == {}
 
 
 @pytest.mark.parametrize("failed_tool", ["hydra", "gradient-duplicate"])
@@ -129,8 +137,8 @@ def test_failed_measurement_leaves_no_aggregate(tmp_path: Path, make_run: MakeRu
     runs = {"chain": {}, "wide": {}, "far": {"failed_tool": failed_tool}}
     rows = topic_rows(tmp_path, make_run, runs, dict.fromkeys(runs, "speed"))
     # Without the noise check of the failed duplicate, the website compares no tools of this test.
-    gradient = "1.00×" if failed_tool == "hydra" else "incomplete (2 of 3 tests)"
-    assert rows == {"gradient": [gradient, "-"], "hydra": ["incomplete (2 of 3 tests)", "-"]}
+    gradient = "1.00×" if failed_tool == "hydra" else "incomplete"
+    assert rows == {"gradient": [gradient, "-"], "hydra": ["incomplete", "-"]}
     tests = (tmp_path / "site/scheduler/index.html").read_text().split("<details")[1]
     assert ("failed" in tests) == (failed_tool == "hydra") and ("no comparison" in tests) == (failed_tool != "hydra")
 

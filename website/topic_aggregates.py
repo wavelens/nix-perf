@@ -3,13 +3,15 @@
 
 import math
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from statistics import fmean, geometric_mean
 from typing import Literal
 
 from agent.comparison import ToolComparison, median_metric_by_machine_set_and_input
 from agent.tool_run_comparison import ResultSelections, TestToolResults
 from website.comparison_page_json import format_number
+
+Mark = Literal["best", "second-best"]
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class TopicAggregate:
 class TopicCell:
     text: str
     note: str
+    mark: Mark | None = None
 
 
 @dataclass(frozen=True)
@@ -57,7 +60,7 @@ class TopicTestRow:
     link: str
     metric: str
     unit: str
-    cells: Mapping[str, str]
+    cells: Mapping[str, TopicCell]
 
 
 @dataclass(frozen=True)
@@ -159,12 +162,22 @@ def topic_cell(aggregate: TopicAggregate) -> TopicCell:
     if aggregate.ratio is None or aggregate.lowest_and_highest_test is None:
         if aggregate.tests == 0:
             return TopicCell("-", "")
-        return TopicCell(f"incomplete ({aggregate.measured_tests} of {aggregate.tests} tests)", "")
+        return TopicCell("incomplete", f"{aggregate.measured_tests} of {aggregate.tests} tests")
     label, (lower, upper) = (
         ("", aggregate.interval) if aggregate.interval else ("tests: ", aggregate.lowest_and_highest_test)
     )
     texts = format_number(lower), format_number(upper)
     return TopicCell(ratio_text(aggregate.ratio), "" if texts[0] == texts[1] else f"{label}{texts[0]} to {texts[1]}")
+
+
+def mark_two_lowest_ratios(ratios: Mapping[str, float]) -> dict[str, Mark]:
+    """Tools with the same shown number share a mark. Without two different numbers no tool gets one."""
+    shown = {tool: ratio_text(ratio) for tool, ratio in sorted(ratios.items(), key=lambda item: item[1])}
+    lowest = list(dict.fromkeys(shown.values()))
+    if len(lowest) < 2:
+        return {}
+    marks: dict[str, Mark] = {lowest[0]: "best", lowest[1]: "second-best"}
+    return {tool: marks[text] for tool, text in shown.items() if text in marks}
 
 
 def compared_test_count_text(compared: int, tests: int) -> str:
@@ -201,15 +214,23 @@ def topic_column(
         name, metric_name, results = tests[test]
         metric = results.metrics[metric_name] if results else None
         if results and metric:
-            cells = {tool: ratio_cell_text(results, tool, metric_name, found.get(tool)) for tool in tools}
+            marks = mark_two_lowest_ratios({tool: ratio.ratio for tool, ratio in found.items()})
+            cells = {
+                tool: TopicCell(ratio_cell_text(results, tool, metric_name, found.get(tool)), "", marks.get(tool))
+                for tool in tools
+            }
             unit = f"{metric.unit}, {metric.better} is better"
             rows.append(TopicTestRow(name, f"{test}/index.html", metric_name.replace("_", " "), unit, cells))
+    aggregates = {tool: aggregate_topic_ratios([found.get(tool) for found in ratios.values()]) for tool in tools}
+    marks = mark_two_lowest_ratios(
+        {tool: aggregate.ratio for tool, aggregate in aggregates.items() if aggregate.ratio is not None}
+    )
     return TopicColumn(
         anchor,
         topic.name,
         topic.description,
         compared_test_count_text(len(ratios), len(tests)),
-        {tool: topic_cell(aggregate_topic_ratios([found.get(tool) for found in ratios.values()])) for tool in tools},
+        {tool: replace(topic_cell(aggregate), mark=marks.get(tool)) for tool, aggregate in aggregates.items()},
         rows,
         [(tests[test][0], f"{test}/index.html") for test in tests if test not in ratios],
     )

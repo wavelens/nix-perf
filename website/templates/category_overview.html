@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% macro help(id, sign, label, text) %}<span class="relevance"><button type="button"{% if sign == "⚠" %} class="tool-warning"{% endif %} aria-label="{{ label }}" aria-describedby="{{ id }}">{{ sign }}</button><span role="tooltip" id="{{ id }}">{{ text }}</span></span>{% endmacro %}
+{% macro marked(cell) %}{% if cell.mark == "best" %}<strong>{{ cell.text }}</strong>{% elif cell.mark == "second-best" %}<u>{{ cell.text }}</u>{% else %}{{ cell.text }}{% endif %}{% endmacro %}
 {% block title %}{{ heading }} - nix-perf{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
@@ -12,13 +13,13 @@
 {% for table in topic_tables %}
 <section class="topics"{% if table.visible_for_switch_position %} data-results="{{ table.visible_for_switch_position }}"{% endif %}>
 <h2>Summary by topic</h2>
-<p class="description">Each number shows how many times worse a tool is than the best tool, as the geometric mean over the tests of a topic. 1.00× is the best possible value. Each test counts with one of its results and all tests have the same weight. A tool gets no number for a topic if one of its measurements there failed or is missing. The small numbers are an interval of at least 95% around the number. After "tests:" they are the lowest and the highest test instead, because these runs allow no interval. Select a number to see its tests.</p>
+<p class="description">Each number shows how many times worse a tool is than the best tool, as the geometric mean over the tests of a topic. 1.00× is the best possible value. Each test counts with one of its results and all tests have the same weight. A tool gets no number for a topic if one of its measurements there failed or is missing. The small numbers are an interval of at least 95% around the number. After "tests:" they are the lowest and the highest test instead, because these runs allow no interval. Bold marks the best number of a topic and underline the second best. Tools with the same number share the mark. Select a topic to see its tests.</p>
 <div class="panel scroll">
 <table>
-<thead><tr><th scope="col">Tool</th>{% for topic in table.topics %}<th scope="col" class="number"><a href="#{{ topic.anchor }}">{{ topic.name }}</a>&nbsp;{{ help("about-" ~ topic.anchor, "?", "What " ~ topic.name ~ " means", topic.description) }}<small>{{ topic.test_count }}</small></th>{% endfor %}</tr></thead>
+<thead><tr><th scope="col">Topic</th>{% for tool in tools %}<th scope="col" class="number">{{ tool }}</th>{% endfor %}</tr></thead>
 <tbody>
-{% for tool in tools %}
-<tr><th scope="row">{{ tool }}</th>{% for topic in table.topics %}<td class="number">{% set cell = topic.cells[tool] %}{% if cell.text == "-" %}-{% else %}<a href="#{{ topic.anchor }}">{{ cell.text }}</a>{% endif %}{% if cell.note %}<small>{{ cell.note }}</small>{% endif %}</td>{% endfor %}</tr>
+{% for topic in table.topics %}
+<tr><th scope="row"><a href="#{{ topic.anchor }}">{{ topic.name }}</a>&nbsp;{{ help("about-" ~ topic.anchor, "?", "What " ~ topic.name ~ " means", topic.description) }}<small>{{ topic.test_count }}</small></th>{% for tool in tools %}<td class="number">{% set cell = topic.cells[tool] %}{{ marked(cell) }}{% if cell.note %}<small>{{ cell.note }}</small>{% endif %}</td>{% endfor %}</tr>
 {% endfor %}
 </tbody>
 </table>
@@ -32,7 +33,7 @@
 <thead><tr><th scope="col">Test</th>{% for tool in tools %}<th scope="col" class="number">{{ tool }}</th>{% endfor %}</tr></thead>
 <tbody>
 {% for row in topic.rows %}
-<tr><th scope="row"><a href="{{ row.link }}">{{ row.name }}</a><small>{{ row.metric }}, {{ row.unit }}</small></th>{% for tool in tools %}<td class="number">{{ row.cells[tool] }}</td>{% endfor %}</tr>
+<tr><th scope="row"><a href="{{ row.link }}">{{ row.name }}</a><small>{{ row.metric }}, {{ row.unit }}</small></th>{% for tool in tools %}<td class="number">{{ marked(row.cells[tool]) }}</td>{% endfor %}</tr>
 {% endfor %}
 </tbody>
 </table>

@@ -115,7 +115,10 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 
 .topics small { display: block; color: var(--quiet); font-size: 0.8rem; font-weight: 400; }
 .topics tbody th { color: var(--text); font-size: 1rem; }
-.topics :is(thead th, td, details tbody th) { white-space: normal; }
+.topics tbody th { min-width: 11rem; white-space: normal; }
+.topics tbody :is(th, td) { vertical-align: top; }
+.topics th:first-child { position: sticky; left: 0; background: var(--panel); box-shadow: -1.5rem 0 var(--panel); }
+.topics tbody th a { font-weight: 550; }
 .topics :is(th, td) { padding-right: 1rem; }
 .topics details { padding-block: 0.8rem; }
 .topics summary small { display: inline; margin-left: 0.4rem; }
@@ -136,7 +139,7 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .overview [colspan] > span { position: sticky; left: 0; }
 .overview [colspan] > span small { display: inline-block; margin-left: 0.4rem; }
 .overview thead th:first-child, .overview tbody th[scope="row"]:not([colspan]) { position: sticky; left: 0; background: var(--panel); }
-.overview tbody :is(th, td):has(.relevance:is(:hover, :focus-within)) { z-index: 3; }
+.topics tbody th:has(.relevance:is(:hover, :focus-within)), .overview tbody :is(th, td):has(.relevance:is(:hover, :focus-within)) { z-index: 3; }
 .relevance { --width: min(22rem, 100vw - 2rem); anchor-scope: --relevance; }
 .relevance button { position: relative; anchor-name: --relevance; width: 1.1rem; height: 1.1rem; margin-left: 0.25rem; padding: 0; border: 1px solid var(--quiet); border-radius: 50%; background: none; color: var(--quiet); font-size: 0.7rem; line-height: 1; vertical-align: 0.1em; cursor: help; }
 .relevance .tool-warning { border: 0; color: light-dark(#8a6100, #f2c744); font-size: 0.95rem; }
@@ -146,8 +149,8 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 @supports (position-try-fallbacks: flip-block) {
   .relevance [role="tooltip"] { position: fixed; position-anchor: --relevance; left: clamp(1rem, anchor(left), 100vw - 1rem - var(--width)); top: anchor(bottom); margin-block: 0.4rem; position-try-fallbacks: flip-block; }
 }
-.overview strong { font-weight: 750; }
-.overview u { text-underline-offset: 0.2em; }
+:is(.topics, .overview) strong { font-weight: 750; }
+:is(.topics, .overview) u { text-underline-offset: 0.2em; }
 
 pre { background: var(--band); padding: 0.85rem 1rem; margin: 0.75rem 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; border-radius: 0.5rem; }
 button { font: inherit; font-weight: 550; color: var(--panel); background: var(--text); border: 0; border-radius: 0.5rem; padding: 0.45rem 1rem; cursor: pointer; }
@@ -179,7 +182,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
   figcaption small { display: block; margin-left: 0; }
   table { font-size: 0.9rem; }
   th, td { padding-right: 1rem; }
-  .overview tbody th[scope="row"]:not([colspan]) { min-width: 9rem; }
+  .topics tbody th, .overview tbody th[scope="row"]:not([colspan]) { min-width: 9rem; }
   .overview [colspan] { white-space: normal; }
   .overview [colspan] > span { display: inline-block; max-width: calc(100vw - 4.25rem); }
   .overview [colspan] > span small { margin: 0 0.4rem 0 0; }
