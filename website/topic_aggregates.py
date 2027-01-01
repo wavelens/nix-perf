@@ -3,7 +3,7 @@
 
 import math
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from statistics import fmean, geometric_mean
 from typing import Literal
 
@@ -57,6 +57,7 @@ class TopicCell:
     mark: Mark | None = None
     note_is_lowest_and_highest_test: bool = False
     ratio: float | None = None
+    lowest_and_highest: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,7 @@ class TopicTable:
     visible_for_switch_position: str | None
     topics: Sequence[TopicColumn]
     baseline_tool: str | None = None
+    tool_versions: Mapping[str, Sequence[str]] = field(default_factory=dict)
 
 
 def check_topics_of_tests(
@@ -191,17 +193,33 @@ def topic_cell(aggregate: TopicAggregate) -> TopicCell:
         f"{texts[0]} to {texts[1]}",
         note_is_lowest_and_highest_test=aggregate.interval is None,
         ratio=aggregate.ratio,
+        lowest_and_highest=(lower, upper),
     )
 
 
-def mark_two_lowest_ratios(ratios: Mapping[str, float]) -> dict[str, Mark]:
-    """Tools with the same shown number share a mark. Without two different numbers no tool gets one."""
-    shown = {tool: ratio_text(ratio) for tool, ratio in sorted(ratios.items(), key=lambda item: item[1])}
-    lowest = list(dict.fromkeys(shown.values()))
-    if len(lowest) < 2:
+def mark_two_lowest_ratios(ratios: Mapping[str, RatioToBest]) -> dict[str, Mark]:
+    """Marks the lowest number and the lowest of the others. A tool shares a mark if its interval reaches the interval
+    of the marked number, or if it shows the same number. A number without interval counts as an interval of itself.
+
+    No tool gets a mark if all of them share the first one.
+    """
+
+    def tools_close_to_lowest(candidates: Sequence[str]) -> list[str]:
+        lowest = min(candidates, key=lambda tool: ratios[tool].ratio)
+        upper = (ratios[lowest].interval or (0.0, ratios[lowest].ratio))[1]
+        return [
+            tool
+            for tool in candidates
+            if (ratios[tool].interval or (ratios[tool].ratio, 0.0))[0] <= upper
+            or ratio_text(ratios[tool].ratio) == ratio_text(ratios[lowest].ratio)
+        ]
+
+    tools = sorted(ratios)
+    best = tools_close_to_lowest(tools) if tools else []
+    if len(best) == len(tools):
         return {}
-    marks: dict[str, Mark] = {lowest[0]: "best", lowest[1]: "second-best"}
-    return {tool: marks[text] for tool, text in shown.items() if text in marks}
+    others = [tool for tool in tools if tool not in best]
+    return {**dict.fromkeys(best, "best"), **dict.fromkeys(tools_close_to_lowest(others), "second-best")}
 
 
 def compared_test_count_text(compared: int, tests: int) -> str:
@@ -249,7 +267,7 @@ def topic_column(
         name, metric_name, results = tests[test]
         metric = results.metrics[metric_name] if results else None
         if results and metric:
-            marks = mark_two_lowest_ratios({tool: ratio.ratio for tool, ratio in found.items()})
+            marks = mark_two_lowest_ratios(found)
             cells = {
                 tool: TopicCell(ratio_cell_text(results, tool, metric_name, found.get(tool)), "", marks.get(tool))
                 for tool in tools
@@ -258,7 +276,11 @@ def topic_column(
             rows.append(TopicTestRow(name, f"{test}/index.html", metric_name.replace("_", " "), unit, cells))
     aggregates = {tool: aggregate_topic_ratios([found.get(tool) for found in ratios.values()]) for tool in tools}
     marks = mark_two_lowest_ratios(
-        {tool: aggregate.ratio for tool, aggregate in aggregates.items() if aggregate.ratio is not None}
+        {
+            tool: RatioToBest(aggregate.ratio, aggregate.interval)
+            for tool, aggregate in aggregates.items()
+            if aggregate.ratio is not None
+        }
     )
     return TopicColumn(
         anchor,
@@ -289,14 +311,19 @@ def topic_tables(
     tables = []
     for position in ("published", "newest") if has_switch else (None,):
         columns = []
+        versions: dict[str, set[str]] = {}
         for topic in topics:
             tests = {}
             for test, name in test_names.items():
                 if test in topics_of_tests and topics_of_tests[test].id == topic.id:
                     choice = choices.get(test, {})
-                    tests[test] = (name, topics_of_tests[test].metric, choice.get(position, choice.get(None)))
+                    results = choice.get(position, choice.get(None))
+                    tests[test] = (name, topics_of_tests[test].metric, results)
+                    for tool, run in (results.runs if results else {}).items():
+                        versions.setdefault(tool, set()).add(run.benchmark.tools[tool].version)
             anchor = f"topic-{position or 'results'}-{topic.id}"
             columns.append(topic_column(topic, anchor, tests, sorted(tools), baseline_tool))
         if any(column.rows for column in columns):
-            tables.append(TopicTable(position, columns, baseline_tool))
+            tool_versions = {tool: sorted(found) for tool, found in sorted(versions.items())}
+            tables.append(TopicTable(position, columns, baseline_tool, tool_versions))
     return tables

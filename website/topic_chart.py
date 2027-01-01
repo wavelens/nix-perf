@@ -3,19 +3,25 @@
 
 import math
 import re
+import textwrap
 from collections.abc import Sequence
 from html import escape
 
 from website.render_pages import PAGE_FILES
-from website.topic_aggregates import TopicTable
+from website.topic_aggregates import TopicColumn, TopicTable
 
-WIDTH = 480
 EDGE = 16
-AXIS_START = 140
-AXIS_END = 412
+PANEL_WIDTH = 404
+PANEL_GAP = 24
+WIDTH = 2 * EDGE + 2 * PANEL_WIDTH + PANEL_GAP
+AXIS_START = 112
+AXIS_END = 302
 ROW_HEIGHT = 18
 BAR_HEIGHT = 10
+TICK_TEXT_WIDTH = 42
+FOOTER_LINE_CHARACTERS = 140
 COLORS = ("text", "quiet", "edge")
+MARKS_NOTE = "Bold: best, underlined: second best. Tools with intervals that reach each other share the mark."
 
 
 def page_colors(names: Sequence[str]) -> tuple[str, str]:
@@ -50,7 +56,7 @@ def tick_text(doublings: int) -> str:
 
 
 def topic_chart_svg(heading: str, table: TopicTable, tools: Sequence[str]) -> str | None:
-    """The chart of one summary by topic: per topic one bar per tool on a logarithmic axis.
+    """The chart of one summary by topic: two topics side by side, each with one bar per tool on a logarithmic axis.
 
     The bars start at 1, the number of the baseline tool or of the best tool. None if no topic has a number.
     tools has every tool of the benchmark type in the order of the pages, which gives each tool its color.
@@ -58,56 +64,94 @@ def topic_chart_svg(heading: str, table: TopicTable, tools: Sequence[str]) -> st
     topics = [topic for topic in table.topics if topic.has_numbers]
     if not topics:
         return None
+    cells = [cell for topic in topics for cell in topic.cells.values() if cell.ratio is not None]
     lowest, highest = axis_doublings(
-        [cell.ratio for topic in topics for cell in topic.cells.values() if cell.ratio is not None]
+        [
+            number
+            for cell in cells
+            if cell.ratio is not None
+            for number in (cell.ratio, *(cell.lowest_and_highest or ()))
+        ]
     )
+    line_distance = (AXIS_END - AXIS_START) / (highest - lowest)
+    tick_step = math.ceil(TICK_TEXT_WIDTH / line_distance)
 
     def position(doublings: float) -> float:
-        return AXIS_START + (AXIS_END - AXIS_START) * (doublings - lowest) / (highest - lowest)
+        return AXIS_START + line_distance * (doublings - lowest)
 
-    lines = {doublings: position(doublings) for doublings in range(lowest, highest + 1)}
-    reference = table.baseline_tool or "the best tool"
-    title = f"{heading}: times worse than {reference}"
-    better = "Left of 1× is better. " if lowest < 0 else "Shorter is better. "
-    parts = [
-        f'<text x="{EDGE}" y="28" class="title">{escape(title)}</text>',
-        f'<text x="{EDGE}" y="47" class="quiet">Summary by topic. {better}Each line doubles the number.</text>',
-        *(
-            f'<text x="{x:.1f}" y="72" class="quiet tick">{tick_text(doublings)}</text>'
-            for doublings, x in lines.items()
-        ),
-    ]
-    described = []
-    y = 80.0
-    for topic in topics:
-        rows_top = y + 24
+    def panel(topic: TopicColumn, left: float, top: float) -> tuple[list[str], str]:
+        rows_top = top + 40
         rows_bottom = rows_top + ROW_HEIGHT * len(tools)
         note = " (vs. the best tool)" if table.baseline_tool and topic.compared_with_best_tool else ""
-        parts.append(
-            f'<text x="{EDGE}" y="{y + 16}" class="topic">{escape(topic.name)}<tspan class="quiet note">{note}</tspan></text>'
-        )
-        parts += [
-            f'<path d="M{x:.1f} {rows_top - 3}V{rows_bottom + 3}" class="{"axis" if doublings == 0 else "line"}"/>'
-            for doublings, x in lines.items()
+        parts = [
+            f'<text x="0" y="{top + 16}" class="topic">{escape(topic.name)}<tspan class="quiet note">{note}</tspan></text>'
         ]
+        for doublings in range(lowest, highest + 1):
+            x = position(doublings)
+            kind = "axis" if doublings == 0 else "line"
+            parts.append(f'<path d="M{x:.1f} {rows_top - 3}V{rows_bottom + 3}" class="{kind}"/>')
+            if doublings % tick_step == 0:
+                parts.append(f'<text x="{x:.1f}" y="{top + 33}" class="quiet tick">{tick_text(doublings)}</text>')
         values = []
         for number, tool in enumerate(tools, start=1):
             cell = topic.cells[tool]
-            top = rows_top + ROW_HEIGHT * (number - 1)
-            text_y = top + 13
-            parts.append(f'<text x="{EDGE}" y="{text_y}" class="quiet">{escape(tool)}</text>')
+            row_top = rows_top + ROW_HEIGHT * (number - 1)
+            text_y = row_top + 13
+            parts.append(f'<text x="0" y="{text_y}" class="quiet">{escape(tool)}</text>')
             if cell.ratio is None:
-                parts.append(f'<text x="{lines[0] + 6:.1f}" y="{text_y}" class="quiet">{escape(cell.text)}</text>')
+                parts.append(f'<text x="{position(0) + 6:.1f}" y="{text_y}" class="quiet">{escape(cell.text)}</text>')
             else:
                 end = position(math.log2(cell.ratio))
                 # A tool with 1 has no length. It keeps a short mark on the line, so it differs from a tool without number.
-                start, end = (lines[0] - 1.5, lines[0] + 1.5) if abs(end - lines[0]) < 3 else (lines[0], end)
+                start, end = (
+                    (position(0) - 1.5, position(0) + 1.5) if abs(end - position(0)) < 3 else (position(0), end)
+                )
+                text_start = max(start, end)
+                parts.append(f'<path d="{bar_path(start, end, row_top + 4)}" fill="var(--tool-{number})"/>')
+                if cell.lowest_and_highest:
+                    lower, upper = (position(math.log2(value)) for value in cell.lowest_and_highest)
+                    middle = row_top + 4 + BAR_HEIGHT / 2
+                    kind = "range" if cell.note_is_lowest_and_highest_test else "interval"
+                    ends = f"M{lower:.1f} {middle - 3}v6M{upper:.1f} {middle - 3}v6"
+                    parts.append(f'<path d="M{lower:.1f} {middle}H{upper:.1f}" class="{kind}"/>')
+                    parts.append(f'<path d="{ends}" class="interval"/>')
+                    text_start = max(text_start, upper)
                 mark = f' class="{cell.mark}"' if cell.mark else ""
-                parts.append(f'<path d="{bar_path(start, end, top + 4)}" fill="var(--tool-{number})"/>')
-                parts.append(f'<text x="{max(start, end) + 6:.1f}" y="{text_y}"{mark}>{escape(cell.text)}</text>')
-            values.append(f"{tool} {cell.text}")
-        described.append(f"{topic.name}{note}: {', '.join(values)}.")
-        y = rows_bottom + 14
+                parts.append(f'<text x="{text_start + 6:.1f}" y="{text_y}"{mark}>{escape(cell.text)}</text>')
+            values.append(f"{tool} {cell.text}{f' ({cell.note})' if cell.note else ''}")
+        return [f'<g transform="translate({left} 0)">', *parts, "</g>"], f"{topic.name}{note}: {', '.join(values)}."
+
+    reference = table.baseline_tool or "the best tool"
+    title = f"{heading} Benchmark"
+    better = "Left of 1× is better. " if lowest < 0 else "Shorter is better. "
+    subtitle = f"Summary by topic: times worse than {reference}. {better}Each line doubles the number."
+    parts = [
+        f'<text x="{EDGE}" y="28" class="title">{escape(title)}</text>',
+        f'<text x="{EDGE}" y="47" class="quiet">{escape(subtitle)}</text>',
+    ]
+    described = []
+    panel_height = 40 + ROW_HEIGHT * len(tools) + 18
+    for number, topic in enumerate(topics):
+        left = EDGE + (number % 2) * (PANEL_WIDTH + PANEL_GAP)
+        panel_parts, text = panel(topic, left, 58 + (number // 2) * panel_height)
+        parts += panel_parts
+        described.append(text)
+    y = 58 + math.ceil(len(topics) / 2) * panel_height + 8
+    versions = "; ".join(f"{tool} {', '.join(found)}" for tool, found in table.tool_versions.items())
+    notes = {
+        "Thin lines: interval of at least 95%.": [c for c in cells if not c.note_is_lowest_and_highest_test],
+        "Dashed lines: lowest and highest test, for runs that allow no interval.": [
+            c for c in cells if c.note_is_lowest_and_highest_test
+        ],
+    }
+    shown_notes = [note for note, own in notes.items() if any(c.lowest_and_highest for c in own)]
+    lines = [
+        *textwrap.wrap(" ".join([*shown_notes, MARKS_NOTE]), FOOTER_LINE_CHARACTERS),
+        *textwrap.wrap(f"Tool versions: {versions}", FOOTER_LINE_CHARACTERS),
+    ]
+    for line in lines:
+        parts.append(f'<text x="{EDGE}" y="{y}" class="quiet footer">{escape(line)}</text>')
+        y += 15
     light, dark = page_colors((*COLORS, *(f"tool-{number}" for number in range(1, len(tools) + 1))))
     style = (
         f":root{{color-scheme:light dark}}svg{{{light}width:100%;max-width:{WIDTH}px;height:auto;"
@@ -115,11 +159,13 @@ def topic_chart_svg(heading: str, table: TopicTable, tools: Sequence[str]) -> st
         f"@media (prefers-color-scheme:dark){{svg{{{dark}}}}}"
         "text{fill:var(--text)}.quiet{fill:var(--quiet)}.title{font-size:16px;font-weight:650}"
         ".topic,.best{font-weight:650}.note{font-weight:400}.second-best{text-decoration:underline}"
-        ".tick{font-size:11px;text-anchor:middle}.line{stroke:var(--edge)}.axis{stroke:var(--quiet)}"
+        ".tick,.footer{font-size:11px}.tick{text-anchor:middle}.line{stroke:var(--edge)}.axis{stroke:var(--quiet)}"
+        ".interval,.range{stroke:var(--text);stroke-width:1.5;fill:none}.range{stroke-dasharray:3 2}"
     )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {y:.0f}" '
         f'role="img" aria-labelledby="title description">'
-        f'<title id="title">{escape(title)}</title><desc id="description">{escape(" ".join(described))}</desc>'
+        f'<title id="title">{escape(title)}</title>'
+        f'<desc id="description">{escape(" ".join([subtitle, *described, f"Tool versions: {versions}."]))}</desc>'
         f"<style>{style}</style>{''.join(parts)}</svg>\n"
     )
