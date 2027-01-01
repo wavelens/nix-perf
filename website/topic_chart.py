@@ -22,8 +22,6 @@ BAR_HEIGHT = 10
 TICK_TEXT_WIDTH = 42
 FOOTER_LINE_CHARACTERS = 150
 COLORS = ("text", "quiet", "edge")
-FAILED_NOTE = "A tool with failed tests shows the number of its other tests and gets no mark."
-MARKS_NOTE = "Bold: best, underlined: second best. Tools with intervals that reach each other share the mark."
 
 
 def page_colors(names: Sequence[str]) -> tuple[str, str]:
@@ -150,18 +148,7 @@ def topic_chart_svg(
         described.append(text)
     y = 58 + math.ceil(len(topics) / 2) * panel_height + 8
     versions = "; ".join(f"{tool} {', '.join(found)}" for tool, found in table.tool_versions.items())
-    notes = {
-        FAILED_NOTE: [c for c in all_cells if c.failure_note],
-        "Thin lines: interval of at least 95%.": [c for c in cells if not c.note_is_lowest_and_highest_test],
-        "Dashed lines: lowest and highest test, for runs that allow no interval.": [
-            c for c in cells if c.note_is_lowest_and_highest_test
-        ],
-    }
-    shown_notes = [note for note, own in notes.items() if any(c.lowest_and_highest or c.failure_note for c in own)]
-    lines = [
-        *textwrap.wrap(" ".join([*shown_notes, MARKS_NOTE]), FOOTER_LINE_CHARACTERS),
-        *textwrap.wrap(f"Tool versions: {versions}", FOOTER_LINE_CHARACTERS),
-    ]
+    lines = textwrap.wrap(f"Tool versions: {versions}", FOOTER_LINE_CHARACTERS)
     for line in lines:
         parts.append(f'<text x="{EDGE}" y="{y}" class="quiet footer">{escape(line)}</text>')
         y += 15

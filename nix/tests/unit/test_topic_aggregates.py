@@ -237,7 +237,9 @@ def test_failed_measurement_leaves_the_number_of_the_other_tests(
         # The number of hydra comes from two of three tests, so no tool has a mark.
         assert '<td class="number">1.00×</td><td class="number">2.00×<small>failed 1 of 3 tests</small></td>' in page
         assert '>2.00×<tspan class="quiet footer"> failed 1 of 3</tspan></text>' in chart
-        assert "hydra 2.00× (failed 1 of 3 tests)" in chart and "A tool with failed tests" in chart
+        assert "hydra 2.00× (failed 1 of 3 tests)" in chart
+        # The chart explains no marks and lines. Its only line below the topics has the versions of the tools.
+        assert re.findall(r'class="quiet footer">([^<]*)</text>', chart) == ["Tool versions: gradient 1.0; hydra 1.0"]
     else:
         # Without the noise check of the failed duplicate, the website compares no tools of this test.
         assert rows == {"gradient": ["incomplete", "-"], "hydra": ["incomplete", "-"]}
