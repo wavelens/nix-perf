@@ -43,7 +43,7 @@ The overview page of a benchmark type starts with one number per topic and tool.
 - `--aws-spot`: Rent spot machines. AWS sells them at a lower, changing price, but can take them away at any time. The run then discards the results of this machine set and measures it again from the start on a new computer. The run prints the current spot price and never pays more than the normal price per hour. AWS has a separate vCPU limit for spot machines (quota `L-34B43A08`).
 - `--aws-region`: `us-east-1` (default), or the `us-gov-west-1` and `us-gov-east-1` regions of AWS GovCloud. GovCloud needs its own AWS login. The region needs a default VPC, which some GovCloud accounts don't have. `us-gov-east-1` doesn't offer `m6id.metal`.
 - `--aws-image ami-…`: Your own NixOS image instead of the newest official one. AWS GovCloud probably needs this option, because we know of no official NixOS images there.
-- `--official-results`: Accept only committed code, all tools or a single tool, a size `full` and a random value derived from the commit.
+- `--official-results`: Accept only committed code, all tools (also [without some of them](#run-without-a-tool)) or a single tool, a size `full` and a random value derived from the commit.
 
 Use `nix run .#upload-aws-image` to get a NixOS image into a region without an official image:
 
@@ -62,6 +62,16 @@ Every tool can run on its own. The same tool can also run for official results: 
 - The website can't claim which is better when computers, inputs, virtual machines, or test versions differ. It can rank the largest group of comparable tools and mark the rest with ⚠. Runs of different sizes are comparable. Local runs and runs on AWS follow the same rule.
 - A ⚠ next to a tool: the latest run is not official or used an old test version.
 - "Published only" can show the latest official run for each tool and hide tools without an official run. The checkbox is on by default. Browser cookies store the choice.
+
+## Run Without a Tool
+
+`nix run .#scheduler-all-build-chain -- --without-tool gradient` measures all tools except the named one. Repeat the option to leave out more tools. It works for local runs, with `--aws`, with `--gradient` and for official results.
+
+- The run states it: `run.json` lists the tools in `without_tools`, `definition.json` contains only the measured tools, and the report of the run shows "Left out". The command to repeat the run has the same option.
+- The run still measures one tool twice. If the left-out tool is the twice-measured one, the first remaining tool by name takes its place. The scheduler tests measure `gradient` twice, so a run without `gradient` measures `grey-havens` twice.
+- The results of each measured tool go into its own folder as always. The left-out tool keeps its latest earlier run on the website, and the rules of [Compare Tools from Different Runs](#compare-tools-from-different-runs) decide if it is comparable with the new results.
+- A later run of only the left-out tool, like `nix run .#scheduler-gradient-build-chain`, adds it again without measuring the other tools again.
+- Only a run of all tools can leave tools out, and at least one tool must remain.
 
 ## Publish Results
 

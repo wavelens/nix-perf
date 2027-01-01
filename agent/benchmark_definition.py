@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Self
@@ -107,3 +107,21 @@ class BenchmarkTest:
 
     def tool_with_label(self, label: str) -> Tool:
         return self.tools[self.tool_name_for_label(label)]
+
+
+def definition_without_tools(definition: str, left_out: Iterable[str]) -> str:
+    """The definition of a run that leaves tools out. The run still measures one tool twice: if that tool is left
+    out, the first remaining tool by name takes its place, like in a definition that names no such tool."""
+    names = set(left_out)
+    if not names:
+        return definition
+    data = json.loads(definition)
+    unknown = sorted(names - data["tools"].keys())
+    if unknown:
+        raise ValueError(f"Unknown tool {', '.join(unknown)}. Known tools: {', '.join(sorted(data['tools']))}")
+    data["tools"] = {name: tool for name, tool in data["tools"].items() if name not in names}
+    if not data["tools"]:
+        raise ValueError("A run needs at least one tool, but no tool is left.")
+    if data["duplicate_tool"] in names:
+        data["duplicate_tool"] = min(data["tools"])
+    return json.dumps(data, separators=(",", ":"), ensure_ascii=False)

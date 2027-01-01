@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 
 from agent import local_run
-from agent.benchmark_definition import BenchmarkTest, MachineResources
+from agent.__main__ import create_parser, run_command
+from agent.benchmark_definition import BenchmarkTest, MachineResources, definition_without_tools
 from agent.local_run import RunChoices, run_benchmark
 from agent.measurement_order import measurement_order_for_machine_set, shuffle_by_public_random
 from agent.measurements import (
@@ -28,7 +29,8 @@ from agent.virtual_machines import (
     measure_input,
     read_physical_cpu_cores,
 )
-from conftest import SIGNATURE
+from agent.result_folders import load_run_folder
+from conftest import DEFINITION, SIGNATURE
 
 
 def write_program(path: Path, text: str) -> str:
@@ -196,3 +198,45 @@ def test_whole_run_with_fake_machines(tmp_path: Path, benchmark_definition: Path
     assert {item.tool for item in run.measurements if item.failure} == {"hydra"}
     assert run.environment["2"]["separate_cpu_cores"] is False
     assert run.description.finished is not None
+
+
+def test_definition_without_tools_keeps_a_twice_measured_tool() -> None:
+    names = ("gradient", "hydra", "nix")
+    tools = {name: {"version": "1.0", "start_program": f"/bin/start-{name}"} for name in names}
+    text = json.dumps({**DEFINITION, "tools": tools})
+    assert definition_without_tools(text, ()) == text
+    without_first = BenchmarkTest.parse(definition_without_tools(text, ["gradient"]))
+    assert (sorted(without_first.tools), without_first.duplicate_tool) == (["hydra", "nix"], "hydra")
+    assert without_first.tool_labels == ["hydra", "hydra-duplicate", "nix"]
+    without_others = BenchmarkTest.parse(definition_without_tools(text, ["nix", "hydra", "nix"]))
+    assert (sorted(without_others.tools), without_others.duplicate_tool) == (["gradient"], "gradient")
+    rest = json.loads(definition_without_tools(text, ["gradient"]))
+    assert {**rest, "tools": tools, "duplicate_tool": "gradient"} == json.loads(text)
+    with pytest.raises(ValueError, match="Unknown tool attic. Known tools: gradient, hydra, nix"):
+        definition_without_tools(text, ["attic"])
+    with pytest.raises(ValueError, match="no tool is left"):
+        definition_without_tools(text, names)
+
+
+def test_run_without_a_tool_records_it_and_measures_the_others(
+    tmp_path: Path, benchmark_definition: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = {"metrics": {"seconds": 1.5}, "failure": None, "machines": {"client": {"kernel": "6"}}}
+    good = write_program(tmp_path / "good", f"echo '{json.dumps(result)}' > \"$2/result.json\"")
+    text = benchmark_definition.read_text().replace("/bin/start-gradient", good).replace("/bin/start-hydra", good)
+    benchmark_definition.write_text(text)
+    monkeypatch.setattr(local_run, "check_virtualisation_usable", lambda: None)
+    monkeypatch.setattr(local_run, "read_physical_cpu_cores", lambda: [(0,)])
+    monkeypatch.setenv("NIX_PERF_APP", "scheduler-all-chain")
+    folder = tmp_path / "run"
+    options = ["--size", "single", "--output", str(folder), "--without-tool", "gradient"]
+    run_command(create_parser().parse_args(["run", str(benchmark_definition), *options]))
+    run = load_run_folder(folder)
+    assert run.description.without_tools == ("gradient",)
+    assert json.loads((folder / "run.json").read_text())["without_tools"] == ["gradient"]
+    assert sorted(run.benchmark.tools) == ["hydra"] and run.benchmark.duplicate_tool == "hydra"
+    assert sorted(item.tool for item in run.measurements) == ["hydra", "hydra-duplicate"]
+    assert run.is_complete and run.compare_repeated_tool()["seconds"].first_tool == "hydra"
+    assert "<dt>Left out</dt><dd>gradient</dd>" in (folder / "index.html").read_text()
+    with pytest.raises(ValueError, match="Unknown tool attic"):
+        run_command(create_parser().parse_args(["run", str(benchmark_definition), "--without-tool", "attic"]))

@@ -175,7 +175,7 @@ def job_flake(
     for number in machine_sets:
         arguments = [
             "--size", description.size, "--random-value", description.random_value, "--machine-set", str(number),
-            "--output", f"{GUEST_WORK_DIRECTORY}/results/{description.name}",
+            "--output", f"{GUEST_WORK_DIRECTORY}/results/{description.name}", *description.without_tools_options,
         ]
         jobs.append(f"        {nix_string(f'{JOB_PREFIX}{number}')} = job {nix_list(arguments)};")
     script = nix_string(runner_script("@program@", "@packResults@"))

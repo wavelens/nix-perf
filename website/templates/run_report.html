@@ -159,6 +159,9 @@
 {% for name, machine in run.benchmark.machines | dictsort %}
 <dt>{{ name }}</dt><dd>{{ machine.vm_names | length ~ " × " if machine.vm_names | length > 1 }}{{ machine.cpu_cores }} CPU core{{ "s" if machine.cpu_cores != 1 }}, {{ machine.memory_mib }} MiB memory, {{ machine.disk_mib }} MiB disk</dd>
 {% endfor %}
+{% if run.description.without_tools %}
+<dt>Left out</dt><dd>{{ run.description.without_tools | join(", ") }}</dd>
+{% endif %}
 <dt>Random value</dt><dd>{{ run.description.random_value }}</dd>
 <dt>Chosen by</dt><dd>{% if run.description.random_round %}drand quicknet, round {{ run.description.random_round }}{% else %}the person who started the run{% endif %}</dd>
 </dl>

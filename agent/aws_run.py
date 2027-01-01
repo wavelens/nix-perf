@@ -429,7 +429,7 @@ async def run_machine_set_on_aws(
     app = f"path:{choices.source_path}#{description.app}"
     benchmark_command = [
         *nix, "run", app, "--", "--size", description.size, "--random-value", description.random_value,
-        "--machine-set", str(machine_set), "--output", results,
+        "--machine-set", str(machine_set), "--output", results, *description.without_tools_options,
     ]
     uptime = float((await machine.run("cut -d ' ' -f 1 /proc/uptime")).strip())
     seconds = int((minutes - COPY_BEFORE_SHUTDOWN_MINUTES) * 60 - uptime)

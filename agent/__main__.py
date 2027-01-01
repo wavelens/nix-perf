@@ -19,7 +19,7 @@ from botocore.exceptions import BotoCoreError, ClientError, WaiterError
 
 from agent.aws_ami_upload import get_or_upload_nixos_image
 from agent.aws_run import MACHINE_TYPES, REGIONS, AwsRunChoices, run_benchmarks_on_rented_machines
-from agent.benchmark_definition import BenchmarkTest
+from agent.benchmark_definition import BenchmarkTest, definition_without_tools
 from agent.gradient_run import GradientRunChoices, own_nix_system, pack_results, run_benchmarks_on_gradient
 from agent.local_run import RunChoices, current_time, new_run_name, run_benchmark
 from agent.official_run_rules import check_official_run_rules
@@ -81,6 +81,13 @@ def create_parser() -> argparse.ArgumentParser:
     run.add_argument("--parallel", type=positive_number, help="Number of measurements at the same time. The default is 1.")
     run.add_argument("--interactive", metavar="TOOL", help="Start the machines of this tool and open a Python shell to control them.")
     run.add_argument("--machine-set", type=int, action="append", help="Only measure the machine set with this number.")
+    run.add_argument(
+        "--without-tool",
+        action="append",
+        default=[],
+        metavar="TOOL",
+        help="Leave this tool out of a run of all tools. The results state it. Repeat the option for more tools.",
+    )
     run.add_argument("--random-value", type=parse_random_value, help="Value with 64 hexadecimal digits that selects the inputs and the order.")
 
     remote = run.add_argument_group("Remote machines", "Measure on AWS or on the exec workers of a Gradient instance.")
@@ -203,7 +210,8 @@ def add_official_random_value(description: RunDescription, benchmark: BenchmarkT
 
 
 def run_command(arguments: argparse.Namespace) -> None:
-    benchmark = BenchmarkTest.load(arguments.definition)
+    without_tools = tuple(sorted(set(arguments.without_tool)))
+    benchmark = BenchmarkTest.parse(definition_without_tools(arguments.definition.read_text(), without_tools))
     if arguments.interactive:
         if arguments.interactive not in benchmark.tools:
             raise ValueError(f"Unknown tool {arguments.interactive}. Known tools: {', '.join(sorted(benchmark.tools))}")
@@ -240,6 +248,7 @@ def run_command(arguments: argparse.Namespace) -> None:
             commit_time=app.commit_time,
             app=app.name,
             started=current_time(),
+            without_tools=without_tools,
         )
         if arguments.official_results:
             description = add_official_random_value(description, benchmark, app)
@@ -279,6 +288,7 @@ def run_command(arguments: argparse.Namespace) -> None:
             revision=app.revision,
             commit_time=app.commit_time,
             app=app.name,
+            without_tools=without_tools,
         )
         run = run_benchmark(arguments.definition.read_text(), folder, choices)
     write_run_html_report(run, folder / "index.html")

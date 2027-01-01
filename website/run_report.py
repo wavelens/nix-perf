@@ -19,7 +19,8 @@ def repeat_run_command(run: RunDescription) -> str | None:
         return None
     return (
         f"nix run github:wavelens/nix-perf/{run.revision}#{run.app} -- "
-        f"--size {run.size} --random-value {run.random_value}"
+        f"--size {run.size} {''.join(f'{option} ' for option in run.without_tools_options)}"
+        f"--random-value {run.random_value}"
     )
 
 

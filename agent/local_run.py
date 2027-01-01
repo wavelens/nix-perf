@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from agent.benchmark_definition import BenchmarkTest
+from agent.benchmark_definition import BenchmarkTest, definition_without_tools
 from agent.machine_facts import collect_machine_facts
 from agent.measurement_order import PendingMeasurement, measurement_order_for_machine_set
 from agent.measurements import Measurement, validate_feature_support_results, validate_metric_values
@@ -32,6 +32,7 @@ class RunChoices:
     revision: str
     commit_time: int
     app: str
+    without_tools: Sequence[str] = ()
 
 
 def current_time() -> str:
@@ -107,6 +108,7 @@ async def measure_all(
 
 def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedRun:
     check_virtualisation_usable()
+    definition = definition_without_tools(definition, choices.without_tools)
     benchmark = BenchmarkTest.parse(definition)
     size = benchmark.size_with_name(choices.size)
     machine_sets = choices.machine_sets if choices.machine_sets is not None else range(size.machine_sets)
@@ -123,6 +125,7 @@ def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedR
         commit_time=choices.commit_time,
         app=choices.app,
         started=current_time(),
+        without_tools=tuple(sorted(set(choices.without_tools))),
     )
     facts = {**collect_machine_facts(), "separate_cpu_cores": None not in assignments}
     facts["parallel_measurements"] = choices.parallel_measurements

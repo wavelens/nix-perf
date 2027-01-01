@@ -21,6 +21,7 @@ nix run .#scheduler-gradient-dispatch-speed-many
 ```
 
 - `-- --size single`: one measurement per tool. The default is `small`. Official results need `full`.
+- `-- --without-tool gradient`: leave this tool out of a run of all tools. The results state it. See [Run Without a Tool](docs/how-it-measures.md#run-without-a-tool).
 - `-- --interactive hydra`: start the machines of this tool and control them from a Python shell.
 - `-- --help`: show all options.
 - `-- --aws`: rent one machine per machine set on AWS, measure there and terminate the machines.

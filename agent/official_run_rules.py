@@ -17,6 +17,11 @@ def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTe
             "Official results need all tools or a single tool. "
             f"Run {all_tools_app} or {single_tool_apps[0]} instead."
         )
+    measured = sorted(set(description.without_tools) & set(benchmark.tools))
+    if measured:
+        raise ValueError(f"The run {description.name} left out {', '.join(measured)}, but its definition still has them.")
+    if description.without_tools and description.app != all_tools_app:
+        raise ValueError(f"Only a run of all tools can leave tools out. Run {all_tools_app} instead.")
     if description.size != "full":
         raise ValueError("Official results need --size full.")
 

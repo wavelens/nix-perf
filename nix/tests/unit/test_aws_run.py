@@ -102,8 +102,30 @@ def test_run_combines_all_machines_and_removes_them(
     started = [command[-1] for command in commands if "systemd-run" in command[-1]]
     assert len(started) == 3
     assert "path:/nix/store/source#scheduler-all-chain" in started[0]
-    assert "RuntimeMaxSec=" in started[0]
+    assert "RuntimeMaxSec=" in started[0] and "--without-tool" not in started[0]
     assert_nothing_is_left(ec2)
+
+
+def test_machines_leave_out_the_same_tools(
+    ec2: Any, tmp_path: Path, make_run: MakeRun, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = make_run(SECONDS, source=RunSource.AWS_TRIAL)
+    commands: list[str] = []
+
+    async def fake_program(*command: str, **environment: str) -> str:
+        commands.append(command[-1])
+        if command[0] == "scp":
+            raise RuntimeError("no results")
+        if "uptime" in command[-1]:
+            return "120.5\n"
+        return "exited" if "SubState" in command[-1] else ""
+
+    monkeypatch.setattr(aws_run, "run_program", fake_program)
+    description = replace(run.description, without_tools=("gradient",))
+    with pytest.raises(RuntimeError, match="No machine set has results"):
+        run_benchmarks_on_rented_machines(run.benchmark, description, CHOICES, tmp_path / "run")
+    started = [command for command in commands if "systemd-run" in command]
+    assert len(started) == 3 and all(command.endswith("--without-tool gradient") for command in started)
 
 
 @pytest.mark.parametrize("error", [RuntimeError("broken"), KeyboardInterrupt()])
@@ -437,6 +459,8 @@ def test_official_run_rules(make_run: MakeRun, monkeypatch: pytest.MonkeyPatch) 
         (app, {"revision": "abc-dirty"}, "committed code"),
         (app, {"app": "scheduler-gradient-chain"}, "all tools"),
         (app, {"size": "small"}, "size full"),
+        (app, {"without_tools": ("hydra",)}, "left out hydra, but"),
+        (app, {"app": "scheduler-gradient-chain", "without_tools": ("nix",)}, "all tools"),
         (replace(app, commit_time=1), {}, "don't match"),
         (replace(app, source_path="/nix/store/other"), {}, "don't match"),
     ):

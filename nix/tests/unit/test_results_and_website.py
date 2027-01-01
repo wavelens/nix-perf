@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from agent.benchmark_definition import definition_without_tools
 from agent.result_folders import (
     LoadedRun,
     RunSource,
@@ -18,7 +19,7 @@ from agent.result_folders import (
     load_run_folder,
     load_runs_from_tool_folders,
 )
-from conftest import MakeRun
+from conftest import DEFINITION, MakeRun
 from website.build_website import BenchmarkType, build_website, load_benchmark_types
 from website.build_website import TestDescription as DescribedTest
 from website.category_overview_page import mark_top_two_tools
@@ -26,6 +27,7 @@ from website.run_report import write_run_html_report
 
 TYPES = {"scheduler": BenchmarkType(["gradient", "hydra"], {})}
 SECONDS = {"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0}
+TOOLS = {"gradient", "hydra", "nix"}
 
 
 def tool_changes(*names: str) -> dict[str, Any]:
@@ -734,3 +736,76 @@ def test_pages_load_only_their_own_files(tmp_path: Path, make_run: MakeRun) -> N
         assert files and all((page.parent / file).is_file() for file in files)
     style = (tmp_path / "site/page_files/style.css").read_text()
     assert re.findall(r"url\(([^)]*)\)|@import", style) == ['"website.woff2"']
+
+def official_run_without_gradient(make_run: MakeRun, **options: Any) -> LoadedRun:
+    seconds = {"hydra": 2.0, "hydra-duplicate": 2.0, "nix": 4.0}
+    every_tool = json.dumps({**DEFINITION, **tool_changes(*sorted(TOOLS))})
+    changes = json.loads(definition_without_tools(every_tool, ["gradient"]))
+    run = make_run(seconds, size="full", source=RunSource.AWS_PUBLISHED, name="without-gradient", changes=changes, **options)
+    description = replace(run.description, without_tools=("gradient",), started="2030-01-01T00:00:00Z")
+    return replace(run, description=description)
+
+
+def test_official_run_without_a_tool_joins_the_older_run_of_all_tools(tmp_path: Path, make_run: MakeRun) -> None:
+    every_tool = {**SECONDS, "nix": 3.0}
+    older = make_run(every_tool, size="full", source=RunSource.AWS_PUBLISHED, changes=tool_changes(*sorted(TOOLS)))
+    newer = official_run_without_gradient(make_run)
+    assert newer.benchmark.duplicate_tool == "hydra" and newer.compare_repeated_tool()["seconds"].first_tool == "hydra"
+    assert "gradient" not in {newer.benchmark.tool_name_for_label(item.tool) for item in newer.measurements}
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    (benchmark / "scheduler/tools/nix").mkdir()
+    copy_results_to_tool_folders(older, benchmark)
+    folders = copy_results_to_tool_folders(newer, benchmark)
+    assert folders == [benchmark / "scheduler/tools" / tool / "results/without-gradient" for tool in ("hydra", "nix")]
+    stored = {folder.parts[-3]: load_run_folder(folder) for folder in folders}
+    assert {tool: sorted({item.tool for item in run.measurements}) for tool, run in stored.items()} == {
+        "hydra": ["hydra", "hydra-duplicate"],
+        "nix": ["nix"],
+    }
+    assert all(run.description.without_tools == ("gradient",) for run in stored.values())
+    assert [path.name for path in (benchmark / "scheduler/tools/gradient/results").iterdir()] == [older.description.name]
+    assert sorted(load_runs_from_tool_folders(benchmark), key=lambda run: run.description.started) == [older, newer]
+
+    build_website({"scheduler": BenchmarkType(sorted(TOOLS), {})}, benchmark, tmp_path / "site")
+    assert overview_rows(tmp_path / "site") == [["<strong>1.00</strong>", "<u>2.00</u>", "4.00"]]
+    page = tmp_path / "site/scheduler/chain/index.html"
+    data = page_data(page)["newest"]
+    assert [tool["warning"] for tool in data["tools"]] == ["", "", ""]
+    assert "Not comparable" not in page.read_text() and "not_comparable" not in page.read_text()
+    statements = {tuple(item["tools"]): item["statement"] for item in data["metrics"]["seconds"]["comparisons"]}
+    assert statements == {("gradient", "hydra"): "better", ("gradient", "nix"): "better", ("hydra", "nix"): "better"}
+    report = (tmp_path / "site/runs/without-gradient/index.html").read_text()
+    assert "--size full --without-tool gradient --random-value" in report
+    assert "<dt>Left out</dt><dd>gradient</dd>" in report
+    assert "Left out" not in (tmp_path / f"site/runs/{older.description.name}/index.html").read_text()
+
+
+def test_run_without_a_tool_on_other_computers_is_not_comparable(tmp_path: Path, make_run: MakeRun) -> None:
+    older = make_run(SECONDS, size="full", source=RunSource.AWS_PUBLISHED)
+    newer = official_run_without_gradient(make_run)
+    other = {number: {**facts, "cpu_model": "Other CPU"} for number, facts in newer.environment.items()}
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    (benchmark / "scheduler/tools/nix").mkdir()
+    copy_results_to_tool_folders(older, benchmark)
+    copy_results_to_tool_folders(replace(newer, environment=other), benchmark)
+    build_website({"scheduler": BenchmarkType(sorted(TOOLS), {})}, benchmark, tmp_path / "site")
+    data = page_data(tmp_path / "site/scheduler/chain/index.html")["newest"]
+    assert ["Not comparable" in tool["warning"] for tool in data["tools"]] == [True, False, False]
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"without_tools": ("gradient", "hydra")}, "left out hydra, but"),
+        ({"without_tools": ("gradient",), "app": "scheduler-hydra-chain"}, "all tools"),
+    ],
+)
+def test_website_rejects_wrongly_left_out_tools(
+    tmp_path: Path, make_run: MakeRun, changes: dict[str, Any], message: str
+) -> None:
+    run = official_run_without_gradient(make_run)
+    benchmark = create_tool_folders(tmp_path / "benchmark")
+    (benchmark / "scheduler/tools/nix").mkdir()
+    copy_results_to_tool_folders(replace(run, description=replace(run.description, **changes)), benchmark)
+    with pytest.raises(ValueError, match=message):
+        build_website({"scheduler": BenchmarkType(sorted(TOOLS), {})}, benchmark, tmp_path / "site")

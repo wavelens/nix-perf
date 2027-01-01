@@ -56,6 +56,12 @@ class RunDescription:
     finished: str | None = None
     random_round: int | None = None
     random_signature_hex: str | None = None
+    without_tools: tuple[str, ...] = ()
+
+    @property
+    def without_tools_options(self) -> list[str]:
+        """Command line options that make a run leave out the same tools."""
+        return [option for tool in self.without_tools for option in ("--without-tool", tool)]
 
     @property
     def has_full_commit_hash(self) -> bool:
@@ -72,7 +78,7 @@ class RunDescription:
                 raise ValueError(
                     f"{path}: This run has a {removed_field} field, but the agent dropped support for that field."
                 )
-        return cls(**{**data, "source": RunSource(data["source"])})
+        return cls(**{**data, "source": RunSource(data["source"]), "without_tools": tuple(data.get("without_tools", ()))})
 
     def write(self, path: Path) -> None:
         path.write_text(json.dumps({"schema_version": RUN_SCHEMA_VERSION, **asdict(self)}, indent=2) + "\n")
