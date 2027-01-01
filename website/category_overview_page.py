@@ -218,6 +218,11 @@ def write_benchmark_type_page(
             file = f"summary-by-topic{'-newest' if table.visible_for_switch_position == 'newest' else ''}.svg"
             (output / type_name / file).write_text(chart)
             topic_charts.append((table.visible_for_switch_position, file))
+    # Pages that choose between light and dark themselves, such as the README on GitHub, need one file for each.
+    for colors in ("light", "dark") if tables else ():
+        chart = topic_chart_svg(heading, tables[0], sorted(tools), colors)
+        if chart:
+            (output / type_name / f"summary-by-topic-{colors}.svg").write_text(chart)
     (output / type_name / "index.html").write_text(
         render_page(
             "category_overview.html",

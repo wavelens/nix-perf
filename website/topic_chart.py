@@ -6,6 +6,7 @@ import re
 import textwrap
 from collections.abc import Sequence
 from html import escape
+from typing import Literal
 
 from website.render_pages import PAGE_FILES
 from website.topic_aggregates import TopicColumn, TopicTable
@@ -55,11 +56,14 @@ def tick_text(doublings: int) -> str:
     return f"{2**doublings}×" if doublings >= 0 else f"1/{2**-doublings}×"
 
 
-def topic_chart_svg(heading: str, table: TopicTable, tools: Sequence[str]) -> str | None:
+def topic_chart_svg(
+    heading: str, table: TopicTable, tools: Sequence[str], colors: Literal["light", "dark"] | None = None
+) -> str | None:
     """The chart of one summary by topic: two topics side by side, each with one bar per tool on a logarithmic axis.
 
     The bars start at 1, the number of the baseline tool or of the best tool. None if no topic has a number.
     tools has every tool of the benchmark type in the order of the pages, which gives each tool its color.
+    Without colors the chart follows the light or dark setting of the viewer.
     """
     topics = [topic for topic in table.topics if topic.has_numbers]
     if not topics:
@@ -155,9 +159,9 @@ def topic_chart_svg(heading: str, table: TopicTable, tools: Sequence[str]) -> st
     y -= 3
     light, dark = page_colors((*COLORS, *(f"tool-{number}" for number in range(1, len(tools) + 1))))
     style = (
-        f":root{{color-scheme:light dark}}svg{{{light}width:100%;height:auto;"
+        f":root{{color-scheme:{colors or 'light dark'}}}svg{{{dark if colors == 'dark' else light}width:100%;height:auto;"
         "font:13px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}"
-        f"@media (prefers-color-scheme:dark){{svg{{{dark}}}}}"
+        f"{'' if colors else f'@media (prefers-color-scheme:dark){{svg{{{dark}}}}}'}"
         "text{fill:var(--text)}.quiet{fill:var(--quiet)}.title{font-size:16px;font-weight:650}"
         ".topic,.best{font-weight:650}.note{font-weight:400}.second-best{text-decoration:underline}"
         ".tick,.footer{font-size:11px}.tick{text-anchor:middle}.line{stroke:var(--edge)}.axis{stroke:var(--quiet)}"

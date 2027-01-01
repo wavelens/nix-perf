@@ -144,6 +144,11 @@ def test_overview_shows_one_aggregate_per_topic_and_tool(tmp_path: Path, make_ru
     # The second topic stands next to the first one.
     assert re.findall(r'<g transform="translate\((\d+) 0\)">', chart) == ["16", "444"]
     assert "background" not in chart and "light-dark" not in chart and "prefers-color-scheme:dark" in chart
+    light, dark = (
+        (tmp_path / f"site/scheduler/summary-by-topic-{colors}.svg").read_text() for colors in ("light", "dark")
+    )
+    assert "prefers-color-scheme" not in light + dark and light != dark
+    assert re.sub(r"<style>.*?</style>", "", light) == re.sub(r"<style>.*?</style>", "", chart)
     assert re.findall(r'href="(wide/index.html)">Name</a><small>seconds, seconds, lower is better', page)
 
 

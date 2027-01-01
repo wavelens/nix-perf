@@ -2,7 +2,13 @@
 
 Trustworthy, reproducible benchmarks for the Nix ecosystem: binary caches, evaluators, CI systems and more.
 
-Results appear at https://wavelens.github.io/nix-perf/.
+Results appear at https://wavelens.github.io/nix-perf/. The charts below are the current summaries by topic from there and lead to the results of each benchmark type.
+
+<a href="https://wavelens.github.io/nix-perf/scheduler/index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="https://wavelens.github.io/nix-perf/scheduler/summary-by-topic-dark.svg"><img alt="Scheduler Benchmark: summary by topic" src="https://wavelens.github.io/nix-perf/scheduler/summary-by-topic-light.svg"></picture></a>
+
+<a href="https://wavelens.github.io/nix-perf/cache/index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="https://wavelens.github.io/nix-perf/cache/summary-by-topic-dark.svg"><img alt="Binary Cache Benchmark: summary by topic" src="https://wavelens.github.io/nix-perf/cache/summary-by-topic-light.svg"></picture></a>
+
+<a href="https://wavelens.github.io/nix-perf/evaluator/index.html"><picture><source media="(prefers-color-scheme: dark)" srcset="https://wavelens.github.io/nix-perf/evaluator/summary-by-topic-dark.svg"><img alt="Evaluator Benchmark: summary by topic" src="https://wavelens.github.io/nix-perf/evaluator/summary-by-topic-light.svg"></picture></a>
 
 > **Status:** early active development.
 
