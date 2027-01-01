@@ -89,7 +89,8 @@ function comparisonSentence(metric) {
   const reason = "because the computers, inputs, or test versions differ";
   if (!others.length) return sentenceOfComparableTools(metric, measured.length ? measured : selectedTools());
   if (comparable.length === 1) return `Can't compare ${measured.map((tool) => tool.name).join(" and ")} ${reason}`;
-  return `${sentenceOfComparableTools(metric, comparable)}. Can't compare ${others.join(" and ")} with them ${reason}`;
+  const sentences = [sentenceOfComparableTools(metric, comparable), `Can't compare ${others.join(" and ")} with them ${reason}`];
+  return sentences.filter(Boolean).join(". ");
 }
 
 function sentenceOfComparableTools(metric, tools) {
@@ -103,7 +104,7 @@ function sentenceOfComparableTools(metric, tools) {
       .every((pair) => pair.statement === (pair.tools[0] === tool.name ? "better" : "worse")),
   );
   const mostText = metric.better === "lower" ? "needs the fewest" : "reaches the most";
-  let sentence = best ? `${best.name} ${mostText} ${metric.unit} of ${tools.length} tools` : `No clear best of ${tools.length} tools`;
+  let sentence = best ? `${best.name} ${mostText} ${metric.unit} of ${tools.length} tools` : "";
   if (blocked) sentence = blocked.sentence.replace(blocked.tools.join(" and "), `these ${tools.length} tools`);
   if (!pairs.length) sentence = "The page of this test compares all tools";
   if (pairs.length === 1) sentence = pairs[0].sentence;
@@ -296,7 +297,9 @@ function showTable(metric) {
 
 function update() {
   const metric = run.metrics[metricName];
-  place("comparison").textContent = `${comparisonSentence(metric)}.`;
+  const sentence = comparisonSentence(metric);
+  place("comparison").hidden = !sentence;
+  place("comparison").textContent = sentence && `${sentence}.`;
   showNoiseCheck(metric);
   showRelevance(metric);
   const hasSelectedTools = selectedTools().length > 0;
