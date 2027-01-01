@@ -22,6 +22,7 @@ BAR_HEIGHT = 10
 TICK_TEXT_WIDTH = 42
 FOOTER_LINE_CHARACTERS = 150
 COLORS = ("text", "quiet", "edge")
+FAILED_NOTE = "A tool with failed tests shows the number of its other tests and gets no mark."
 MARKS_NOTE = "Bold: best, underlined: second best. Tools with intervals that reach each other share the mark."
 
 
@@ -68,7 +69,10 @@ def topic_chart_svg(
     topics = [topic for topic in table.topics if topic.has_numbers]
     if not topics:
         return None
-    cells = [cell for topic in topics for cell in topic.cells.values() if cell.ratio is not None]
+    all_cells = [cell for topic in topics for cell in topic.cells.values()]
+    cells = [cell for cell in all_cells if cell.ratio is not None]
+    # The note of failed tests needs room after the number.
+    axis_end = AXIS_END - (50 if any(cell.failure_note for cell in cells) else 0)
     lowest, highest = axis_doublings(
         [
             number
@@ -77,7 +81,7 @@ def topic_chart_svg(
             for number in (cell.ratio, *(cell.lowest_and_highest or ()))
         ]
     )
-    line_distance = (AXIS_END - AXIS_START) / (highest - lowest)
+    line_distance = (axis_end - AXIS_START) / (highest - lowest)
     tick_step = math.ceil(TICK_TEXT_WIDTH / line_distance)
 
     def position(doublings: float) -> float:
@@ -102,8 +106,11 @@ def topic_chart_svg(
             row_top = rows_top + ROW_HEIGHT * (number - 1)
             text_y = row_top + 13
             parts.append(f'<text x="0" y="{text_y}" class="quiet">{escape(tool)}</text>')
+            failure_note = cell.failure_note.removesuffix(" tests")
+            failed = f'<tspan class="quiet footer"> {escape(failure_note)}</tspan>' if failure_note else ""
             if cell.ratio is None:
-                parts.append(f'<text x="{position(0) + 6:.1f}" y="{text_y}" class="quiet">{escape(cell.text)}</text>')
+                text = failure_note or cell.text
+                parts.append(f'<text x="{position(0) + 6:.1f}" y="{text_y}" class="quiet">{escape(text)}</text>')
             else:
                 end = position(math.log2(cell.ratio))
                 # A tool with 1 has no length. It keeps a short mark on the line, so it differs from a tool without number.
@@ -121,8 +128,9 @@ def topic_chart_svg(
                     parts.append(f'<path d="{ends}" class="interval"/>')
                     text_start = max(text_start, upper)
                 mark = f' class="{cell.mark}"' if cell.mark else ""
-                parts.append(f'<text x="{text_start + 6:.1f}" y="{text_y}"{mark}>{escape(cell.text)}</text>')
-            values.append(f"{tool} {cell.text}{f' ({cell.note})' if cell.note else ''}")
+                parts.append(f'<text x="{text_start + 6:.1f}" y="{text_y}"{mark}>{escape(cell.text)}{failed}</text>')
+            notes = ", ".join(note for note in (cell.note, cell.failure_note) if note)
+            values.append(f"{tool} {cell.text}{f' ({notes})' if notes else ''}")
         return [f'<g transform="translate({left} 0)">', *parts, "</g>"], f"{topic.name}{note}: {', '.join(values)}."
 
     reference = table.baseline_tool or "the best tool"
@@ -143,12 +151,13 @@ def topic_chart_svg(
     y = 58 + math.ceil(len(topics) / 2) * panel_height + 8
     versions = "; ".join(f"{tool} {', '.join(found)}" for tool, found in table.tool_versions.items())
     notes = {
+        FAILED_NOTE: [c for c in all_cells if c.failure_note],
         "Thin lines: interval of at least 95%.": [c for c in cells if not c.note_is_lowest_and_highest_test],
         "Dashed lines: lowest and highest test, for runs that allow no interval.": [
             c for c in cells if c.note_is_lowest_and_highest_test
         ],
     }
-    shown_notes = [note for note, own in notes.items() if any(c.lowest_and_highest for c in own)]
+    shown_notes = [note for note, own in notes.items() if any(c.lowest_and_highest or c.failure_note for c in own)]
     lines = [
         *textwrap.wrap(" ".join([*shown_notes, MARKS_NOTE]), FOOTER_LINE_CHARACTERS),
         *textwrap.wrap(f"Tool versions: {versions}", FOOTER_LINE_CHARACTERS),

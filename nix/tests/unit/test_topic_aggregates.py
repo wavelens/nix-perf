@@ -110,6 +110,20 @@ def test_missing_test_leaves_no_aggregate() -> None:
     assert topic_cell(aggregate_topic_ratios([])).text == "-"
 
 
+def test_failed_tests_leave_the_number_of_the_other_tests() -> None:
+    passed = [RatioToBest(2.0, (1.0, 4.0)), RatioToBest(8.0, (4.0, 16.0))]
+    all_passed = topic_cell(aggregate_topic_ratios(passed))
+    assert (all_passed.text, all_passed.failure_note) == ("4.00×", "")
+    some_failed = aggregate_topic_ratios([*passed, "failed"])
+    assert some_failed.ratio == pytest.approx(4.0) and some_failed.interval == pytest.approx((2.0, 8.0))
+    cell = topic_cell(some_failed)
+    assert (cell.text, cell.note, cell.failure_note) == ("4.00×", "2.00 to 8.00", "failed 1 of 3 tests")
+    some_missing = topic_cell(aggregate_topic_ratios([*passed, "failed", None]))
+    assert some_missing == TopicCell("incomplete", "2 of 4 tests")
+    all_failed = topic_cell(aggregate_topic_ratios(["failed", "failed"]))
+    assert all_failed == TopicCell("failed", "", failure_note="failed 2 of 2 tests")
+
+
 def test_single_test_topic_is_labelled() -> None:
     assert [compared_test_count_text(*counts) for counts in [(0, 2), (1, 1), (1, 3), (2, 3), (3, 3)]] == [
         "no comparison yet",
@@ -198,7 +212,7 @@ def test_topic_without_a_number_of_the_baseline_tool_compares_with_the_best_tool
     runs = {"chain": {}, "wide": {}, "far": {"failed_tool": "hydra"}, "memory": {"changes": HIGHER_IS_BETTER}}
     tests = {"chain": "speed", "wide": "speed", "far": "speed", "memory": "memory"}
     rows = topic_rows(tmp_path, make_run, runs, tests, baseline="hydra")
-    assert rows == {"gradient": ["1.00×", "2.00×"], "hydra": ["incomplete", "1.00×"]}
+    assert rows == {"gradient": ["1.00×", "2.00×"], "hydra": ["2.00×", "1.00×"]}
     speed, memory = (tmp_path / "site/scheduler/index.html").read_text().split("<table>")[1].split("<tr>")[2:4]
     assert "Compared with the best tool" in speed and "Compared with the best tool" not in memory
 
@@ -211,13 +225,24 @@ def test_baseline_tool_is_checked(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("failed_tool", ["hydra", "gradient-duplicate"])
-def test_failed_measurement_leaves_no_aggregate(tmp_path: Path, make_run: MakeRun, failed_tool: str) -> None:
+def test_failed_measurement_leaves_the_number_of_the_other_tests(
+    tmp_path: Path, make_run: MakeRun, failed_tool: str
+) -> None:
     runs = {"chain": {}, "wide": {}, "far": {"failed_tool": failed_tool}}
     rows = topic_rows(tmp_path, make_run, runs, dict.fromkeys(runs, "speed"))
-    # Without the noise check of the failed duplicate, the website compares no tools of this test.
-    gradient = "1.00×" if failed_tool == "hydra" else "incomplete"
-    assert rows == {"gradient": [gradient, "-"], "hydra": ["incomplete", "-"]}
-    tests = (tmp_path / "site/scheduler/index.html").read_text().split("<details")[1]
+    page = (tmp_path / "site/scheduler/index.html").read_text()
+    if failed_tool == "hydra":
+        chart = (tmp_path / "site/scheduler/summary-by-topic.svg").read_text()
+        assert rows == {"gradient": ["1.00×", "-"], "hydra": ["2.00×", "-"]}
+        # The number of hydra comes from two of three tests, so no tool has a mark.
+        assert '<td class="number">1.00×</td><td class="number">2.00×<small>failed 1 of 3 tests</small></td>' in page
+        assert '>2.00×<tspan class="quiet footer"> failed 1 of 3</tspan></text>' in chart
+        assert "hydra 2.00× (failed 1 of 3 tests)" in chart and "A tool with failed tests" in chart
+    else:
+        # Without the noise check of the failed duplicate, the website compares no tools of this test.
+        assert rows == {"gradient": ["incomplete", "-"], "hydra": ["incomplete", "-"]}
+        assert "failed 1 of 3" not in page and not (tmp_path / "site/scheduler/summary-by-topic.svg").exists()
+    tests = page.split("<details")[1]
     assert ("failed" in tests) == (failed_tool == "hydra") and ("no comparison" in tests) == (failed_tool != "hydra")
 
 

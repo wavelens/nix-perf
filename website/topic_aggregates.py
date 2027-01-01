@@ -48,6 +48,7 @@ class TopicAggregate:
     lowest_and_highest_test: tuple[float, float] | None
     measured_tests: int
     tests: int
+    failed_tests: int = 0
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ class TopicCell:
     note_is_lowest_and_highest_test: bool = False
     ratio: float | None = None
     lowest_and_highest: tuple[float, float] | None = None
+    failure_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -162,17 +164,24 @@ def ratios_to_best_tool(
     return ratios if len(ratios) > 1 or len(mean_logarithms) == 1 else {}
 
 
-def aggregate_topic_ratios(test_ratios: Sequence[RatioToBest | None]) -> TopicAggregate:
-    """The geometric mean of one ratio per test, each with the same weight. None stands for a test without a ratio."""
-    found = [item for item in test_ratios if item is not None]
-    if not found or len(found) < len(test_ratios):
-        return TopicAggregate(None, None, None, len(found), len(test_ratios))
+def aggregate_topic_ratios(test_ratios: Sequence[RatioToBest | Literal["failed"] | None]) -> TopicAggregate:
+    """The geometric mean of one ratio per test, each with the same weight.
+
+    "failed" stands for a test with a failed measurement of the tool and None for a test without a ratio for another
+    reason. Failed tests don't count for the mean. A test without a ratio for another reason leaves no mean.
+    """
+    found = [item for item in test_ratios if isinstance(item, RatioToBest)]
+    failed = sum(item == "failed" for item in test_ratios)
+    if not found or len(found) + failed < len(test_ratios):
+        return TopicAggregate(None, None, None, len(found), len(test_ratios), failed)
     ratios = [item.ratio for item in found]
     intervals = [item.interval for item in found if item.interval is not None]
     interval = None
     if len(intervals) == len(found):
         interval = (geometric_mean(lower for lower, _ in intervals), geometric_mean(upper for _, upper in intervals))
-    return TopicAggregate(geometric_mean(ratios), interval, (min(ratios), max(ratios)), len(found), len(found))
+    return TopicAggregate(
+        geometric_mean(ratios), interval, (min(ratios), max(ratios)), len(found), len(test_ratios), failed
+    )
 
 
 def ratio_text(ratio: float) -> str:
@@ -180,20 +189,24 @@ def ratio_text(ratio: float) -> str:
 
 
 def topic_cell(aggregate: TopicAggregate) -> TopicCell:
+    failure_note = f"failed {aggregate.failed_tests} of {aggregate.tests} tests" if aggregate.failed_tests else ""
     if aggregate.ratio is None or aggregate.lowest_and_highest_test is None:
         if aggregate.tests == 0:
             return TopicCell("-", "")
+        if aggregate.failed_tests == aggregate.tests:
+            return TopicCell("failed", "", failure_note=failure_note)
         return TopicCell("incomplete", f"{aggregate.measured_tests} of {aggregate.tests} tests")
     lower, upper = aggregate.interval or aggregate.lowest_and_highest_test
     texts = format_number(lower), format_number(upper)
     if texts[0] == texts[1]:
-        return TopicCell(ratio_text(aggregate.ratio), "", ratio=aggregate.ratio)
+        return TopicCell(ratio_text(aggregate.ratio), "", ratio=aggregate.ratio, failure_note=failure_note)
     return TopicCell(
         ratio_text(aggregate.ratio),
         f"{texts[0]} to {texts[1]}",
         note_is_lowest_and_highest_test=aggregate.interval is None,
         ratio=aggregate.ratio,
         lowest_and_highest=(lower, upper),
+        failure_note=failure_note,
     )
 
 
@@ -230,13 +243,17 @@ def compared_test_count_text(compared: int, tests: int) -> str:
     return f"{tests} tests" if compared == tests else f"{compared} of {tests} tests"
 
 
+def has_failed_measurement(results: TestToolResults, tool: str, metric_name: str) -> bool:
+    measurements = results.tool_metric_values(tool, metric_name) if tool in results.runs else None
+    return any(item.failure is not None for item in measurements or [])
+
+
 def ratio_cell_text(results: TestToolResults, tool: str, metric_name: str, ratio: RatioToBest | None) -> str:
     if ratio is not None:
         return ratio_text(ratio.ratio)
     if tool not in results.runs:
         return "-"
-    measurements = results.tool_metric_values(tool, metric_name) or []
-    return "failed" if any(item.failure is not None for item in measurements) else "no comparison"
+    return "failed" if has_failed_measurement(results, tool, metric_name) else "no comparison"
 
 
 def topic_column(
@@ -274,12 +291,19 @@ def topic_column(
             }
             unit = f"{metric.unit}, {metric.better} is better"
             rows.append(TopicTestRow(name, f"{test}/index.html", metric_name.replace("_", " "), unit, cells))
-    aggregates = {tool: aggregate_topic_ratios([found.get(tool) for found in ratios.values()]) for tool in tools}
+
+    def ratio_or_failure(test: str, tool: str) -> RatioToBest | Literal["failed"] | None:
+        _, metric_name, results = tests[test]
+        failed = results is not None and has_failed_measurement(results, tool, metric_name)
+        return ratios[test].get(tool) or ("failed" if failed else None)
+
+    aggregates = {tool: aggregate_topic_ratios([ratio_or_failure(test, tool) for test in ratios]) for tool in tools}
+    # A tool with failed tests has a number of fewer tests than the others, so it gets no mark.
     marks = mark_two_lowest_ratios(
         {
             tool: RatioToBest(aggregate.ratio, aggregate.interval)
             for tool, aggregate in aggregates.items()
-            if aggregate.ratio is not None
+            if aggregate.ratio is not None and not aggregate.failed_tests
         }
     )
     return TopicColumn(
