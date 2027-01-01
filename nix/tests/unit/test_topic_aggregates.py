@@ -85,13 +85,13 @@ def test_aggregate_is_the_geometric_mean_with_equal_weights() -> None:
     aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.0, 4.0)), RatioToBest(8.0, (4.0, 16.0))])
     assert aggregate.ratio == pytest.approx(4.0)
     assert aggregate.interval == pytest.approx((2.0, 8.0))
-    assert topic_cell(aggregate).text == "4.00×" and topic_cell(aggregate).note == "2.00 to 8.00"
+    assert topic_cell(aggregate) == TopicCell("4.00×", "2.00 to 8.00")
 
 
 def test_aggregate_without_every_interval_shows_lowest_and_highest_test() -> None:
     aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.0, 4.0)), RatioToBest(8.0, None)])
     assert aggregate.ratio == pytest.approx(4.0) and aggregate.interval is None
-    assert topic_cell(aggregate).note == "tests: 2.00 to 8.00"
+    assert topic_cell(aggregate) == TopicCell("4.00×", "2.00 to 8.00", note_is_lowest_and_highest_test=True)
 
 
 def test_missing_test_leaves_no_aggregate() -> None:

@@ -52,6 +52,7 @@ class TopicCell:
     text: str
     note: str
     mark: Mark | None = None
+    note_is_lowest_and_highest_test: bool = False
 
 
 @dataclass(frozen=True)
@@ -163,11 +164,15 @@ def topic_cell(aggregate: TopicAggregate) -> TopicCell:
         if aggregate.tests == 0:
             return TopicCell("-", "")
         return TopicCell("incomplete", f"{aggregate.measured_tests} of {aggregate.tests} tests")
-    label, (lower, upper) = (
-        ("", aggregate.interval) if aggregate.interval else ("tests: ", aggregate.lowest_and_highest_test)
-    )
+    lower, upper = aggregate.interval or aggregate.lowest_and_highest_test
     texts = format_number(lower), format_number(upper)
-    return TopicCell(ratio_text(aggregate.ratio), "" if texts[0] == texts[1] else f"{label}{texts[0]} to {texts[1]}")
+    if texts[0] == texts[1]:
+        return TopicCell(ratio_text(aggregate.ratio), "")
+    return TopicCell(
+        ratio_text(aggregate.ratio),
+        f"{texts[0]} to {texts[1]}",
+        note_is_lowest_and_highest_test=aggregate.interval is None,
+    )
 
 
 def mark_two_lowest_ratios(ratios: Mapping[str, float]) -> dict[str, Mark]:

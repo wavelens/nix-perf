@@ -131,6 +131,8 @@ th { color: var(--quiet); font-weight: 500; font-size: 0.9rem; }
 .topics :is(th, td) { padding-right: 0.75rem; }
 .topics details { padding-block: 0.8rem; }
 .topics summary small { display: inline; margin-left: 0.4rem; }
+.topics small[title] { cursor: help; }
+.topics small span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .overview { margin-top: 1.75rem; }
 .overview table { border-collapse: separate; border-spacing: 0; border-block: 2px solid var(--text); }
 .overview :is(th, td) { border: 0; padding-block: 0.3rem; color: var(--text); }
