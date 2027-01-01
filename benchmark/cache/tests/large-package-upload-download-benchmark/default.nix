@@ -36,6 +36,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "uploading-new-packages";
+    metric = "upload_mib_per_second";
+    includesEvaluation = false;
+  };
   metrics = {
     upload_mib_per_second = {
       relevanceDescription = "Uploads of compilers, disk images and other large packages depend on this speed. Other machines can use a new build only after its upload.";

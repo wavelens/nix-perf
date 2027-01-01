@@ -20,7 +20,7 @@ A tool is better only if the whole interval is outside a difference with no prac
 
 ## Summary by Topic
 
-The overview page of a benchmark type starts with one number per topic and tool. A topic is a group of tests that answer the same question, for example "Overhead per build". `benchmark/<type>/topics.nix` lists the topics with a name and a description. A test joins a topic with its option `topic`, which also names the one metric of the test that counts.
+The overview page of a benchmark type starts with one number per topic and tool. A topic is a group of tests that answer the same question, for example "Overhead per build" for the schedulers or "Downloading packages" for the binary caches. `benchmark/<type>/topics.nix` lists the topics with a name and a description. A test joins a topic with its option `topic`, which also names the one metric of the test that counts.
 
 1. The ratio between the tool and the best tool of each test, from the comparison above. The ratio says how many times worse the tool is. The best tool has 1, for metrics where lower is better and for metrics where higher is better. Ratios have no unit, so seconds, MiB and requests fit into one number.
 2. The geometric mean of these ratios over all tests of the topic. Every test has the same weight.

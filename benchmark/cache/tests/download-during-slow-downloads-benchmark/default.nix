@@ -43,6 +43,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "many-clients";
+    metric = "download_seconds_with_250_slow_downloads";
+    includesEvaluation = false;
+  };
   metrics = {
     download_seconds_with_250_slow_downloads.relevanceDescription = "Developers with a slow connection keep their downloads open for a long time. A cache that reserves a thread, a database connection or memory for each of them makes builders and other developers wait, although its processor and network have little to do.";
     download_seconds_without_slow_downloads.relevanceDescription = "The same download while nobody else uses the cache. The difference to the time with slow downloads is the time that other users lose because of slow clients.";

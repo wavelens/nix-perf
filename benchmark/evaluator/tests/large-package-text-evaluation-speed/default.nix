@@ -53,6 +53,11 @@ in
   ];
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "writing-the-build-graph";
+    metric = "large_text_first_eval_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     large_text_first_eval_seconds = "Some functions of nixpkgs, such as `importNpmLock`, copy a whole `package-lock.json` into the .drv file of a package. The evaluator has to hash and write this text for every new package before a build can start.";
     large_text_half_of_graph_known_seconds = "This is the case for a normal commit that changes half of the packages. A tool has to write only their .drv files, but it can find out which ones changed only after hashing all texts.";

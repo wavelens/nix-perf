@@ -57,6 +57,11 @@ in
   ];
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "evaluating-nix-code";
+    metric = "with_errors_first_eval_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     with_errors_first_eval_seconds = "nixpkgs stops with an error for packages that are broken, insecure or not available on a platform. A flake that builds many packages can catch these errors with `builtins.tryEval` to leave the packages out.";
     with_errors_half_of_graph_known_seconds = "This is the case for a normal commit that changes half of the packages. A tool without saved results does all checks again, but writes only the .drv files of the changed packages.";

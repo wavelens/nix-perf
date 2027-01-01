@@ -23,6 +23,11 @@ import ../../flake_evaluation_speed.nix {
 // {
   name = "Monorepo Flake Evaluation Speed Test";
   description = "Load a flake from a Git repository with all files of nixpkgs and evaluate ${toString jobCount} of its packages. The test repeats this after commits that change some packages or none.";
+  topic = {
+    id = "repositories-and-inputs";
+    metric = "first_eval_seconds";
+    includesEvaluation = true;
+  };
   flake = lib-perf.writeNixpkgsMonorepo { inherit pkgs jobCount; };
   repositoryNames = [
     "program-start"

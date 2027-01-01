@@ -32,6 +32,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "uploading-new-packages";
+    metric = "upload_many_files_seconds";
+    includesEvaluation = false;
+  };
   metrics = {
     upload_many_files_seconds = {
       relevanceDescription = "Source code, node_modules folders, fonts and documentation are packages with many small files. Other machines can use them only after this upload.";

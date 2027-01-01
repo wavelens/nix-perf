@@ -42,6 +42,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "uploading-new-packages";
+    metric = "upload_packages_in_50_levels_seconds";
+    includesEvaluation = false;
+  };
   metrics = {
     upload_packages_in_50_levels_seconds.relevanceDescription = "Programs need libraries and these need other libraries. Some tools upload a package only after all packages that it needs, so nobody can find an incomplete program in the cache. This can take time at every level.";
     upload_packages_without_dependencies_seconds.relevanceDescription = "The same number of packages, but no package needs another. The difference to the time with 50 levels shows how much time the tool needs for the levels.";

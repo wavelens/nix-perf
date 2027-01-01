@@ -43,6 +43,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "repositories-and-inputs";
+    metric = "new_inputs_eval_after_other_downloads_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     known_inputs_eval_before_other_downloads_seconds = "Most commits don't change the inputs of a flake. This value shows how long a tool needs on a machine that has downloaded only these inputs.";
     known_inputs_eval_after_other_downloads_seconds = "CI machines evaluate commits of many projects. If this value is much higher than the value before the other downloads, evaluations become slower over time.";

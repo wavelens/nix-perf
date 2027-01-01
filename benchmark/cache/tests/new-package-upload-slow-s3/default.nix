@@ -42,6 +42,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "uploading-new-packages";
+    metric = "upload_with_storage_delay_seconds";
+    includesEvaluation = false;
+  };
   metrics = {
     upload_with_storage_delay_seconds.relevanceDescription = "Many caches use S3 storage of another provider or in another data center. A cache that sends several requests for each package, one after another, needs much more time with such a storage.";
     upload_without_storage_delay_seconds.relevanceDescription = "The same upload with a storage in the same network. The difference to the time with the delay shows how much longer the upload takes because of the delay.";

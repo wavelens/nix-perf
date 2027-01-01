@@ -45,3 +45,36 @@ Gradient and niks3 come from their `main` branches. attic and harmonia come from
 The download tests use a server with 32 GiB of memory and a client and an S3 storage with 8 GiB each. All three have 4 CPU cores. The tests for missing, already cached and unused packages, the test with uploads during a deletion, the tests with a network delay and the test that counts S3 requests use the same machines. The tests with tiny packages use the same server and S3 storage, but 16 clients with 2 CPU cores and 4 GiB of memory each. One measurement needs about 110 GiB of memory. The upload and download tests with the same packages use 8 such clients and a server with 8 CPU cores. The test with a download during large uploads uses the same server and two clients with 8 CPU cores and 16 GiB of memory each.
 
 The S3 storage is Garage, set up in `cache_storage.nix`. It also runs for tools that don't use it.
+
+## Topics
+
+The overview page shows one number per topic and tool: how many times worse the tool is than the best tool, as the geometric mean over the tests of the topic. [How nix-perf Measures](../../docs/how-it-measures.md#summary-by-topic) describes the method. `topics.nix` lists the topics and each test names its topic and the one metric that counts in its `default.nix`.
+
+| Topic | Tests | Metric of each test |
+| --- | --- | --- |
+| Uploading new packages | `ci-network-delay-upload-benchmark` | `ms_per_new_package_with_20_ms_network_delay` |
+| | `new-package-dependency-upload-benchmark` | `upload_packages_in_50_levels_seconds` |
+| | `new-package-upload-slow-s3` | `upload_with_storage_delay_seconds` |
+| | `tiny-package-upload-download`, `tiny-package-upload-download-32k` | `uploads_per_second` |
+| | `many-files-package-benchmark` | `upload_many_files_seconds` |
+| | `large-package-upload-download-benchmark` | `upload_mib_per_second` |
+| | `delayed-large-package-upload-benchmark` | `package_upload_100ms_delay_median_seconds` |
+| Uploads of known packages | `already-cached-upload-benchmark` | `ms_per_cached_package` |
+| | `new-package-cached-dependencies-upload-benchmark` | `upload_with_cached_dependencies_ms` |
+| Downloading packages | `download-closure`, `download-closure-slow-s3` | `seconds` |
+| | `ci-network-delay-download-benchmark` | `round_trips_per_download_command_with_500_packages_in_50_levels` |
+| | `missing-package-404-benchmark` | `ms_per_missing_package` |
+| Many clients at once | `same-package-upload-benchmark` | `seconds_until_8_machines_upload_same_packages_to_cache` |
+| | `same-package-download-benchmark` | `download_seconds_8_clients` |
+| | `download-during-slow-downloads-benchmark` | `download_seconds_with_250_slow_downloads` |
+| | `download-during-large-uploads-benchmark` | `download_seconds_during_large_uploads` |
+| Deleting old packages | `garbage-collection-benchmark` | `ms_per_deleted_package` |
+| | `upload-while-deleting-old-packages-benchmark` | `ms_per_upload_while_deleting_packages` |
+| Memory and storage | `concurrent-upload-memory-benchmark` | `peak_cache_server_total_memory_mib` |
+| | `storage-per-package-rebuild` | `first_upload_stored_percent_of_uncompressed_package_size` |
+
+- This grouping is a first proposal. Every test counts with the value of its hardest case, for example the upload with a network delay or the download during uploads.
+- The two variants of the download test and of the test with tiny packages each count as a test of their own.
+- "Downloading packages" counts the round trips in `ci-network-delay-download-benchmark`, because that test reports no time.
+- "Memory and storage" uses the storage of the first upload, which every package needs. The additional storage of a rebuild doesn't count.
+- `s3-request-count-benchmark` and `tool-feature-support-benchmark` have no topic. Tools without S3 storage have no requests to count.

@@ -19,6 +19,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "many-clients";
+    metric = "download_seconds_8_clients";
+    includesEvaluation = false;
+  };
   metrics = {
     download_seconds_8_clients.relevanceDescription = "All builders need a new compiler or another large package at the same moment, right after an update. They can't start their builds before the download ends.";
     download_seconds_1_client.relevanceDescription = "The same download without other machines. The difference to the time with 8 machines is the time that they lose by waiting for the same server or S3 storage.";

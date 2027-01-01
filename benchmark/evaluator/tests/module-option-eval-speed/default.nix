@@ -37,6 +37,11 @@ in
   repositoryNames = lib.attrNames optionGroupCountsByRepo;
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "evaluating-nix-code";
+    metric = "elapsed_us_per_option";
+    includesEvaluation = true;
+  };
   metrics = {
     elapsed_us_per_option = {
       unit = "µs/option";

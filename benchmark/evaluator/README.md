@@ -51,3 +51,34 @@ All graphs work at any size. The arguments at the top of each `default.nix` set 
 The features are small flakes in `nix/lib/single_feature_flake/`. A new file there and a new line in `feature_labels.nix` add a row to the tables of the evaluators and schedulers. For a row in only one table, the line belongs in the `default.nix` of that test.
 
 All tests use one machine with 8 CPU cores and 48 GiB of memory. `flake-input-eval-time` and `many-downloaded-inputs-eval-time` have a second machine that offers the inputs over HTTP.
+
+## Topics
+
+The overview page shows one number per topic and tool: how many times worse the tool is than the best tool, as the geometric mean over the tests of the topic. [How nix-perf Measures](../../docs/how-it-measures.md#summary-by-topic) describes the method. `topics.nix` lists the topics and each test names its topic and the one metric that counts in its `default.nix`.
+
+| Topic | Tests | Metric of each test |
+| --- | --- | --- |
+| Evaluating Nix code | `module-option-eval-speed` | `elapsed_us_per_option` |
+| | `repeated-nixpkgs-import-speed` | `additional_elapsed_ms_per_import` |
+| | `caught-error-evaluation-speed` | `with_errors_first_eval_seconds` |
+| | `requirements-line-regex-speed` | `with_regex_first_eval_seconds` |
+| | `lock-file-parsing-speed` | `parsed_lock_files_all_changed_seconds` |
+| | `import-file-count-speed` | `small_files_import_all_changed_seconds` |
+| | `real-package-evaluation-speed` | `first_eval_seconds` |
+| Writing the build graph | `derivation-graph-write-speed`, `ifd-import-speed` | `first_eval_ms_per_derivation` |
+| | `shared-dependency-evaluation-speed` | `ms_per_derivation_shared_dependencies` |
+| | `many-dependency-package-evaluation-speed` | `many_dependencies_first_eval_seconds` |
+| | `large-package-text-evaluation-speed` | `large_text_first_eval_seconds` |
+| Repositories and flake inputs | `git-repo-copy-speed` | `first_eval_us_per_file` |
+| | `filtered-source-copy-speed` | `first_eval_with_source_files_seconds` |
+| | `monorepo-flake-evaluation-speed` | `first_eval_seconds` |
+| | `commit-history-eval-time` | `long_history_new_commit_seconds` |
+| | `flake-input-eval-time` | `used_inputs_first_eval_seconds` |
+| | `many-downloaded-inputs-eval-time` | `new_inputs_eval_after_other_downloads_seconds` |
+| Several evaluations at once | `parallel-eval-speed` | `independent_jobs_eval_seconds_8_cores` |
+| | `simultaneous-evaluation-speed` | `first_eval_seconds_at_once` |
+| Memory of the evaluation | `flake-evaluation-memory` | `peak_eval_memory_increase_mib` |
+
+- This grouping is a first proposal. Every test counts with its first evaluation or with the evaluation after a change to all files, so evaluations of known packages don't count.
+- All times are evaluations, so the tests state that their metric includes the evaluation. Only the memory does not.
+- `tool-feature-support` has no topic.

@@ -70,6 +70,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "many-clients";
+    metric = "download_seconds_during_large_uploads";
+    includesEvaluation = false;
+  };
   metrics = {
     download_seconds_during_large_uploads.relevanceDescription = "Build machines upload new packages during the whole working day. If the cache compresses, checks or saves them with the same processor and disk that serve the downloads, developers and other builds wait longer for their packages.";
     download_seconds_without_uploads.relevanceDescription = "The same download while nobody else uses the cache. The difference to the time during uploads is the time that downloads lose because of uploads.";

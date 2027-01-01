@@ -57,6 +57,11 @@ in
   ];
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "writing-the-build-graph";
+    metric = "many_dependencies_first_eval_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     many_dependencies_first_eval_seconds = "Collections such as TeX Live, Python environments and the system of a NixOS machine depend on hundreds or thousands of packages. The evaluator has to collect all of them for every new package before a build can start.";
     many_dependencies_half_of_graph_known_seconds = "This is the case for a normal commit that changes half of the packages. Their dependencies stay the same. A tool has to write only the .drv files of the changed packages, but it can find out which ones changed only after collecting all dependencies.";

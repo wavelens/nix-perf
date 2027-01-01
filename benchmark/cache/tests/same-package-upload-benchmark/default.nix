@@ -17,6 +17,11 @@ in
       ../../random_text_dependency_packages.nix;
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "many-clients";
+    metric = "seconds_until_8_machines_upload_same_packages_to_cache";
+    includesEvaluation = false;
+  };
   metrics = {
     seconds_until_8_machines_upload_same_packages_to_cache = {
       relevanceDescription = "CI jobs for the same commit often build the same new packages and upload them at the same time. This value is the time that all of these jobs spend waiting for the upload.";

@@ -33,6 +33,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "uploading-new-packages";
+    metric = "ms_per_new_package_with_20_ms_network_delay";
+    includesEvaluation = false;
+  };
   metrics = {
     round_trips_per_upload_command_with_1000_new_packages = {
       unit = "round trips/command";

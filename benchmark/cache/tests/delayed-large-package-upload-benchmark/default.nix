@@ -38,6 +38,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "uploading-new-packages";
+    metric = "package_upload_100ms_delay_median_seconds";
+    includesEvaluation = false;
+  };
   metrics = {
     package_upload_100ms_delay_median_seconds.relevanceDescription = "CI machines often run in another part of the world than the cache. A single connection then waits for answers most of the time and uses only a part of the bandwidth. Other machines can't download the new package before its upload ends.";
     package_upload_no_delay_median_seconds.relevanceDescription = "The same upload to a cache close by. The difference to the time with delay is the time that the upload loses because of the distance.";

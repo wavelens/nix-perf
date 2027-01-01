@@ -27,6 +27,11 @@ in
     configuration.environment.etc."commit-counts.json".text = builtins.toJSON commitCounts;
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "repositories-and-inputs";
+    metric = "long_history_new_commit_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     long_history_first_evaluation_seconds = "The first evaluation of a large project like nixpkgs, which has more than 1,100,000 commits.";
     long_history_new_commit_seconds = "Developers and CI systems evaluate after every commit. Some tools count all earlier commits again for each new one, even if the flake doesn't use this number.";

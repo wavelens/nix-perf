@@ -23,6 +23,11 @@
     configuration.environment.systemPackages = [ pkgs.openssl ];
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "repositories-and-inputs";
+    metric = "first_eval_us_per_file";
+    includesEvaluation = true;
+  };
   metrics =
     lib.mapAttrs
       (_: relevanceDescription: {

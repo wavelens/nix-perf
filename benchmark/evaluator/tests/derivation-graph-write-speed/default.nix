@@ -28,6 +28,11 @@ in
   flake = lib-perf.writeBenchmarkGraphRepo (graph // { inherit pkgs; });
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "writing-the-build-graph";
+    metric = "first_eval_ms_per_derivation";
+    includesEvaluation = true;
+  };
   metrics =
     lib.mapAttrs
       (_: relevanceDescription: {

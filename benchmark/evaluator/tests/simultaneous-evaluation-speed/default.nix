@@ -48,6 +48,11 @@ in
     ];
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "several-evaluations";
+    metric = "first_eval_seconds_at_once";
+    includesEvaluation = true;
+  };
   metrics = lib.concatMapAttrs (state: stateDescription: {
     "${state}_seconds_at_once".relevanceDescription =
       "A CI server often receives commits of several projects at the same moment. No build of the last project can start before this time. ${stateDescription}";

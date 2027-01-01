@@ -51,6 +51,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "uploading-new-packages";
+    metric = "uploads_per_second";
+    includesEvaluation = false;
+  };
   metrics = {
     uploads_per_second = rate "uploads/s" "Large CI systems finish many small builds at the same time. If the cache accepts them too slowly, other machines wait for these builds.";
     requests_per_second = rate "requests/s" "Decides how many machines can use the cache at the same time before their requests have to wait.";

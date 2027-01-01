@@ -32,6 +32,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "uploading-known-packages";
+    metric = "ms_per_cached_package";
+    includesEvaluation = false;
+  };
   metrics = {
     ms_per_cached_package = {
       unit = "ms/package";

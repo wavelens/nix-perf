@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-# The overview page shows one column per topic, in this order. A test joins a topic with its option `topic`.
+# The overview page shows one row per topic, in this order. A test joins a topic with its option `topic`.
 [
   {
     id = "overhead-per-build";

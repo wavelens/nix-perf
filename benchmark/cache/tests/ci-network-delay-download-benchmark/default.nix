@@ -34,6 +34,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "downloading-packages";
+    metric = "round_trips_per_download_command_with_500_packages_in_50_levels";
+    includesEvaluation = false;
+  };
   metrics = {
     round_trips_per_download_command_with_500_packages_without_dependencies = {
       unit = "round trips/command";

@@ -35,6 +35,11 @@ in
   ];
   machines.client = machine;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "several-evaluations";
+    metric = "independent_jobs_eval_seconds_8_cores";
+    includesEvaluation = true;
+  };
   metrics = {
     independent_jobs_eval_seconds_8_cores.relevanceDescription = "CI systems often evaluate many jobs of one commit, for example one per package or machine. Builds can start only after this time.";
     large_job_eval_seconds_8_cores.relevanceDescription = "A single large job, for example the configuration of a whole system, delays every build that depends on it. This is the time that a developer waits for its evaluation.";

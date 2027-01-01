@@ -12,6 +12,11 @@
   ];
   machines = import ../../deletion_test_machines.nix { inherit pkgs lib; };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "deleting-old-packages";
+    metric = "ms_per_upload_while_deleting_packages";
+    includesEvaluation = false;
+  };
   metrics = {
     ms_per_upload_while_deleting_packages = {
       unit = "ms/upload";

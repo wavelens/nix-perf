@@ -30,6 +30,11 @@
   ];
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "evaluating-nix-code";
+    metric = "small_files_import_all_changed_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     large_files_import_all_changed_seconds = "The package sets for Haskell and Perl in nixpkgs keep thousands of packages in one file. An evaluator has to read the whole file even if a job needs only one package.";
     large_files_import_one_changed_seconds = "Most commits change only a few files. A tool that remembers the content of unchanged files needs less time here than after a change of all files.";

@@ -53,6 +53,11 @@ in
   ];
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "evaluating-nix-code";
+    metric = "with_regex_first_eval_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     with_regex_first_eval_seconds = "Nix can read JSON and TOML itself. For other formats, such as `requirements.txt` or `.gitignore`, projects often use regular expressions during the evaluation.";
     with_regex_half_of_graph_known_seconds = "This is the case for a normal commit that changes half of the packages. A tool without saved results reads all lines again, but writes only the .drv files of the changed packages.";

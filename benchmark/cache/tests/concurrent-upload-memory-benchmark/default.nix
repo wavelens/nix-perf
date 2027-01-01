@@ -32,6 +32,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "memory-and-storage";
+    metric = "peak_cache_server_total_memory_mib";
+    includesEvaluation = false;
+  };
   metrics = {
     peak_cache_server_total_memory_mib = {
       unit = "MiB";

@@ -35,6 +35,11 @@ in
     };
   };
   possibleInputs = map (lib.removePrefix "package-links/") (lib.attrNames packageLinks);
+  topic = {
+    id = "downloading-packages";
+    metric = "seconds";
+    includesEvaluation = false;
+  };
   metrics = {
     seconds.relevanceDescription = "All CI jobs and all developer machines wait for this download before work can begin.";
     client_received_megabytes = {

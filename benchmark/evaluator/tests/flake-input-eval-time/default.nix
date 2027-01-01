@@ -41,6 +41,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "repositories-and-inputs";
+    metric = "used_inputs_first_eval_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     used_inputs_first_eval_seconds = "A new CI machine downloads all inputs before it can evaluate the packages. A tool that downloads several inputs at the same time needs less time.";
     unused_inputs_first_eval_seconds = "A `flake.lock` file often lists many inputs that the selected packages don't need. A tool that skips them needs about as long as for a flake without inputs.";

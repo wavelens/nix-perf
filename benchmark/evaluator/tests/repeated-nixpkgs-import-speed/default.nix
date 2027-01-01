@@ -24,6 +24,11 @@ in
   repositoryNames = lib.attrNames importCountsByRepo;
   machines.client = import ../../evaluator_machine_with_nixpkgs_archive.nix { inherit pkgs lib; };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "evaluating-nix-code";
+    metric = "additional_elapsed_ms_per_import";
+    includesEvaluation = true;
+  };
   metrics = {
     additional_elapsed_ms_per_import = {
       unit = "ms/import";

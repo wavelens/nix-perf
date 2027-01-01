@@ -31,6 +31,11 @@ in
     configuration.environment.systemPackages = [ pkgs.openssl ];
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "repositories-and-inputs";
+    metric = "first_eval_with_source_files_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     first_eval_with_source_files_seconds = "Packages in large repositories select only the files that they need. The first evaluation filters, hashes and copies all of these files into the Nix store.";
     first_eval_without_source_files_seconds = "Shows how long the first evaluation of the same repository takes if the packages have no source files. The first evaluation with source files can't be much faster.";

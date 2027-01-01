@@ -32,6 +32,11 @@
   ];
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "writing-the-build-graph";
+    metric = "ms_per_derivation_shared_dependencies";
+    includesEvaluation = true;
+  };
   metrics =
     lib.mapAttrs
       (_: relevanceDescription: {

@@ -40,6 +40,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "memory-and-storage";
+    metric = "first_upload_stored_percent_of_uncompressed_package_size";
+    includesEvaluation = false;
+  };
   metrics = {
     first_upload_stored_percent_of_uncompressed_package_size = {
       unit = "%";

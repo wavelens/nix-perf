@@ -23,6 +23,11 @@ import ../../flake_evaluation_speed.nix {
 // {
   name = "Real Package Evaluation Speed Test";
   description = "Evaluate ${toString packageCount} large packages from nixpkgs, for example Linux, Firefox, GHC and LLVM. The test repeats this after commits that change all of these packages or none.";
+  topic = {
+    id = "evaluating-nix-code";
+    metric = "first_eval_seconds";
+    includesEvaluation = true;
+  };
   flake = lib-perf.writeRealPackageJobFlake { inherit pkgs packageCount; };
   repositoryNames = [
     "program-start"

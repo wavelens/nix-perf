@@ -23,6 +23,11 @@
   ];
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "evaluating-nix-code";
+    metric = "parsed_lock_files_all_changed_seconds";
+    includesEvaluation = true;
+  };
   metrics = lib.mapAttrs (_: relevanceDescription: { inherit relevanceDescription; }) {
     parsed_lock_files_all_changed_seconds = "Nix packages for Rust and Python programs often read `Cargo.lock` or `uv.lock` during the evaluation. A repository with many such projects waits for this in every evaluation.";
     parsed_lock_files_one_changed_seconds = "Developers and CI systems evaluate after every commit. This value shows whether a change of one lock file costs the work for all others again.";

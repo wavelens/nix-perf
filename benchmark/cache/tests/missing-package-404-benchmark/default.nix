@@ -60,6 +60,11 @@ in
     };
   };
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "downloading-packages";
+    metric = "ms_per_missing_package";
+    includesEvaluation = false;
+  };
   metrics =
     lib.mapAttrs
       (_: relevanceDescription: {

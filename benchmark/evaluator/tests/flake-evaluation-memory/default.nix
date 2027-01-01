@@ -27,6 +27,11 @@
   repositoryNames = lib.attrNames jobCounts;
   machines.client = import ../../evaluator_machine.nix;
   possibleInputs = map (number: "salt-${toString number}") (lib.range 1 20);
+  topic = {
+    id = "evaluation-memory";
+    metric = "peak_eval_memory_increase_mib";
+    includesEvaluation = false;
+  };
   metrics = {
     peak_eval_memory_increase_mib = {
       unit = "MiB";
