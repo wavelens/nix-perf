@@ -54,6 +54,15 @@ def wait_until_commits_are_queued(repository_names: list[str]) -> None:
     wait_for_condition(lambda: int(server.succeed(query)) == 0)
 
 
+def evaluated_package_count_command(name_prefix: str) -> str | None:
+    # Gradient keeps the .drv files of an evaluation in its database, not in the Nix store of the server.
+    count = (
+        "SELECT count(*) FROM derivation JOIN derivation_text ON derivation_text.derivation = derivation.id"
+        f" WHERE derivation.name LIKE '{name_prefix}%'"
+    )
+    return f"runuser -u postgres -- psql --tuples-only --no-align gradient --command {shlex.quote(count)}"
+
+
 def queue_all_builds() -> None:
     started_evaluations.clear()
     for name in REPOSITORY_NAMES:

@@ -22,3 +22,7 @@ def wait_until_commits_succeed(repository_names: list[str]) -> None:
         wait_for_condition(lambda command=show_state: server.succeed(f"{command}=SubState").strip() != "running")
         status = server.succeed(f"{show_state}=ExecMainStatus").strip()
         assert status == "0", f"The build command of {name} ended with exit status {status}."
+
+
+def evaluated_package_count_command(name_prefix: str) -> str | None:
+    return None

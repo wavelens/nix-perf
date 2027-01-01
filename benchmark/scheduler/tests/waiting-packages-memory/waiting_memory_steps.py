@@ -49,6 +49,7 @@ def check(selected_input: str) -> None:
     attempts = read_build_attempts()
     assert len(attempts) == len(REPOSITORY_NAMES), f"Unexpected builds: {attempts}"
     assert all(attempt.end is None for attempt in attempts), f"A build ended before the end of the test: {attempts}"
-    evaluated_packages = int(server.succeed("ls /nix/store | grep --count 'dependent-package-.*[.]drv$'"))
+    count_in_store = "ls /nix/store | grep --count 'dependent-package-.*[.]drv$'"
+    evaluated_packages = int(server.succeed(evaluated_package_count_command("dependent-package-") or count_in_store))
     expected_packages = sum(WAITING_PACKAGES_BY_REPO.values())
     assert evaluated_packages == expected_packages, f"{evaluated_packages} of {expected_packages} packages were evaluated."

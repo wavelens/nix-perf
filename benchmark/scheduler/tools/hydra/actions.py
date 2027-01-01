@@ -153,3 +153,7 @@ def check_packages_listed(store_paths: list[str]) -> None:
 
 def verify_delivered_package(store_path: str) -> None:
     server.succeed(f"nix-store --verify-path {store_path}")
+
+
+def evaluated_package_count_command(name_prefix: str) -> str | None:
+    return None
