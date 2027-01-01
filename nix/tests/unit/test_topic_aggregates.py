@@ -89,13 +89,14 @@ def test_aggregate_is_the_geometric_mean_with_equal_weights() -> None:
     aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.0, 4.0)), RatioToBest(8.0, (4.0, 16.0))])
     assert aggregate.ratio == pytest.approx(4.0)
     assert aggregate.interval == pytest.approx((2.0, 8.0))
-    assert topic_cell(aggregate) == TopicCell("4.00×", "2.00 to 8.00")
+    assert topic_cell(aggregate) == TopicCell("4.00×", "2.00 to 8.00", ratio=aggregate.ratio)
 
 
 def test_aggregate_without_every_interval_shows_lowest_and_highest_test() -> None:
     aggregate = aggregate_topic_ratios([RatioToBest(2.0, (1.0, 4.0)), RatioToBest(8.0, None)])
     assert aggregate.ratio == pytest.approx(4.0) and aggregate.interval is None
-    assert topic_cell(aggregate) == TopicCell("4.00×", "2.00 to 8.00", note_is_lowest_and_highest_test=True)
+    cell = TopicCell("4.00×", "2.00 to 8.00", note_is_lowest_and_highest_test=True, ratio=aggregate.ratio)
+    assert topic_cell(aggregate) == cell
 
 
 def test_missing_test_leaves_no_aggregate() -> None:
@@ -126,6 +127,17 @@ def test_overview_shows_one_aggregate_per_topic_and_tool(tmp_path: Path, make_ru
     assert "2 of 3 tests" in page and "single test" in page
     assert '<td class="number"><strong>1.00×</strong></td><td class="number"><u>4.00×</u>' in page
     assert page.count('<details class="panel scroll" id="topic-results-') == 2 and "open_topic_tests.js" in page
+    assert '<a class="action" href="summary-by-topic.svg">Show Rendered Image</a>' in page
+    chart = (tmp_path / "site/scheduler/summary-by-topic.svg").read_text()
+    assert "Scheduler: times worse than the best tool" in chart and "Speed: gradient 1.00×, hydra 4.00×." in chart
+    # The axis has the lines 1×, 2× and 4× from 140 to 412. A tool with 1 keeps a short mark on its line.
+    assert re.findall(r'<path d="M([\d.]+) [\d.]+H([\d.]+)a[^"]*" fill="var\(--tool-(\d)\)"/>', chart) == [
+        ("138.5", "140.0", "1"),
+        ("140.0", "408.0", "2"),
+        ("140.0", "272.0", "1"),
+        ("138.5", "140.0", "2"),
+    ]
+    assert "background" not in chart and "light-dark" not in chart and "prefers-color-scheme:dark" in chart
     assert re.findall(r'href="(wide/index.html)">Name</a><small>seconds, seconds, lower is better', page)
 
 
@@ -144,6 +156,10 @@ def test_numbers_compare_with_the_baseline_tool(tmp_path: Path, make_run: MakeRu
     page = (tmp_path / "site/scheduler/index.html").read_text()
     assert '<td class="number"><strong>0.250×</strong></td><td class="number"><u>1.00×</u></td>' in page
     assert "than hydra, the default tool" in page and "best tool instead" not in page.split("<table>")[1]
+    chart = (tmp_path / "site/scheduler/summary-by-topic.svg").read_text()
+    # The axis starts at 1/4×, so the line of 1× is in the middle and the bar of a better tool goes to the left.
+    assert "times worse than hydra" in chart and ">1/4×<" in chart and ">2×<" in chart
+    assert re.findall(r'<path d="M([\d.]+) [\d.]+H([\d.]+)a', chart)[0] == ("321.3", "144.0")
     speed = page.split("<details")[1]
     assert re.findall(r'<td class="number">(?:<\w+>)?([^<]*)', speed) == ["0.500×", "1.00×", "0.125×", "1.00×"]
 

@@ -56,6 +56,7 @@ class TopicCell:
     note: str
     mark: Mark | None = None
     note_is_lowest_and_highest_test: bool = False
+    ratio: float | None = None
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,10 @@ class TopicColumn:
     rows: Sequence[TopicTestRow]
     tests_without_comparison: Sequence[tuple[str, str]]
     compared_with_best_tool: bool = True
+
+    @property
+    def has_numbers(self) -> bool:
+        return any(cell.ratio is not None for cell in self.cells.values())
 
 
 @dataclass(frozen=True)
@@ -180,11 +185,12 @@ def topic_cell(aggregate: TopicAggregate) -> TopicCell:
     lower, upper = aggregate.interval or aggregate.lowest_and_highest_test
     texts = format_number(lower), format_number(upper)
     if texts[0] == texts[1]:
-        return TopicCell(ratio_text(aggregate.ratio), "")
+        return TopicCell(ratio_text(aggregate.ratio), "", ratio=aggregate.ratio)
     return TopicCell(
         ratio_text(aggregate.ratio),
         f"{texts[0]} to {texts[1]}",
         note_is_lowest_and_highest_test=aggregate.interval is None,
+        ratio=aggregate.ratio,
     )
 
 

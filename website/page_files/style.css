@@ -68,6 +68,8 @@ p, li { max-width: 70ch; }
 
 .breadcrumbs { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin-bottom: 0.75rem; font-size: 0.925rem; }
 .breadcrumbs a + a::before { content: "/"; display: inline-block; margin-right: 0.5rem; color: var(--quiet); }
+.breadcrumbs .action { margin-left: auto; }
+.breadcrumbs .action::before { content: none; }
 .description { margin: 0.5rem 0 0; color: var(--quiet); }
 .short-heading { margin: 1.25rem 0 0; font-size: 1rem; }
 .short-heading + .description { margin-top: 0.25rem; }

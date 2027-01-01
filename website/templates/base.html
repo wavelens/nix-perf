@@ -33,6 +33,7 @@
 {% for label, link in breadcrumbs %}
 <a href="{{ site_root }}{{ link }}">{{ label }}</a>
 {% endfor %}
+{% block breadcrumb_actions %}{% endblock %}
 </nav>
 {% endif %}
 {% block content %}{% endblock %}

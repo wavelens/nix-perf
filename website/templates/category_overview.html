@@ -2,6 +2,11 @@
 {% macro help(id, sign, label, text) %}<span class="relevance"><button type="button"{% if sign == "⚠" %} class="tool-warning"{% endif %} aria-label="{{ label }}" aria-describedby="{{ id }}">{{ sign }}</button><span role="tooltip" id="{{ id }}">{{ text }}</span></span>{% endmacro %}
 {% macro marked(cell) %}{% if cell.mark == "best" %}<strong>{{ cell.text }}</strong>{% elif cell.mark == "second-best" %}<u>{{ cell.text }}</u>{% else %}{{ cell.text }}{% endif %}{% endmacro %}
 {% block title %}{{ heading }} - nix-perf{% endblock %}
+{% block breadcrumb_actions %}
+{% for position, file in topic_charts %}
+<a class="action" href="{{ file }}"{% if position %} data-results="{{ position }}"{% endif %}>Show Rendered Image</a>
+{% endfor %}
+{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
 {% if blocks %}

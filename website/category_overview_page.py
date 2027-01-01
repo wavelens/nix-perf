@@ -15,6 +15,7 @@ from website.comparison_page_json import SOURCE_LABELS, results_badge_text, tool
 from website.render_pages import render_page
 from website.run_report import FEATURE_TABLE_KEY, feature_support_table_rows
 from website.topic_aggregates import Mark, Topic, TopicOfTest, topic_tables
+from website.topic_chart import topic_chart_svg
 
 
 @dataclass(frozen=True)
@@ -207,6 +208,16 @@ def write_benchmark_type_page(
         for test, name in test_names.items()
         if test not in results_of_tests
     ]
+    tables = topic_tables(
+        topics, topics_of_tests or {}, test_names, results_of_tests, has_published, tools, topic_baseline_tool
+    )
+    topic_charts = []
+    for table in tables:
+        chart = topic_chart_svg(heading, table, sorted(tools))
+        if chart:
+            file = f"summary-by-topic{'-newest' if table.visible_for_switch_position == 'newest' else ''}.svg"
+            (output / type_name / file).write_text(chart)
+            topic_charts.append((table.visible_for_switch_position, file))
     (output / type_name / "index.html").write_text(
         render_page(
             "category_overview.html",
@@ -216,9 +227,8 @@ def write_benchmark_type_page(
             current_page=f"{type_name}/index.html",
             tools=sorted(tools),
             blocks=blocks,
-            topic_tables=topic_tables(
-                topics, topics_of_tests or {}, test_names, results_of_tests, has_published, tools, topic_baseline_tool
-            ),
+            topic_tables=tables,
+            topic_charts=topic_charts,
             show_published_only_switch=any(block.visible_for_switch_position for block in blocks),
             unmeasured=unmeasured,
             published_labels=[SOURCE_LABELS[source] for source in PUBLISHED_SOURCES],
