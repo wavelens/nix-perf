@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "2026-12-31-164408-cache-download-closure",
+  "source": "gradient-published",
+  "size": "full",
+  "random_value": "7a9f8e4808deb6f4871fdf97fd29e694fca9d1e9c3fad361c5a8fb950b8a53bb",
+  "revision": "c642a85b7be3766adfbf35b5d3590f58da60d0a5",
+  "commit_time": 1798732340,
+  "app": "cache-all-download-closure",
+  "started": "2027-01-01T04:24:20Z",
+  "finished": "2027-01-01T09:05:01Z",
+  "random_round": 35309659,
+  "random_signature_hex": "8d9db680ae03effe757bb92f88b22bcf3d91c4577bb2e56171b7541ab76f521718ac97560b91b183851ed266eb42ea93",
+  "without_tools": []
+}
