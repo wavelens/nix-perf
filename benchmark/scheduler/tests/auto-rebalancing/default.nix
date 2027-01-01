@@ -336,6 +336,11 @@ assert lib.mod (totalSeconds otherPackages) buildSlots == 0;
   };
   timeoutSeconds = 2 * 3600;
   expectedMeasurementMinutes = 23;
+  sizes = lib.genAttrs [ "small" "full" ] (_: {
+    machineSets = 3;
+    inputsPerMachineSet = 1;
+    repetitions = 1;
+  });
   knownLimits = [
     "The best possible time is the longest of three kinds of values: the longest chain of packages that depend on each other, the arrival of a commit plus its longest chain and the total build time of all packages divided by all ${toString buildSlots} build slots. It is ${toString bestSeconds} seconds for all commits and ${toString otherCommitsBestSeconds} seconds without the system commit. These numbers leave out evaluation, writing and copying outputs and the time until a build starts, so real schedules don't reach exactly 1."
     "Every package writes its output and then only waits, so it uses little CPU time. The build times and sizes are a fixed table that is shaped like a system, not measured from one. The builders differ in the number of packages they can build at the same time, which is their number of CPU cores, not in the speed of one build."
