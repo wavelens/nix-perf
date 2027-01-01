@@ -116,6 +116,7 @@ def write_test_html_report(
     breadcrumbs: Sequence[tuple[str, str]] = (),
     all_runs: Sequence[LoadedRun] = (),
     relevance_descriptions: Mapping[str, str] | None = None,
+    header_links: Sequence[tuple[str, str]] = (),
 ) -> None:
     benchmark = selections.newest.newest_run.benchmark
     relevance_descriptions = relevance_descriptions or {}
@@ -146,6 +147,7 @@ def write_test_html_report(
                 if results
             },
             breadcrumbs=breadcrumbs,
+            header_links=header_links,
             published_labels=[SOURCE_LABELS[source] for source in PUBLISHED_SOURCES],
             source_labels=SOURCE_LABELS,
             features_relevance=relevance_descriptions.get(FEATURE_TABLE_KEY),

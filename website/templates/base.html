@@ -14,6 +14,13 @@
 <div class="header-content">
 {% if site_root is not none %}
 <a href="{{ site_root }}index.html">nix-perf</a>
+{% if header_links | default([]) %}
+<nav aria-label="Benchmark types">
+{% for label, link in header_links %}
+<a href="{{ site_root }}{{ link }}"{% if link == current_page | default("") %} aria-current="page"{% elif link in breadcrumbs | default([]) | map("last") %} aria-current="true"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav>
+{% endif %}
 <a href="https://github.com/wavelens/nix-perf">GitHub</a>
 {% else %}
 <span>nix-perf</span>

@@ -170,6 +170,7 @@ def write_benchmark_type_page(
     tools: Collection[str],
     topics: Sequence[Topic] = (),
     topics_of_tests: Mapping[str, TopicOfTest] | None = None,
+    header_links: Sequence[tuple[str, str]] = (),
 ) -> None:
     has_published = any(selections.published for selections in results_of_tests.values())
     blocks = []
@@ -210,6 +211,8 @@ def write_benchmark_type_page(
             "category_overview.html",
             "../",
             heading=heading,
+            header_links=header_links,
+            current_page=f"{type_name}/index.html",
             tools=sorted(tools),
             blocks=blocks,
             topic_tables=topic_tables(

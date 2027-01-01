@@ -398,8 +398,13 @@ def test_website_lists_tests_by_category(tmp_path: Path, make_run: MakeRun) -> N
         "cache/download/index.htmlDownload",
     ]
     assert index.count("No results yet") == 2
+    header = re.compile(r'<a href="([^"]*)"( aria-current="\w+")?>(?:Scheduler|Binary Cache|Evaluator)</a>')
+    assert header.findall(index) == [("scheduler/index.html", ""), ("cache/index.html", "")]
+    overview = (tmp_path / "site/cache/index.html").read_text()
+    assert header.findall(overview) == [("../scheduler/index.html", ""), ("../cache/index.html", ' aria-current="page"')]
     measured = (tmp_path / "site/scheduler/chain/index.html").read_text()
     assert "<h1>New chain</h1>" in measured and run.benchmark.description in measured and "Changed." not in measured
+    assert header.findall(measured)[0] == ("../../scheduler/index.html", ' aria-current="true"')
     missing = (tmp_path / "site/scheduler/wide/index.html").read_text()
     assert "Changed." in missing and "nix run github:wavelens/nix-perf#scheduler-all-wide" in missing
 

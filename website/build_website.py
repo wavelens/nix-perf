@@ -102,11 +102,22 @@ def build_website(
     }
 
     copy_page_assets(output)
+    headings = list(BENCHMARK_TYPE_HEADINGS)
+    type_names = sorted({name for name, _ in tests})
+    names = sorted(type_names, key=lambda name: headings.index(name) if name in headings else len(headings))
+    header_links = [(type_heading(name), f"{name}/index.html") for name in names]
     types_on_page: dict[str, list[dict[str, str | None]]] = {}
     for (type_name, test), item in sorted(tests.items()):
         selections = selections_of_tests.get((type_name, test))
         write_test_page(
-            output, type_name, test, item, selections, runs_of_tests.get((type_name, test), []), tools[type_name]
+            output,
+            type_name,
+            test,
+            item,
+            selections,
+            runs_of_tests.get((type_name, test), []),
+            tools[type_name],
+            header_links,
         )
         best_known = selections and (selections.published or selections.newest)
         source = best_known.newest_run.description.source if best_known else None
@@ -123,16 +134,16 @@ def build_website(
             tools[type_name],
             benchmark_types[type_name].topics if type_name in benchmark_types else (),
             benchmark_types[type_name].topics_of_tests if type_name in benchmark_types else {},
+            header_links,
         )
 
-    headings = list(BENCHMARK_TYPE_HEADINGS)
-    names = sorted(types_on_page, key=lambda name: headings.index(name) if name in headings else len(headings))
     (output / "index.html").write_text(
         render_page(
             "index.html",
             "",
             types=[{"name": name, "heading": type_heading(name), "tests": types_on_page[name]} for name in names],
             source_labels=SOURCE_LABELS,
+            header_links=header_links,
         )
     )
 
@@ -149,6 +160,7 @@ def write_test_page(
     selections: ResultSelections | None,
     runs: Sequence[LoadedRun],
     tools: Collection[str],
+    header_links: Sequence[tuple[str, str]] = (),
 ) -> None:
     site_root = "../../"
     breadcrumbs = [("All tests", "index.html"), (type_heading(type_name), f"{type_name}/index.html")]
@@ -165,11 +177,12 @@ def write_test_page(
                 relevance_descriptions=item.relevance_descriptions,
                 command=command,
                 breadcrumbs=breadcrumbs,
+                header_links=header_links,
             )
         )
         return
     write_test_html_report(
-        selections, page, site_root, tools, item.name, breadcrumbs, runs, item.relevance_descriptions
+        selections, page, site_root, tools, item.name, breadcrumbs, runs, item.relevance_descriptions, header_links
     )
     for run in runs:
         folder = output / "runs" / run.description.name
@@ -184,4 +197,5 @@ def write_test_page(
             item.name,
             [*breadcrumbs, (item.name, f"{type_name}/{test}/index.html")],
             relevance_descriptions=item.relevance_descriptions,
+            header_links=header_links,
         )

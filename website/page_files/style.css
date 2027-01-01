@@ -31,9 +31,12 @@
 body { margin: 0; background: var(--page); color: var(--text); font: 1rem/1.55 Inter, sans-serif; }
 header { background: var(--panel); border-bottom: 1px solid var(--edge); }
 .header-content, main { max-width: 64rem; margin: 0 auto; padding: 0 1.5rem; }
-.header-content { display: flex; align-items: center; justify-content: space-between; min-height: 3.75rem; }
+.header-content { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1.5rem; min-height: 3.75rem; }
 .header-content a { color: inherit; padding-block: 0.6rem; }
 .header-content > :first-child { font-weight: 650; font-size: 1.1rem; }
+.header-content nav { display: flex; flex: 1; gap: 1.25rem; }
+.header-content nav a { color: var(--quiet); white-space: nowrap; }
+.header-content nav [aria-current] { color: var(--text); font-weight: 600; text-decoration: underline 2px; text-underline-offset: 0.4em; }
 main { padding-block: 2.5rem 5rem; }
 
 a { color: var(--accent); text-decoration: none; }
@@ -176,6 +179,8 @@ dd { margin: 0; overflow-wrap: anywhere; }
 
 @media (max-width: 46rem) {
   .header-content, main { padding-inline: 1rem; }
+  .header-content nav { order: 1; flex-basis: 100%; }
+  .header-content nav a { padding-block: 0 0.7rem; }
   main { padding-top: 1.75rem; }
   .panel:not(.tests, .overview) { padding: 1rem; }
   select { margin-left: 0; }
