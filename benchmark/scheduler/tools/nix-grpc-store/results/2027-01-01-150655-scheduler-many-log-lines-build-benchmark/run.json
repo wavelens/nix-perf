@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "name": "2027-01-01-150655-scheduler-many-log-lines-build-benchmark",
+  "source": "gradient-published",
+  "size": "full",
+  "random_value": "6051354e6adfbbecf2fc5ba33911baee8975f78d7ec0dc59b30fc06dc7a7e9cd",
+  "revision": "b233e117a4ec04f2d7cbf3aa96c28cdb062329a1",
+  "commit_time": 1798812906,
+  "app": "scheduler-all-many-log-lines-build-benchmark",
+  "started": "2027-01-01T17:53:52Z",
+  "finished": "2027-01-01T22:12:42Z",
+  "random_round": 35336515,
+  "random_signature_hex": "815a1c7b1cb979e2cfe2396d78375716cfbacff9c71829b649acd65b4bf789d46be79db0d16ae82b368d738dc554fa07",
+  "without_tools": []
+}
