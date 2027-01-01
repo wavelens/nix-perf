@@ -34,7 +34,11 @@ def described_test(topic: str | None, metric: str = "seconds") -> DescribedTest:
 
 
 def topic_rows(
-    tmp_path: Path, make_run: MakeRun, runs: dict[str, dict[str, Any]], tests: dict[str, str | None]
+    tmp_path: Path,
+    make_run: MakeRun,
+    runs: dict[str, dict[str, Any]],
+    tests: dict[str, str | None],
+    baseline: str | None = None,
 ) -> dict[str, list[str]]:
     for test, options in runs.items():
         changes = {"test": test, **options.pop("changes", {})}
@@ -43,7 +47,7 @@ def topic_rows(
         )
     types = {
         "scheduler": BenchmarkType(
-            ["gradient", "hydra"], {test: described_test(topic) for test, topic in tests.items()}, TOPICS
+            ["gradient", "hydra"], {test: described_test(topic) for test, topic in tests.items()}, TOPICS, baseline
         )
     }
     build_website(types, tmp_path / "none", tmp_path / "site", [tmp_path / test for test in runs])
@@ -130,6 +134,36 @@ def test_two_lowest_numbers_get_marks() -> None:
     assert marks == {"gradient": "best", "hydra": "second-best", "nix": "second-best"}
     assert mark_two_lowest_ratios({"gradient": 1.0, "hydra": 1.001}) == {}
     assert mark_two_lowest_ratios({"gradient": 1.0}) == {}
+
+
+def test_numbers_compare_with_the_baseline_tool(tmp_path: Path, make_run: MakeRun) -> None:
+    runs = {"chain": {}, "wide": {"seconds": {"hydra": 8.0}}, "memory": {"changes": HIGHER_IS_BETTER}}
+    tests = {"chain": "speed", "wide": "speed", "memory": "memory"}
+    rows = topic_rows(tmp_path, make_run, runs, tests, baseline="hydra")
+    assert rows == {"gradient": ["0.250×", "2.00×"], "hydra": ["1.00×", "1.00×"]}
+    page = (tmp_path / "site/scheduler/index.html").read_text()
+    assert '<td class="number"><strong>0.250×</strong></td><td class="number"><u>1.00×</u></td>' in page
+    assert "than hydra, the default tool" in page and "best tool instead" not in page.split("<table>")[1]
+    speed = page.split("<details")[1]
+    assert re.findall(r'<td class="number">(?:<\w+>)?([^<]*)', speed) == ["0.500×", "1.00×", "0.125×", "1.00×"]
+
+
+def test_topic_without_a_number_of_the_baseline_tool_compares_with_the_best_tool(
+    tmp_path: Path, make_run: MakeRun
+) -> None:
+    runs = {"chain": {}, "wide": {}, "far": {"failed_tool": "hydra"}, "memory": {"changes": HIGHER_IS_BETTER}}
+    tests = {"chain": "speed", "wide": "speed", "far": "speed", "memory": "memory"}
+    rows = topic_rows(tmp_path, make_run, runs, tests, baseline="hydra")
+    assert rows == {"gradient": ["1.00×", "2.00×"], "hydra": ["incomplete", "1.00×"]}
+    speed, memory = (tmp_path / "site/scheduler/index.html").read_text().split("<table>")[1].split("<tr>")[2:4]
+    assert "Compared with the best tool" in speed and "Compared with the best tool" not in memory
+
+
+def test_baseline_tool_is_checked(tmp_path: Path) -> None:
+    types = {"scheduler": {"tools": ["gradient"], "tests": {}, "topic_baseline_tool": "nix"}}
+    (tmp_path / "types.json").write_text(json.dumps(types))
+    with pytest.raises(ValueError, match="baseline tool nix"):
+        load_benchmark_types(tmp_path / "types.json")
 
 
 @pytest.mark.parametrize("failed_tool", ["hydra", "gradient-duplicate"])

@@ -13,13 +13,13 @@
 {% for table in topic_tables %}
 <section class="topics"{% if table.visible_for_switch_position %} data-results="{{ table.visible_for_switch_position }}"{% endif %}>
 <h2>Summary by topic</h2>
-<p class="description">Each number shows how many times worse a tool is than the best tool, as the geometric mean over the tests of a topic. 1.00× is the best possible value. Each test counts with one of its results and all tests have the same weight. A tool gets no number for a topic if one of its measurements there failed or is missing. The small numbers are an interval of at least 95% around the number. Runs that allow no interval show the lowest and the highest test instead. A note appears on such numbers under the pointer. Bold marks the best number of a topic and underline the second best. Tools with the same number share the mark. Select a topic to see its tests.</p>
+<p class="description">{% if table.baseline_tool %}Each number shows how many times worse a tool is than {{ table.baseline_tool }}, the default tool, as the geometric mean over the tests of a topic. {{ table.baseline_tool }} has 1.00× and a tool with a lower number is better than {{ table.baseline_tool }}. A topic without a number of {{ table.baseline_tool }} compares with the best tool instead and says so.{% else %}Each number shows how many times worse a tool is than the best tool, as the geometric mean over the tests of a topic. 1.00× is the best possible value.{% endif %} Each test counts with one of its results and all tests have the same weight. A tool gets no number for a topic if one of its measurements there failed or is missing. The small numbers are an interval of at least 95% around the number. Runs that allow no interval show the lowest and the highest test instead. A note appears on such numbers under the pointer. Bold marks the best number of a topic and underline the second best. Tools with the same number share the mark. Select a topic to see its tests.</p>
 <div class="panel scroll">
 <table>
 <thead><tr><th scope="col">Topic</th>{% for tool in tools %}<th scope="col" class="number">{{ tool }}</th>{% endfor %}</tr></thead>
 <tbody>
 {% for topic in table.topics %}
-<tr><th scope="row"><a href="#{{ topic.anchor }}">{{ topic.name }}</a>&nbsp;{{ help("about-" ~ topic.anchor, "?", "What " ~ topic.name ~ " means", topic.description) }}<small>{{ topic.test_count }}</small></th>{% for tool in tools %}<td class="number">{% set cell = topic.cells[tool] %}{{ marked(cell) }}{% if cell.note_is_lowest_and_highest_test %}<small title="Lowest and highest test. These runs allow no interval."><span>Lowest and highest test: </span>{{ cell.note }}</small>{% elif cell.note %}<small>{{ cell.note }}</small>{% endif %}</td>{% endfor %}</tr>
+<tr><th scope="row"><a href="#{{ topic.anchor }}">{{ topic.name }}</a>&nbsp;{{ help("about-" ~ topic.anchor, "?", "What " ~ topic.name ~ " means", topic.description) }}<small>{{ topic.test_count }}</small>{% if table.baseline_tool and topic.compared_with_best_tool and topic.rows %}<small>Compared with the best tool</small>{% endif %}</th>{% for tool in tools %}<td class="number">{% set cell = topic.cells[tool] %}{{ marked(cell) }}{% if cell.note_is_lowest_and_highest_test %}<small title="Lowest and highest test. These runs allow no interval."><span>Lowest and highest test: </span>{{ cell.note }}</small>{% elif cell.note %}<small>{{ cell.note }}</small>{% endif %}</td>{% endfor %}</tr>
 {% endfor %}
 </tbody>
 </table>
@@ -27,7 +27,7 @@
 {% for topic in table.topics %}
 <details class="panel scroll" id="{{ topic.anchor }}">
 <summary>{{ topic.name }} <small>{{ topic.test_count }}</small></summary>
-<p class="description">{{ topic.description }}</p>
+<p class="description">{{ topic.description }}{% if table.baseline_tool and topic.rows %} The numbers compare with {{ "the best tool of each test, because " ~ table.baseline_tool ~ " has no number for every test" if topic.compared_with_best_tool else table.baseline_tool }}.{% endif %}</p>
 {% if topic.rows %}
 <table>
 <thead><tr><th scope="col">Test</th>{% for tool in tools %}<th scope="col" class="number">{{ tool }}</th>{% endfor %}</tr></thead>

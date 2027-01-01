@@ -54,7 +54,7 @@ All tests use one machine with 8 CPU cores and 48 GiB of memory. `flake-input-ev
 
 ## Topics
 
-The overview page shows one number per topic and tool: how many times worse the tool is than the best tool, as the geometric mean over the tests of the topic. [How nix-perf Measures](../../docs/how-it-measures.md#summary-by-topic) describes the method. `topics.nix` lists the topics and each test names its topic and the one metric that counts in its `default.nix`.
+The overview page shows one number per topic and tool: how many times worse the tool is than the baseline tool of `topics.nix`, as the geometric mean over the tests of the topic. [How nix-perf Measures](../../docs/how-it-measures.md#summary-by-topic) describes the method. `topics.nix` names the baseline tool and lists the topics, and each test names its topic and the one metric that counts in its `default.nix`.
 
 | Topic | Tests | Metric of each test |
 | --- | --- | --- |

@@ -32,7 +32,10 @@ class TopicOfTest:
 
 @dataclass(frozen=True)
 class RatioToBest:
-    """How many times worse a tool is than the best tool of one test. The best tool has 1."""
+    """How many times worse a tool is than the best tool or the baseline tool of one test, which has 1.
+
+    A tool that is better than the baseline tool has less than 1.
+    """
 
     ratio: float
     interval: tuple[float, float] | None
@@ -73,12 +76,14 @@ class TopicColumn:
     cells: Mapping[str, TopicCell]
     rows: Sequence[TopicTestRow]
     tests_without_comparison: Sequence[tuple[str, str]]
+    compared_with_best_tool: bool = True
 
 
 @dataclass(frozen=True)
 class TopicTable:
     visible_for_switch_position: str | None
     topics: Sequence[TopicColumn]
+    baseline_tool: str | None = None
 
 
 def check_topics_of_tests(
@@ -115,8 +120,14 @@ def ratio_to_other_tool(
     return RatioToBest(ratio, (1 / upper, 1 / lower) if is_inverse else (lower, upper))
 
 
-def ratios_to_best_tool(results: TestToolResults, metric_name: str) -> dict[str, RatioToBest] | None:
-    """None if the test has no two comparable tools yet. Tools with failed or missing measurements get no ratio."""
+def ratios_to_best_tool(
+    results: TestToolResults, metric_name: str, baseline_tool: str | None = None
+) -> dict[str, RatioToBest] | None:
+    """None if the test has no two comparable tools yet. Tools with failed or missing measurements get no ratio.
+
+    With a baseline tool the ratios compare with this tool instead of the best one. They come from the comparison
+    of each tool with the baseline tool. No tool gets a ratio if the baseline tool has none.
+    """
     metric = results.metrics.get(metric_name)
     if metric is None or len(results.largest_tool_group) < 2:
         return None
@@ -128,8 +139,10 @@ def ratios_to_best_tool(results: TestToolResults, metric_name: str) -> dict[str,
             mean_logarithms[tool] = fmean(fmean(map(math.log, inputs.values())) for inputs in medians.values())
     if not mean_logarithms:
         return {}
+    if baseline_tool is not None and baseline_tool not in mean_logarithms:
+        return {}
     direction = 1 if metric.better == "lower" else -1
-    best = min(sorted(mean_logarithms), key=lambda tool: direction * mean_logarithms[tool])
+    best = baseline_tool or min(sorted(mean_logarithms), key=lambda tool: direction * mean_logarithms[tool])
     ratios = {best: RatioToBest(1.0, (1.0, 1.0))}
     for comparison in results.comparisons:
         tools = {comparison.first_tool, comparison.second_tool}
@@ -207,13 +220,24 @@ def topic_column(
     anchor: str,
     tests: Mapping[str, tuple[str, str, TestToolResults | None]],
     tools: Collection[str],
+    baseline_tool: str | None = None,
 ) -> TopicColumn:
-    """tests maps the folder of every test of the topic to its name, its metric and its results."""
-    ratios = {
-        test: found
-        for test, (_, metric, results) in tests.items()
-        if results and (found := ratios_to_best_tool(results, metric)) is not None
-    }
+    """tests maps the folder of every test of the topic to its name, its metric and its results.
+
+    The ratios compare with the baseline tool if it has a ratio in every test of the topic, else with the best tool.
+    """
+
+    def ratios_of_tests(reference: str | None) -> dict[str, dict[str, RatioToBest]]:
+        return {
+            test: found
+            for test, (_, metric, results) in tests.items()
+            if results and (found := ratios_to_best_tool(results, metric, reference)) is not None
+        }
+
+    ratios = ratios_of_tests(baseline_tool)
+    compared_with_best_tool = baseline_tool is None or not all(baseline_tool in found for found in ratios.values())
+    if compared_with_best_tool and baseline_tool is not None:
+        ratios = ratios_of_tests(None)
     rows = []
     for test, found in ratios.items():
         name, metric_name, results = tests[test]
@@ -238,6 +262,7 @@ def topic_column(
         {tool: replace(topic_cell(aggregate), mark=marks.get(tool)) for tool, aggregate in aggregates.items()},
         rows,
         [(tests[test][0], f"{test}/index.html") for test in tests if test not in ratios],
+        compared_with_best_tool,
     )
 
 
@@ -248,6 +273,7 @@ def topic_tables(
     results_of_tests: Mapping[str, ResultSelections],
     has_published: bool,
     tools: Collection[str],
+    baseline_tool: str | None = None,
 ) -> list[TopicTable]:
     choices = {
         test: selections.page_results_by_published_only_switch(has_published)
@@ -263,7 +289,8 @@ def topic_tables(
                 if test in topics_of_tests and topics_of_tests[test].id == topic.id:
                     choice = choices.get(test, {})
                     tests[test] = (name, topics_of_tests[test].metric, choice.get(position, choice.get(None)))
-            columns.append(topic_column(topic, f"topic-{position or 'results'}-{topic.id}", tests, sorted(tools)))
+            anchor = f"topic-{position or 'results'}-{topic.id}"
+            columns.append(topic_column(topic, anchor, tests, sorted(tools), baseline_tool))
         if any(column.rows for column in columns):
-            tables.append(TopicTable(position, columns))
+            tables.append(TopicTable(position, columns, baseline_tool))
     return tables

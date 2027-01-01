@@ -37,6 +37,7 @@ class BenchmarkType:
     tools: Sequence[str]
     tests: Mapping[str, TestDescription]
     topics: Sequence[Topic] = ()
+    topic_baseline_tool: str | None = None
 
     @property
     def topics_of_tests(self) -> dict[str, TopicOfTest]:
@@ -51,7 +52,12 @@ def load_benchmark_types(path: Path) -> dict[str, BenchmarkType]:
             for test, description in data["tests"].items()
             for topic in [description.get("topic")]
         }
-        types[name] = BenchmarkType(data["tools"], tests, [Topic(**topic) for topic in data.get("topics", [])])
+        baseline_tool = data.get("topic_baseline_tool")
+        if baseline_tool is not None and baseline_tool not in data["tools"]:
+            raise ValueError(f"The benchmark type {name} has the baseline tool {baseline_tool}, but no such tool.")
+        types[name] = BenchmarkType(
+            data["tools"], tests, [Topic(**topic) for topic in data.get("topics", [])], baseline_tool
+        )
         check_topics_of_tests(
             types[name].topics,
             types[name].topics_of_tests,
@@ -135,6 +141,7 @@ def build_website(
             benchmark_types[type_name].topics if type_name in benchmark_types else (),
             benchmark_types[type_name].topics_of_tests if type_name in benchmark_types else {},
             header_links,
+            benchmark_types[type_name].topic_baseline_tool if type_name in benchmark_types else None,
         )
 
     (output / "index.html").write_text(

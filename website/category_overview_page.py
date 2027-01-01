@@ -171,6 +171,7 @@ def write_benchmark_type_page(
     topics: Sequence[Topic] = (),
     topics_of_tests: Mapping[str, TopicOfTest] | None = None,
     header_links: Sequence[tuple[str, str]] = (),
+    topic_baseline_tool: str | None = None,
 ) -> None:
     has_published = any(selections.published for selections in results_of_tests.values())
     blocks = []
@@ -216,7 +217,7 @@ def write_benchmark_type_page(
             tools=sorted(tools),
             blocks=blocks,
             topic_tables=topic_tables(
-                topics, topics_of_tests or {}, test_names, results_of_tests, has_published, tools
+                topics, topics_of_tests or {}, test_names, results_of_tests, has_published, tools, topic_baseline_tool
             ),
             show_published_only_switch=any(block.visible_for_switch_position for block in blocks),
             unmeasured=unmeasured,

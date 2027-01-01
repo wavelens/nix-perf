@@ -7,6 +7,8 @@ let
 
   mirrorGraph = import ./mirror_graph.nix;
 
+  readTopics = file: lib.optionalAttrs (builtins.pathExists file) (import file);
+
   listDirectoryNames =
     path:
     lib.optionals (builtins.pathExists path) (
@@ -628,9 +630,8 @@ let
         builtins.toJSON (
           lib.genAttrs (listDirectoryNames directory) (type: {
             tools = listDirectoryNames (directory + "/${type}/tools");
-            topics = lib.optionals (builtins.pathExists (directory + "/${type}/topics.nix")) (
-              import (directory + "/${type}/topics.nix")
-            );
+            topics = (readTopics (directory + "/${type}/topics.nix")).topics or [ ];
+            topic_baseline_tool = (readTopics (directory + "/${type}/topics.nix")).baselineTool or null;
             tests = lib.genAttrs (listDirectoryNames (directory + "/${type}/tests")) (
               folder:
               let
