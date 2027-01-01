@@ -98,8 +98,13 @@ def metric_table_row(results: TestToolResults, name: str, metric: Metric, releva
         tool: tool_metric_summary(tool, results.tool_metric_values(tool, name) or [], name, metric, is_noisy=False)
         for tool in results.runs
     }
+    # A tool without a noise check has no comparison with any tool. The other tools keep their marks.
     comparable = [
-        tool for tool in results.largest_tool_group if summaries[tool]["successful"] and not summaries[tool]["failed"]
+        tool
+        for tool in results.largest_tool_group
+        if summaries[tool]["successful"]
+        and not summaries[tool]["failed"]
+        and not math.isinf(results.required_ratio(tool, name))
     ]
     marks = mark_top_two_tools(comparable, metric_better_and_close_pairs(results, name, metric))
     cells = {

@@ -560,6 +560,19 @@ def test_overview_combines_newest_run_of_every_tool(tmp_path: Path, make_run: Ma
     assert "nix needs 50% fewer seconds than gradient" in sentences(page_data(page)["newest"])
 
 
+def test_tool_without_noise_check_leaves_the_marks_of_the_other_tools(tmp_path: Path, make_run: MakeRun) -> None:
+    make_run(SECONDS, name="both").write(tmp_path / "both")
+    run = make_run(
+        {"nix": 0.5, "nix-duplicate": 0.5}, name="nix", changes=single_tool_changes("nix"), failed_tool="nix-duplicate"
+    )
+    started_at(run, "2030-01-01T00:00:00Z").write(tmp_path / "nix")
+    build_website(TYPES, tmp_path / "none", tmp_path / "site", [tmp_path / "both", tmp_path / "nix"])
+    data = page_data(tmp_path / "site/scheduler/chain/index.html")["newest"]
+    statements = {tuple(item["tools"]): item["statement"] for item in data["metrics"]["seconds"]["comparisons"]}
+    assert statements[("gradient", "nix")] == statements[("hydra", "nix")] == "noise_measurements_unavailable"
+    assert overview_rows(tmp_path / "site") == [["<strong>1.00</strong>", "<u>2.00</u>", "0.500"]]
+
+
 @pytest.mark.parametrize(
     ("changes", "facts"),
     [({"result_version": 2}, {}), ({"timeout_seconds": 9}, {"cpu_model": "Other CPU"})],

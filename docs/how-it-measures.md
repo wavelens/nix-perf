@@ -7,7 +7,7 @@
 - A random value selects the inputs and the order of the measurements. Official runs use the first public drand value to appear after the commit. The value is unknown at commit time. Commits before 2026-12-31 use the first value 24 hours after the commit.
 - The run measures one tool twice under two names. This shows how much the average over all machine sets differs by chance. A difference between two tools counts only if it is larger than that.
 - Failed measurements stay in the results. Comparisons skip any tool with a failed measurement.
-- Failed measurements of the twice-measured tool lead the noise check to ignore this input for this machine set. Fewer than two machine sets left lead to no noise check and no tool comparison on the website.
+- Failed measurements of the twice-measured tool lead the noise check to ignore this input for this machine set. Fewer than two machine sets left lead to no noise check and no tool comparison on the website. The overview tables mark only the other tools then.
 
 ## Comparison
 
