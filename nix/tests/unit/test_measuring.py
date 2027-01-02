@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from agent import local_run
-from agent.__main__ import create_parser, rehearse_publication, run_command
+from agent.__main__ import MeasurementsFailed, create_parser, main, rehearse_publication, run_command
 from agent.benchmark_definition import BenchmarkTest, MachineResources, definition_without_tools
 from agent.local_run import RunChoices, run_benchmark
 from agent.measurement_order import measurement_order_for_machine_set, shuffle_by_public_random
@@ -293,7 +293,7 @@ def test_test_mode_has_its_own_folder_name_and_default_size(
 ) -> None:
     use_fake_machines(tmp_path, benchmark_definition, monkeypatch, hydra_metrics='{"seconds": -1}')
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(ValueError, match="1 of 3 measurements failed"):
+    with pytest.raises(MeasurementsFailed, match="1 of 3 measurements failed"):
         run_command(create_parser().parse_args(["run", str(benchmark_definition), "--test-mode"]))
     [folder] = (tmp_path / "local-results").iterdir()
     assert folder.name.startswith("test-mode-") and folder.name.endswith("-scheduler-chain")
@@ -320,7 +320,7 @@ def test_tool_stops_after_failures_in_a_row(
     use_fake_machines(tmp_path, benchmark_definition, monkeypatch, hydra_metrics="{}")
     folder = tmp_path / "run"
     options = ["--size", "small", "--machine-set", "1", "--stop-tool-after-failures", "2", "--output", str(folder)]
-    with pytest.raises(ValueError, match="4 of 12 measurements failed"):
+    with pytest.raises(MeasurementsFailed, match="4 of 12 measurements failed"):
         run_command(create_parser().parse_args(["run", str(benchmark_definition), *options]))
     run = load_run_folder(folder)
     assert run.matches_planned_measurements and run.description.stop_tool_after_failures == 2
@@ -358,3 +358,25 @@ def test_test_mode_run_passes_the_checks_of_official_results_without_their_sourc
         rehearse_publication(replace(run, measurements=measurements[1:]), official=False)
     with pytest.raises(ValueError, match="is a run in the test mode"):
         check_run_for_official_results(run)
+
+
+def test_exit_code_tells_failed_measurements_from_a_broken_run(
+    tmp_path: Path, benchmark_definition: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    use_fake_machines(tmp_path, benchmark_definition, monkeypatch, hydra_metrics="{}")
+
+    def exit_code(*options: str) -> object:
+        monkeypatch.setattr(sys, "argv", ["nix-perf", "run", str(benchmark_definition), "--size", "single", *options])
+        with pytest.raises(SystemExit) as stopped:
+            main()
+        return stopped.value.code
+
+    assert exit_code("--output", str(tmp_path / "failed")) == 2
+    assert "1 of 3 measurements failed. The run is complete." in capsys.readouterr().err
+    assert load_run_folder(tmp_path / "failed").is_complete
+    assert exit_code("--output", str(tmp_path / "failed")) == 1
+    assert "already exists" in capsys.readouterr().err
+    assert exit_code("--output", str(tmp_path / "unknown"), "--without-tool", "attic") == 1
+    monkeypatch.setattr(sys, "argv", ["nix-perf", "run", str(benchmark_definition), "--without-tool", "hydra", "--size", "single"])
+    monkeypatch.chdir(tmp_path)
+    main()

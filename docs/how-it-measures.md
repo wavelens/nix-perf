@@ -76,6 +76,14 @@ Every tool can run on its own. The same tool can also run for official results: 
 - A later run of only the left-out tool, like `nix run .#scheduler-gradient-build-chain`, adds it again without measuring the other tools again.
 - Only a run of all tools can leave tools out, and at least one tool must remain.
 
+## Exit Code of a Run
+
+- 0: the run is complete and every measurement has a result.
+- 2: the run is complete, but some measurements failed. The results are saved with these failures and can be published.
+- 1: the run is broken. It stopped early, could not start or could not save its results. Measure it again.
+
+A run with `--aws` or `--gradient` ends with the same codes. The program of each rented computer or exec job follows them as well, so an exec job whose tool failed a measurement shows as failed in Gradient with the exit code 2, and its results are still downloaded.
+
 ## Test Mode
 
 `nix run .#scheduler-all-build-chain -- --test-mode` checks that a whole run works, from the first virtual machine to the report. It finds errors of a tool, a test or the run itself in minutes, which otherwise show up after hours of measurements. Its values are not benchmark results.
@@ -84,7 +92,7 @@ Every tool can run on its own. The same tool can also run for official results: 
 - The functions `prepare`, `measure` and `check` get the time limit `testMode.timeoutSeconds` of the test, 15 minutes at most by default. A test can serve the smaller flake `testMode.flake` and measures one round where it normally repeats its measured part.
 - The virtual machines and the tools are the same as in a normal run. Only the time limit, the flake and the number of rounds differ.
 - At the end, the results pass the same steps as a publication in a folder that is deleted afterwards: the copy into the folders of the tools, the check that the planned measurements are all there and the comparison of the tools. With `--official-results`, the run also follows all rules of official results, before the start and at the end: committed code on GitHub, a public random value, `--size full` and separate CPU cores.
-- The run fails if one measurement fails, like every run. It also lists every tool with `ok` or with its first error.
+- The run ends with the exit code 2 if a measurement fails, like every run. It also lists every tool with `ok` or with its first error.
 - It works for local runs, with `--aws` and with `--gradient`. Every machine set is still one rented computer or one exec job, so this also checks the upload and the download of the results.
 - `run.json` contains `"test_mode": true`, the report shows "Test mode: not benchmark results" and the default folder name starts with `test-mode-`. `copy-results` refuses such a run and the website refuses to build with one. A run in the test mode never has the source of official results.
 - The test mode can't find errors that only appear with the full size of the packages or only in some measurements.

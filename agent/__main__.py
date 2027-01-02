@@ -228,6 +228,14 @@ def add_official_random_value(description: RunDescription, benchmark: BenchmarkT
     )
 
 
+EXIT_CODE_BROKEN_RUN = 1
+EXIT_CODE_FAILED_MEASUREMENTS = 2
+
+
+class MeasurementsFailed(Exception):
+    """The run is complete and its results are saved, but some of its measurements failed."""
+
+
 TEST_MODE_PREFIX = "test-mode-"
 TEST_MODE_NOTE = "TEST MODE: the values of this run are not benchmark results and can't be published."
 
@@ -363,7 +371,9 @@ def run_command(arguments: argparse.Namespace) -> None:
         print("The results passed the steps of a publication. Nothing was published.")
     failed = sum(measurement.failure is not None for measurement in run.measurements)
     if failed:
-        raise ValueError(f"{failed} of {len(run.measurements)} measurements failed. The logs are in {folder / 'logs'}.")
+        raise MeasurementsFailed(
+            f"{failed} of {len(run.measurements)} measurements failed. The run is complete. The logs are in {folder / 'logs'}."
+        )
 
 
 def stop_on_terminal_closed(*_: object) -> None:
@@ -399,10 +409,14 @@ def main() -> None:
             case "website":
                 benchmark_types = load_benchmark_types(arguments.benchmark_types)
                 build_website(benchmark_types, arguments.benchmark_directory, arguments.output, arguments.preview)
+    except* MeasurementsFailed as failed:
+        for failure in failed.exceptions:
+            print(f"error: {failure}", file=sys.stderr)
+        sys.exit(EXIT_CODE_FAILED_MEASUREMENTS)
     except* (ValueError, OSError, RuntimeError, CalledProcessError, BotoCoreError, ClientError, WaiterError) as group:
         for error in group.exceptions:
             print(f"error: {error}", file=sys.stderr)
-        sys.exit(1)
+        sys.exit(EXIT_CODE_BROKEN_RUN)
     except* (KeyboardInterrupt, asyncio.CancelledError):
         sys.exit("Stopped.")
 
