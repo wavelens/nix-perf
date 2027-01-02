@@ -20,6 +20,9 @@ FLAKE_URLS = {name: f"git://client/{name}" for name in REPOSITORY_NAMES}
 REPOSITORIES_DIRECTORY = "/srv/git"
 API_REPLY_FILE = "api-reply"
 
+# The test mode (`--test-mode`) only shows whether a whole run works. Its values are not benchmark results.
+TEST_MODE: bool = json.loads(Path(os.environ["NIX_PERF_REQUEST"]).read_text()).get("test_mode", False)
+
 saved_metrics: dict[str, float] = {}
 saved_feature_errors: dict[str, str | None] = {}
 saved_feature_partial_reasons: dict[str, str] = {}
@@ -59,6 +62,11 @@ def run_client_command_with_timeout(command: str, timeout_seconds: float) -> str
     if status != 0:
         raise ToolFailure(client.succeed("cat /tmp/tool-errors") or f"exit status {status}")
     return str(output)
+
+
+def measured_rounds(count: int) -> int:
+    """How often a test repeats its measured part: one round is enough to show whether it works."""
+    return 1 if TEST_MODE else count
 
 
 def save_metric_value(metric: str, value: float) -> None:
@@ -325,9 +333,20 @@ def console_text_since_failed_step() -> str:
 
 
 def run_vm_measurements(
-    steps: dict[str, Callable[[str], None]], flake_directory: str | None, system: str, timeout_seconds: int
+    steps: dict[str, Callable[[str], None]],
+    flake_directory: str | None,
+    system: str,
+    timeout_seconds: int,
+    test_mode_flake_directory: str | None,
+    test_mode_timeout_seconds: int,
 ) -> None:
     request = json.loads(Path(os.environ["NIX_PERF_REQUEST"]).read_text())
+    if TEST_MODE:
+        flake_directory, timeout_seconds = test_mode_flake_directory, test_mode_timeout_seconds
+        print(
+            f"TEST MODE: time limit {timeout_seconds} seconds, flake {flake_directory}. These are not benchmark results.",
+            flush=True,
+        )
     result: dict[str, Any] = {
         "metrics": saved_metrics,
         "feature_errors": saved_feature_errors,

@@ -175,7 +175,7 @@ def job_flake(
     for number in machine_sets:
         arguments = [
             "--size", description.size, "--random-value", description.random_value, "--machine-set", str(number),
-            "--output", f"{GUEST_WORK_DIRECTORY}/results/{description.name}", *description.without_tools_options,
+            "--output", f"{GUEST_WORK_DIRECTORY}/results/{description.name}", *description.repeat_options,
         ]
         jobs.append(f"        {nix_string(f'{JOB_PREFIX}{number}')} = job {nix_list(arguments)};")
     script = nix_string(runner_script("@program@", "@packResults@"))
@@ -387,11 +387,11 @@ async def wait_for_jobs(
 def run_benchmarks_on_gradient(
     benchmark: BenchmarkTest, description: RunDescription, choices: GradientRunChoices, folder: Path
 ) -> LoadedRun:
-    size = benchmark.size_with_name(description.size)
+    size = benchmark.size_of_run(description.size, description.test_mode)
     count = size.machine_sets
     guest = guest_size(benchmark, choices)
     measurements = len(benchmark.tool_labels) * size.inputs_per_machine_set * size.repetitions
-    timeout_seconds = job_timeout_seconds(choices.max_runtime_hours, measurements * benchmark.expected_measurement_minutes)
+    timeout_seconds = job_timeout_seconds(choices.max_runtime_hours, measurements * benchmark.expected_minutes_of_run(description.test_mode))
     environment = gradient_environment(choices)
     print(
         f"About to start {count} exec jobs with {guest.cpus} CPUs, {guest.memory_mb} MB memory and a {guest.disk_mb} MB "

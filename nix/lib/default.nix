@@ -606,6 +606,7 @@ let
           duplicate_tool = duplicateTool;
           possible_inputs = test.possibleInputs;
           timeout_seconds = test.timeoutSeconds;
+          test_mode_timeout_seconds = test.testMode.timeoutSeconds;
           expected_measurement_minutes = test.expectedMeasurementMinutes;
           metrics = lib.mapAttrs (_: metric: {
             inherit (metric) unit better;

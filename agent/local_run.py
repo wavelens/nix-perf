@@ -33,6 +33,7 @@ class RunChoices:
     commit_time: int
     app: str
     without_tools: Sequence[str] = ()
+    test_mode: bool = False
 
 
 def current_time() -> str:
@@ -74,18 +75,23 @@ def choose_cpu_assignments(benchmark: BenchmarkTest, choices: RunChoices) -> Seq
 
 
 async def measure_all(
-    benchmark: BenchmarkTest, pending: Sequence[PendingMeasurement], assignments: Sequence[CpuAssignment | None], folder: Path
+    benchmark: BenchmarkTest,
+    pending: Sequence[PendingMeasurement],
+    assignments: Sequence[CpuAssignment | None],
+    folder: Path,
+    test_mode: bool = False,
 ) -> dict[str, Mapping[str, Mapping[str, str]]]:
     waiting = iter(pending)
     machines: dict[str, Mapping[str, Mapping[str, str]]] = {}
     finished = 0
+    limit_seconds = 3 * benchmark.timeout_seconds_of_run(test_mode)
 
     async def measure_one_after_another(assignment: CpuAssignment | None) -> None:
         nonlocal finished
         for item in waiting:
             log = folder / "logs" / f"{item.machine_set}-{item.position:04}-{item.tool}.log"
             program = benchmark.tool_with_label(item.tool).start_program
-            result = await measure_input(program, item.input, assignment, 3 * benchmark.timeout_seconds, log)
+            result = await measure_input(program, item.input, assignment, limit_seconds, log, test_mode)
             if result.machines:
                 machines[item.tool] = result.machines
             measurement = finished_measurement(item, result, benchmark)
@@ -110,7 +116,7 @@ def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedR
     check_virtualisation_usable()
     definition = definition_without_tools(definition, choices.without_tools)
     benchmark = BenchmarkTest.parse(definition)
-    size = benchmark.size_with_name(choices.size)
+    size = benchmark.size_of_run(choices.size, choices.test_mode)
     machine_sets = choices.machine_sets if choices.machine_sets is not None else range(size.machine_sets)
     if not all(0 <= number < size.machine_sets for number in machine_sets):
         raise ValueError(f"The size {choices.size} has only the machine sets 0 to {size.machine_sets - 1}.")
@@ -126,6 +132,7 @@ def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedR
         app=choices.app,
         started=current_time(),
         without_tools=tuple(sorted(set(choices.without_tools))),
+        test_mode=choices.test_mode,
     )
     facts = {**collect_machine_facts(), "separate_cpu_cores": None not in assignments}
     facts["parallel_measurements"] = choices.parallel_measurements
@@ -136,7 +143,9 @@ def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedR
     for number in machine_sets:
         (folder / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
         order = measurement_order_for_machine_set(benchmark, size, choices.random_value, number)
-        environment[str(number)]["virtual_machines"] = asyncio.run(measure_all(benchmark, order, assignments, folder))
+        environment[str(number)]["virtual_machines"] = asyncio.run(
+            measure_all(benchmark, order, assignments, folder, choices.test_mode)
+        )
     (folder / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
     replace(description, finished=current_time()).write(folder / "run.json")
     return load_run_folder(folder)

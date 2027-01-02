@@ -9,6 +9,7 @@ import secrets
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -22,7 +23,7 @@ from agent.aws_run import MACHINE_TYPES, REGIONS, AwsRunChoices, run_benchmarks_
 from agent.benchmark_definition import BenchmarkTest, definition_without_tools
 from agent.gradient_run import GradientRunChoices, own_nix_system, pack_results, run_benchmarks_on_gradient
 from agent.local_run import RunChoices, current_time, new_run_name, run_benchmark
-from agent.official_run_rules import check_official_run_rules
+from agent.official_run_rules import check_official_run_rules, check_run_follows_official_rules
 from agent.public_random_value import (
     fetch_round_signature,
     round_number_after_commit,
@@ -35,6 +36,9 @@ from agent.result_folders import (
     copy_results_to_tool_folders,
     copy_run_to_local_results,
     load_run_folder,
+    LoadedRun,
+    combine_runs_in_tool_folders,
+    write_results_to_tool_folders,
 )
 from agent.virtual_machines import measure_with_shell
 from website.build_website import build_website, load_benchmark_types
@@ -89,6 +93,14 @@ def create_parser() -> argparse.ArgumentParser:
         help="Leave this tool out of a run of all tools. The results state it. Repeat the option for more tools.",
     )
     run.add_argument("--random-value", type=parse_random_value, help="Value with 64 hexadecimal digits that selects the inputs and the order.")
+    run.add_argument(
+        "--test-mode",
+        action="store_true",
+        help="Check that the whole run works instead of measuring: one input and one measurement per tool in every machine set of "
+        "the size, with the short time limit and the small packages of the test. The default size is single. The values are "
+        "not benchmark results and can't be published. With --official-results, the run also passes all checks of official "
+        "results.",
+    )
 
     remote = run.add_argument_group("Remote machines", "Measure on AWS or on the exec workers of a Gradient instance.")
     remote.add_argument(
@@ -209,13 +221,45 @@ def add_official_random_value(description: RunDescription, benchmark: BenchmarkT
     )
 
 
+TEST_MODE_PREFIX = "test-mode-"
+TEST_MODE_NOTE = "TEST MODE: the values of this run are not benchmark results and can't be published."
+
+
+def rehearse_publication(run: LoadedRun, official: bool) -> None:
+    """Pass the results of a run in the test mode through the steps of a publication, in a folder that is deleted."""
+    with tempfile.TemporaryDirectory(prefix="nix-perf-test-mode-") as name:
+        benchmark_directory = Path(name)
+        for tool in run.benchmark.tools:
+            (benchmark_directory / run.benchmark.type / "tools" / tool).mkdir(parents=True)
+        write_results_to_tool_folders(run, benchmark_directory)
+        [combined] = combine_runs_in_tool_folders(benchmark_directory)
+        if list(combined.measurements) != list(run.measurements):
+            raise ValueError("The results in the tool folders differ from the measured results.")
+        if not combined.is_complete:
+            raise ValueError("The results don't contain exactly the planned measurements.")
+        combined.compare_tools()
+        if official:
+            check_run_follows_official_rules(combined)
+
+
+def print_test_mode_summary(run: LoadedRun) -> None:
+    print(TEST_MODE_NOTE)
+    for tool in run.benchmark.tool_labels:
+        failures = [item.failure for item in run.measurements if item.tool == tool and item.failure is not None]
+        count = sum(item.tool == tool for item in run.measurements)
+        first_line = failures[0].splitlines()[0][:300] if failures else ""
+        print(f"  {tool}: {f'FAILED {len(failures)} of {count}: {first_line}' if failures else f'ok ({count})'}")
+
+
 def run_command(arguments: argparse.Namespace) -> None:
     without_tools = tuple(sorted(set(arguments.without_tool)))
     benchmark = BenchmarkTest.parse(definition_without_tools(arguments.definition.read_text(), without_tools))
+    test_mode: bool = arguments.test_mode
     if arguments.interactive:
         if arguments.interactive not in benchmark.tools:
             raise ValueError(f"Unknown tool {arguments.interactive}. Known tools: {', '.join(sorted(benchmark.tools))}")
-        measure_with_shell(benchmark.tools[arguments.interactive].start_program, benchmark.possible_inputs[0])
+        start_program = benchmark.tools[arguments.interactive].start_program
+        measure_with_shell(start_program, benchmark.possible_inputs[0], test_mode)
         return
     remote = arguments.aws or arguments.gradient
     if arguments.aws and arguments.gradient:
@@ -228,17 +272,21 @@ def run_command(arguments: argparse.Namespace) -> None:
         raise ValueError("--parallel and --machine-set do not work together with --aws or --gradient.")
     if arguments.gradient and not (arguments.gradient_server and arguments.gradient_project):
         raise ValueError("--gradient needs --gradient-server (or GRADIENT_SERVER) and --gradient-project.")
-    size = arguments.size or "small"
-    folder = arguments.output or Path("local-results") / new_run_name(benchmark)
+    size = arguments.size or ("single" if test_mode else "small")
+    folder = arguments.output or Path("local-results") / ((TEST_MODE_PREFIX if test_mode else "") + new_run_name(benchmark))
     if folder.exists():
         raise ValueError(f"The folder {folder} already exists.")
     app = NixAppEnv.load()
     random_value = arguments.random_value or secrets.token_bytes(32)
+    if test_mode:
+        print(TEST_MODE_NOTE, flush=True)
     if remote:
+        # A run in the test mode never has the source of official results, also if it passes all of their checks.
+        official_source = arguments.official_results and not test_mode
         if arguments.aws:
-            source = RunSource.AWS_PUBLISHED if arguments.official_results else RunSource.AWS_TRIAL
+            source = RunSource.AWS_PUBLISHED if official_source else RunSource.AWS_TRIAL
         else:
-            source = RunSource.GRADIENT_PUBLISHED if arguments.official_results else RunSource.GRADIENT_TRIAL
+            source = RunSource.GRADIENT_PUBLISHED if official_source else RunSource.GRADIENT_TRIAL
         description = RunDescription(
             name=folder.name,
             source=source,
@@ -249,6 +297,7 @@ def run_command(arguments: argparse.Namespace) -> None:
             app=app.name,
             started=current_time(),
             without_tools=without_tools,
+            test_mode=test_mode,
         )
         if arguments.official_results:
             description = add_official_random_value(description, benchmark, app)
@@ -289,12 +338,18 @@ def run_command(arguments: argparse.Namespace) -> None:
             commit_time=app.commit_time,
             app=app.name,
             without_tools=without_tools,
+            test_mode=test_mode,
         )
         run = run_benchmark(arguments.definition.read_text(), folder, choices)
     write_run_html_report(run, folder / "index.html")
     print(f"Report: {(folder / 'index.html').resolve()}")
+    if test_mode:
+        print_test_mode_summary(run)
     if run.description.finished is None:
         raise ValueError("This run stopped early, so measurements are missing.")
+    if test_mode:
+        rehearse_publication(run, arguments.official_results)
+        print("The results passed the steps of a publication. Nothing was published.")
     failed = sum(measurement.failure is not None for measurement in run.measurements)
     if failed:
         raise ValueError(f"{failed} of {len(run.measurements)} measurements failed. The logs are in {folder / 'logs'}.")

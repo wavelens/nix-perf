@@ -429,7 +429,7 @@ async def run_machine_set_on_aws(
     app = f"path:{choices.source_path}#{description.app}"
     benchmark_command = [
         *nix, "run", app, "--", "--size", description.size, "--random-value", description.random_value,
-        "--machine-set", str(machine_set), "--output", results, *description.without_tools_options,
+        "--machine-set", str(machine_set), "--output", results, *description.repeat_options,
     ]
     uptime = float((await machine.run("cut -d ' ' -f 1 /proc/uptime")).strip())
     seconds = int((minutes - COPY_BEFORE_SHUTDOWN_MINUTES) * 60 - uptime)
@@ -516,12 +516,12 @@ def run_benchmarks_on_rented_machines(
 ) -> LoadedRun:
     machine_type = MACHINE_TYPES[choices.machine_type]
     hourly_price = get_hourly_price(choices.machine_type, choices.region)
-    size = benchmark.size_with_name(description.size)
+    size = benchmark.size_of_run(description.size, description.test_mode)
     count = size.machine_sets
     measurements = len(benchmark.tool_labels) * size.inputs_per_machine_set * size.repetitions
     if sum(machine.cpu_cores * len(machine.vm_names) for machine in benchmark.machines.values()) >= machine_type.physical_cores:
         raise ValueError(f"The virtual machines of {benchmark.test} need more CPU cores than {choices.machine_type} has.")
-    expected_minutes = measurements * benchmark.expected_measurement_minutes
+    expected_minutes = measurements * benchmark.expected_minutes_of_run(description.test_mode)
     shutdown_after_minutes(choices.max_runtime_hours, expected_minutes)
     print(
         f"About to rent {count} {'spot ' if choices.use_spot else ''}machines of type {choices.machine_type}, "

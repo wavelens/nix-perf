@@ -19,7 +19,7 @@ def repeat_run_command(run: RunDescription) -> str | None:
         return None
     return (
         f"nix run github:wavelens/nix-perf/{run.revision}#{run.app} -- "
-        f"--size {run.size} {''.join(f'{option} ' for option in run.without_tools_options)}"
+        f"--size {run.size} {''.join(f'{option} ' for option in run.repeat_options)}"
         f"--random-value {run.random_value}"
     )
 
@@ -76,7 +76,7 @@ def template_values(
                 "description": run.description,
                 "benchmark": benchmark,
                 "tools": tools,
-                "size": benchmark.size_with_name(run.description.size),
+                "size": benchmark.size_of_run(run.description.size, run.description.test_mode),
                 "environment": run.environment,
                 "measurement_count": sum(item.tool in tools for item in run.measurements),
                 "repeat_command": repeat_run_command(run.description),

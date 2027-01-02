@@ -8,12 +8,13 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from agent import local_run
-from agent.__main__ import create_parser, run_command
+from agent.__main__ import create_parser, rehearse_publication, run_command
 from agent.benchmark_definition import BenchmarkTest, MachineResources, definition_without_tools
 from agent.local_run import RunChoices, run_benchmark
 from agent.measurement_order import measurement_order_for_machine_set, shuffle_by_public_random
@@ -29,8 +30,10 @@ from agent.virtual_machines import (
     measure_input,
     read_physical_cpu_cores,
 )
-from agent.result_folders import load_run_folder
-from conftest import DEFINITION, SIGNATURE
+from agent.official_run_rules import check_run_for_official_results
+from agent.measurements import Measurement
+from agent.result_folders import RunSource, copy_results_to_tool_folders, copy_run_to_local_results, load_run_folder
+from conftest import DEFINITION, SIGNATURE, MakeRun
 
 
 def write_program(path: Path, text: str) -> str:
@@ -240,3 +243,95 @@ def test_run_without_a_tool_records_it_and_measures_the_others(
     assert "<dt>Left out</dt><dd>gradient</dd>" in (folder / "index.html").read_text()
     with pytest.raises(ValueError, match="Unknown tool attic"):
         run_command(create_parser().parse_args(["run", str(benchmark_definition), "--without-tool", "attic"]))
+
+
+def use_fake_machines(tmp_path: Path, definition: Path, monkeypatch: pytest.MonkeyPatch, hydra_metrics: str = '{"seconds": 1.5}') -> None:
+    """Both tools save a result and append the request of every measurement to the file requests."""
+    result = {"metrics": {"seconds": 1.5}, "failure": None, "machines": {"client": {"kernel": "6"}}}
+    record = f'cat "$NIX_PERF_REQUEST" >> {tmp_path}/requests; echo >> {tmp_path}/requests'
+    good = write_program(tmp_path / "good", f"{record}; echo '{json.dumps(result)}' > \"$2/result.json\"")
+    text = json.dumps({**result, "metrics": json.loads(hydra_metrics)})
+    other = write_program(tmp_path / "other", f"{record}; echo '{text}' > \"$2/result.json\"")
+    definition.write_text(definition.read_text().replace("/bin/start-gradient", good).replace("/bin/start-hydra", other))
+    monkeypatch.setattr(local_run, "check_virtualisation_usable", lambda: None)
+    monkeypatch.setattr(local_run, "read_physical_cpu_cores", lambda: [(0,)])
+    monkeypatch.setenv("NIX_PERF_APP", "scheduler-all-chain")
+
+
+def test_test_mode_measures_every_tool_once_per_machine_set_and_stores_nothing(
+    tmp_path: Path, benchmark_definition: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    benchmark_definition.write_text(json.dumps({**DEFINITION, "test_mode_timeout_seconds": 2}))
+    use_fake_machines(tmp_path, benchmark_definition, monkeypatch)
+    folder = tmp_path / "run"
+    options = ["--test-mode", "--size", "full", "--output", str(folder)]
+    run_command(create_parser().parse_args(["run", str(benchmark_definition), *options]))
+    run = load_run_folder(folder)
+    assert run.description.test_mode and run.is_complete
+    assert Counter((item.machine_set, item.tool) for item in run.measurements) == {
+        (number, tool): 1 for number in range(3) for tool in ("gradient", "gradient-duplicate", "hydra")
+    }
+    requests = [json.loads(line) for line in (tmp_path / "requests").read_text().splitlines() if line]
+    assert len(requests) == 9 and all(request["test_mode"] for request in requests)
+    assert run.benchmark.timeout_seconds_of_run(True) == 2 and run.benchmark.timeout_seconds_of_run() == 5
+    output = capsys.readouterr().out
+    assert output.count("TEST MODE: the values of this run are not benchmark results") == 2
+    assert "hydra: ok (3)" in output and "Nothing was published." in output
+    assert "Test mode: not benchmark results" in (folder / "index.html").read_text()
+    for tool in run.benchmark.tools:
+        (tmp_path / "benchmark/scheduler/tools" / tool).mkdir(parents=True)
+    for copy in (copy_results_to_tool_folders, copy_run_to_local_results):
+        with pytest.raises(ValueError, match="is a run in the test mode"):
+            copy(run, tmp_path / "benchmark")
+    assert not list((tmp_path / "benchmark").rglob("run.json"))
+    with pytest.raises(ValueError, match="is a run in the test mode"):
+        check_run_for_official_results(run)
+
+
+def test_test_mode_has_its_own_folder_name_and_default_size(
+    tmp_path: Path, benchmark_definition: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_fake_machines(tmp_path, benchmark_definition, monkeypatch, hydra_metrics='{"seconds": -1}')
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="1 of 3 measurements failed"):
+        run_command(create_parser().parse_args(["run", str(benchmark_definition), "--test-mode"]))
+    [folder] = (tmp_path / "local-results").iterdir()
+    assert folder.name.startswith("test-mode-") and folder.name.endswith("-scheduler-chain")
+    run = load_run_folder(folder)
+    assert run.description.size == "single" and len(run.measurements) == 3
+    with pytest.raises(ValueError, match="need --aws or --gradient"):
+        run_command(create_parser().parse_args(["run", str(benchmark_definition), "--test-mode", "--official-results"]))
+
+
+def test_normal_run_keeps_its_run_file_and_request(
+    tmp_path: Path, benchmark_definition: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_fake_machines(tmp_path, benchmark_definition, monkeypatch)
+    folder = tmp_path / "run"
+    run_command(create_parser().parse_args(["run", str(benchmark_definition), "--size", "single", "--output", str(folder)]))
+    assert "test_mode" not in json.loads((folder / "run.json").read_text())
+    assert load_run_folder(folder).description.repeat_options == []
+    assert not json.loads((tmp_path / "requests").read_text().splitlines()[0])["test_mode"]
+
+
+def test_test_mode_run_passes_the_checks_of_official_results_without_their_source(make_run: MakeRun) -> None:
+    official = make_run({"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0}, size="full", source=RunSource.AWS_PUBLISHED)
+    description = replace(official.description, source=RunSource.AWS_TRIAL, test_mode=True)
+    size = official.benchmark.size_of_run("full", test_mode=True)
+    assert (size.machine_sets, size.inputs_per_machine_set, size.repetitions) == (3, 1, 1)
+    measurements = [
+        Measurement(item.machine_set, item.position, item.tool, item.input, item.repetition, {"seconds": 1.0}, None)
+        for number in range(size.machine_sets)
+        for item in measurement_order_for_machine_set(
+            official.benchmark, size, bytes.fromhex(description.random_value), number
+        )
+    ]
+    run = replace(official, description=description, measurements=measurements)
+    rehearse_publication(run, official=True)
+    with pytest.raises(ValueError, match="does not contain exactly the planned measurements"):
+        first_machine_set = [item for item in measurements if item.machine_set == 0]
+        rehearse_publication(replace(run, environment={"0": run.environment["0"]}, measurements=first_machine_set), official=True)
+    with pytest.raises(ValueError, match="don't contain exactly the planned measurements"):
+        rehearse_publication(replace(run, measurements=measurements[1:]), official=False)
+    with pytest.raises(ValueError, match="is a run in the test mode"):
+        check_run_for_official_results(run)

@@ -222,3 +222,10 @@ def test_exec_jobs_leave_out_the_same_tools(make_run: MakeRun) -> None:
     without = replace(run.description, without_tools=("gradient", "nix"))
     flake = job_flake(without, CHOICES, GuestSize(4, 6144, 16384), range(3), 7200)
     assert flake.count('"--without-tool" "gradient" "--without-tool" "nix" ];') == 3
+
+
+def test_exec_jobs_of_a_test_mode_run_measure_in_the_test_mode(make_run: MakeRun) -> None:
+    run = make_run(SECONDS, source=RunSource.GRADIENT_TRIAL)
+    assert "--test-mode" not in job_flake(run.description, CHOICES, GuestSize(4, 6144, 16384), range(3), 7200)
+    flake = job_flake(replace(run.description, test_mode=True), CHOICES, GuestSize(4, 6144, 16384), range(3), 7200)
+    assert flake.count('"--test-mode" ];') == 3

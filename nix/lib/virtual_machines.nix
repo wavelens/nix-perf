@@ -22,7 +22,12 @@ let
       package = pkgs.gitMinimal;
       config.safe.directory = "*";
     };
-    system.extraDependencies = lib.optional servesFlake "${test.flake}";
+    system.extraDependencies = lib.optionals servesFlake (
+      lib.unique [
+        "${test.flake}"
+        "${test.testMode.flake}"
+      ]
+    );
 
     services.gitDaemon = lib.mkIf servesFlake {
       enable = true;
@@ -108,6 +113,8 @@ kernelBridgeNetwork.startInOwnNetwork
             flake_directory=${if servesFlake then ''"${test.flake}"'' else "None"},
             system="${pkgs.stdenv.hostPlatform.system}",
             timeout_seconds=${toString test.timeoutSeconds},
+            test_mode_flake_directory=${if servesFlake then ''"${test.testMode.flake}"'' else "None"},
+            test_mode_timeout_seconds=${toString test.testMode.timeoutSeconds},
         )
       ''
     ];

@@ -67,6 +67,7 @@ class BenchmarkTest:
     known_limits: tuple[str, ...]
     features: Mapping[str, str] = field(default_factory=dict)
     result_version: int = 1
+    test_mode_timeout_seconds: int | None = None
 
     @classmethod
     def load(cls, path: Path) -> Self:
@@ -100,6 +101,23 @@ class BenchmarkTest:
         if name not in self.sizes:
             raise ValueError(f"Unknown size {name}. Known sizes: {', '.join(sorted(self.sizes))}")
         return self.sizes[name]
+
+    def size_of_run(self, name: str, test_mode: bool = False) -> MeasurementSize:
+        """The test mode keeps the machine sets of the size, with one input and one measurement per tool."""
+        size = self.size_with_name(name)
+        return MeasurementSize(size.machine_sets, 1, 1) if test_mode else size
+
+    def timeout_seconds_of_run(self, test_mode: bool = False) -> int:
+        if test_mode and self.test_mode_timeout_seconds is not None:
+            return min(self.timeout_seconds, self.test_mode_timeout_seconds)
+        return self.timeout_seconds
+
+    def expected_minutes_of_run(self, test_mode: bool = False) -> int:
+        """The typical duration of one measurement. The test mode has none, so the time limit of one function stands
+        for it where that is shorter."""
+        if test_mode:
+            return min(self.expected_measurement_minutes, self.timeout_seconds_of_run(True) // 60 + 1)
+        return self.expected_measurement_minutes
 
     def tool_name_for_label(self, label: str) -> str:
         duplicate = self.duplicate_labels

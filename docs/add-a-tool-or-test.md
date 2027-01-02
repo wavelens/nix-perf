@@ -72,6 +72,7 @@ All new tests measure speed, memory, storage, or network usage for work that use
 - `possibleInputs`: List of inputs. A random value selects the inputs for the run.
 - `expectedMeasurementMinutes`: Typical duration of one measurement, 1 by default. AWS runs require a `--max-runtime` that covers all measurements.
 - `metrics.<name>`: Unit, the better direction (lower or higher) and the smallest difference of interest. `relevanceDescription` says why users of the tool care about this value. The website shows it as "Why it is important".
+- `testMode.timeoutSeconds` and `testMode.flake`: time limit and smaller flake for [`--test-mode`](how-it-measures.md#test-mode). By default, the time limit is `timeoutSeconds`, but 900 at most, and the flake is `flake`. A smaller flake needs the same outputs, and the test must save the same metrics with it. A metric that is the difference of two times can become negative if the packages are too small.
 - `knownLimits`: What the results don't show
 - `topic`: Optional. The `id` of a topic from the list `topics` in `benchmark/<type>/topics.nix`, the one `metric` of the test that counts for it and whether this metric is a time that includes the evaluation (`includesEvaluation`). [Summary by Topic](how-it-measures.md#summary-by-topic) describes what the website does with it.
 - `resultVersion`: Version of the measuring method, 1 by default. Increase it when a change to the test changes its values. The website doesn't compare tools that were measured with different versions.
@@ -96,6 +97,7 @@ The website shows every test folder automatically. The graphs appear after the f
 - `run_client_command_with_timeout(command, timeout_seconds)`: run a command of the tool on the client. A failure raises `ToolFailure`.
 - `ToolFailure(reason)`: error for a failure of the tool. A feature test shows it as unsupported. All other errors make the measurement fail.
 - `running_vms_for_machine_name(name)`: all virtual machines of one entry in `machines`, for example all builders
+- `measured_rounds(count)`: how often a test repeats its measured part: `count`, or 1 in the test mode. `TEST_MODE` is true there.
 - `wait_for_condition(function)`: repeat a function until the return value is true
 - `sync_and_wait_for_vms_idle(vms)`: Flush unsaved files to disk and wait until all VMs go idle. All VMs count as idle when they use less than 500 ms of CPU time over 5 seconds. Some tools always run in the background. All VMs also count as idle after 30 seconds of steady usage below 1,500 ms. Tests that measure CPU time disable this second rule with the parameter `count_steady_cpu_as_idle`.
 - `call_api_from_vm(url, method, body, headers)`: send a JSON request from the client
@@ -105,6 +107,7 @@ Both Python files go through a Nix check during the command build. Missing funct
 ## Try It
 
 - `nix run .#scheduler-hydra-build-chain -- --size single`: one measurement of the tool and one of its duplicate
+- `nix run .#scheduler-all-build-chain -- --test-mode`: one short measurement of every tool and all steps of a run. Nothing stores its values.
 - `nix run .#scheduler-hydra-build-chain -- --interactive hydra`: start the machines and open a Python shell with all functions
 - `nix run .#scheduler-all-build-chain -- --parallel 6`: faster on larger computers, with lower accuracy
 - `nix flake check`: run all examples and check them. The virtual machines need `extra-sandbox-paths = /dev/net` in the settings of the Nix daemon.

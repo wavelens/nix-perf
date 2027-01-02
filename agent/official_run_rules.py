@@ -3,7 +3,7 @@
 
 from agent.benchmark_definition import BenchmarkTest
 from agent.public_random_value import round_number_after_commit, verify_round_signature
-from agent.result_folders import LoadedRun, RunDescription
+from agent.result_folders import LoadedRun, RunDescription, check_run_is_no_test_mode_run
 
 
 def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTest) -> None:
@@ -27,6 +27,12 @@ def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTe
 
 
 def check_run_for_official_results(run: LoadedRun) -> None:
+    check_run_is_no_test_mode_run(run.description)
+    check_run_follows_official_rules(run)
+
+
+def check_run_follows_official_rules(run: LoadedRun) -> None:
+    """The checks of official results. A run in the test mode can pass them, but nothing publishes it."""
     benchmark, description = run.benchmark, run.description
     check_official_run_rules(description, benchmark)
     random_round = round_number_after_commit(description.commit_time)

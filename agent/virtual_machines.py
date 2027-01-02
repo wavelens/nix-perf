@@ -81,13 +81,14 @@ def assign_physical_cpu_cores(
 
 
 def write_request(
-    directory: Path, selected_input: str, cpu_threads: CpuThreads, open_shell: bool = False
+    directory: Path, selected_input: str, cpu_threads: CpuThreads, open_shell: bool = False, test_mode: bool = False
 ) -> dict[str, str]:
     request = {
         "directory": str(directory),
         "input": selected_input,
         "cpu_threads": dict(cpu_threads),
         "open_shell": open_shell,
+        "test_mode": test_mode,
     }
     (directory / "request.json").write_text(json.dumps(request))
     return {
@@ -107,14 +108,20 @@ async def kill_test_driver_group(process: asyncio.subprocess.Process) -> None:
 
 
 async def measure_input(
-    start_program: str, selected_input: str, cpu_assignment: CpuAssignment | None, limit_seconds: float, log_path: Path
+    start_program: str,
+    selected_input: str,
+    cpu_assignment: CpuAssignment | None,
+    limit_seconds: float,
+    log_path: Path,
+    test_mode: bool = False,
 ) -> MeasurementResult:
     directory = Path(tempfile.mkdtemp(prefix="nix-perf-"))
     command = [start_program, "--output_directory", str(directory)]
     if cpu_assignment is not None:
         command = ["taskset", "--cpu-list", ",".join(map(str, cpu_assignment.remaining_threads)), *command]
     try:
-        environment = write_request(directory, selected_input, cpu_assignment.machines if cpu_assignment else {})
+        cpu_threads = cpu_assignment.machines if cpu_assignment else {}
+        environment = write_request(directory, selected_input, cpu_threads, test_mode=test_mode)
         with log_path.open("wb") as log:
             process = await asyncio.create_subprocess_exec(
                 *command,
@@ -139,8 +146,8 @@ async def measure_input(
         shutil.rmtree(directory, ignore_errors=True)
 
 
-def measure_with_shell(start_program: str, selected_input: str) -> None:
+def measure_with_shell(start_program: str, selected_input: str, test_mode: bool = False) -> None:
     check_virtualisation_usable()
     with tempfile.TemporaryDirectory(prefix="nix-perf-") as name:
-        environment = write_request(Path(name), selected_input, {}, open_shell=True)
+        environment = write_request(Path(name), selected_input, {}, open_shell=True, test_mode=test_mode)
         subprocess.run([start_program, "--output_directory", name], env=environment, check=False)

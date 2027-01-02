@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Wavelens GmbH <info@wavelens.io>
 # SPDX-License-Identifier: MIT
 
-{ lib, ... }:
+{ lib, config, ... }:
 let
   inherit (lib) mkOption types;
 
@@ -184,6 +184,21 @@ in
     resultVersion = positiveOption 1 "Version of the measuring method. Increase it when a change to the test changes its values. The website doesn't compare tools that were measured with different versions.";
 
     timeoutSeconds = positiveOption 600 "Time limit in seconds for each of the functions prepare, measure and check.";
+
+    testMode = {
+      timeoutSeconds = mkOption {
+        type = types.ints.positive;
+        default = lib.min config.timeoutSeconds 900;
+        defaultText = lib.literalExpression "lib.min timeoutSeconds 900";
+        description = "Time limit in seconds for each of the functions prepare, measure and check in the test mode (`--test-mode`). The test mode only shows whether a whole run works, so a tool that needs longer there fails early instead of after hours.";
+      };
+      flake = mkOption {
+        type = types.nullOr types.path;
+        default = config.flake;
+        defaultText = lib.literalExpression "flake";
+        description = "Directory with a smaller flake.nix that the machine client serves instead of `flake` in the test mode. It needs the same outputs, and the functions prepare, measure and check must save the same metrics with it.";
+      };
+    };
 
     expectedMeasurementMinutes = positiveOption 1 "The typical duration of one measurement, in minutes. The minimum time limit that an AWS run accepts and the time limit of the Gradient app derive from this value.";
 

@@ -57,11 +57,20 @@ class RunDescription:
     random_round: int | None = None
     random_signature_hex: str | None = None
     without_tools: tuple[str, ...] = ()
+    test_mode: bool = False
 
     @property
     def without_tools_options(self) -> list[str]:
         """Command line options that make a run leave out the same tools."""
         return [option for tool in self.without_tools for option in ("--without-tool", tool)]
+
+    @property
+    def repeat_options(self) -> list[str]:
+        """Command line options, besides the size and the random value, that make a run measure the same way."""
+        options = self.without_tools_options
+        if self.test_mode:
+            options.append("--test-mode")
+        return options
 
     @property
     def has_full_commit_hash(self) -> bool:
@@ -81,7 +90,11 @@ class RunDescription:
         return cls(**{**data, "source": RunSource(data["source"]), "without_tools": tuple(data.get("without_tools", ()))})
 
     def write(self, path: Path) -> None:
-        path.write_text(json.dumps({"schema_version": RUN_SCHEMA_VERSION, **asdict(self)}, indent=2) + "\n")
+        values = asdict(self)
+        # Runs outside the test mode keep the run.json of earlier versions.
+        if not values["test_mode"]:
+            del values["test_mode"]
+        path.write_text(json.dumps({"schema_version": RUN_SCHEMA_VERSION, **values}, indent=2) + "\n")
 
 
 @dataclass(frozen=True)
@@ -98,7 +111,7 @@ class LoadedRun:
     @property
     def matches_planned_measurements(self) -> bool:
         benchmark = self.benchmark
-        size = benchmark.size_with_name(self.description.size)
+        size = benchmark.size_of_run(self.description.size, self.description.test_mode)
         random_value = bytes.fromhex(self.description.random_value)
         planned = [
             pending
@@ -188,7 +201,19 @@ def combine_run_results(runs: Sequence[LoadedRun]) -> LoadedRun:
     return LoadedRun(description, first.definition, environment, measurements)
 
 
+def check_run_is_no_test_mode_run(description: RunDescription) -> None:
+    if description.test_mode:
+        raise ValueError(
+            f"{description.name} is a run in the test mode. Its values are not benchmark results, so nothing stores them."
+        )
+
+
 def copy_results_to_tool_folders(run: LoadedRun, benchmark_directory: Path) -> list[Path]:
+    check_run_is_no_test_mode_run(run.description)
+    return write_results_to_tool_folders(run, benchmark_directory)
+
+
+def write_results_to_tool_folders(run: LoadedRun, benchmark_directory: Path) -> list[Path]:
     benchmark = run.benchmark
     if run.description.finished is None:
         raise ValueError(f"The run {run.description.name} did not finish.")
@@ -209,6 +234,7 @@ def copy_results_to_tool_folders(run: LoadedRun, benchmark_directory: Path) -> l
 
 
 def check_run_can_be_stored_locally(description: RunDescription) -> None:
+    check_run_is_no_test_mode_run(description)
     if description.finished is None:
         raise ValueError(f"The run {description.name} did not finish.")
     if description.source.is_published:
@@ -232,6 +258,13 @@ def load_runs_from_local_results(benchmark_directory: Path) -> list[LoadedRun]:
 
 
 def load_runs_from_tool_folders(benchmark_directory: Path) -> list[LoadedRun]:
+    runs = combine_runs_in_tool_folders(benchmark_directory)
+    for run in runs:
+        check_run_is_no_test_mode_run(run.description)
+    return runs
+
+
+def combine_runs_in_tool_folders(benchmark_directory: Path) -> list[LoadedRun]:
     parts: dict[tuple[str, str], list[LoadedRun]] = {}
     for path in sorted(benchmark_directory.glob("*/tools/*/results/*/run.json")):
         parts.setdefault((path.parts[-6], path.parent.name), []).append(load_run_folder(path.parent))
