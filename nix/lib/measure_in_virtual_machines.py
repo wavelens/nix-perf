@@ -320,6 +320,14 @@ def print_last_vm_logs() -> None:
     signal.alarm(0)
 
 
+def stop_vms_without_waiting() -> None:
+    # A command that the time limit interrupted still runs in its virtual machine. The test driver runs sync in every
+    # running machine at the end and would wait for that command, at most until the agent stops the measurement.
+    for machine in machines_qemu:
+        with suppress(Exception):
+            machine.crash()
+
+
 def console_text_since_failed_step() -> str:
     # Error messages of commands reach the console slightly later than their exit status.
     time.sleep(1)
@@ -386,3 +394,4 @@ def run_vm_measurements(
     Path(request["directory"], "result.json").write_text(json.dumps(result))
     if result["failure"] is not None:
         print_last_vm_logs()
+        stop_vms_without_waiting()
