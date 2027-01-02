@@ -321,11 +321,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1798771603,
-        "narHash": "sha256-BaPwYZXGl8u/GTaJA5mPzLZ6dJ4tHyhmMnfGtzmnZDE=",
+        "lastModified": 1798880434,
+        "narHash": "sha256-gXkoIS2heyOs5bg6Yy6OsRKC/GfjZ81wYR6CYkjU/D8=",
         "owner": "wavelens",
         "repo": "gradient",
-        "rev": "4788d7a3c05a9be81707971a6d462e74b26608dc",
+        "rev": "124ffa04c294e36170430aa9403773573d31f368",
         "type": "github"
       },
       "original": {
