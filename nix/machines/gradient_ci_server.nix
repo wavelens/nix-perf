@@ -4,7 +4,6 @@
 inputs:
 {
   pkgs,
-  options,
   secretsDir,
   ...
 }:
@@ -44,12 +43,6 @@ in
   };
 
   services.postgresql.package = pkgs.postgresql_19;
-
-  # The Gradient module writes an nginx configuration that two newer gixy checks reject. They change nothing at runtime.
-  services.nginx.checkConfig.skips = options.services.nginx.checkConfig.skips.default ++ [
-    "worker_rlimit_nofile_vs_connections"
-    "hash_without_default"
-  ];
 
   services.gradient = {
     enable = true;
