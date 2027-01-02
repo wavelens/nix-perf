@@ -4,7 +4,7 @@
 import statistics
 
 BUILD_TIMEOUT_SECONDS = 3600
-ROUND_COUNT = 7
+ROUND_COUNT = measured_rounds(7)
 
 
 def prepare(selected_input: str) -> None:

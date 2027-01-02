@@ -7,6 +7,7 @@
   lib-perf,
   dependencies,
   smallPackagesPerBuild ? 1,
+  testModeDependencies ? dependencies,
 }:
 let
   builderCount = 8;
@@ -30,6 +31,16 @@ in
       smallPackagesPerBuild
       dependencies
       ;
+  };
+  # The same dependency names, so the repositories and the metrics keep their names.
+  testMode.flake = lib-perf.writeSharedDependencyJobFlakeRepo {
+    inherit
+      pkgs
+      programs
+      secondsPerPackage
+      smallPackagesPerBuild
+      ;
+    dependencies = testModeDependencies;
   };
   repositoryNames = lib.concatMap (
     dependency:

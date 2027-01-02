@@ -4,7 +4,7 @@
 import statistics
 
 DEPENDENCY_TIMEOUT_SECONDS = 1200
-ROUND_COUNT = 5
+ROUND_COUNT = measured_rounds(5)
 DEPENDENCIES = [name for name in REPOSITORY_NAMES if "-commit" not in name]
 
 

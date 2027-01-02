@@ -180,13 +180,22 @@ let
         packagesPerDependencyGroup,
         dependencyGroupCountsPerChain,
         buildsPerChain,
+        # Only for the smaller flake of the test mode: the dependency counts per chain that the metrics name.
+        metricDependencyCountsPerChain ? null,
       }:
       pkgs.runCommand "dependency-chain-job-flake" { } ''
         mkdir $out
         cp ${./dependency_chain_job_flake/flake.nix} $out/flake.nix
         echo ${
           lib.escapeShellArg (
-            builtins.toJSON { inherit packagesPerDependencyGroup dependencyGroupCountsPerChain buildsPerChain; }
+            builtins.toJSON (
+              {
+                inherit packagesPerDependencyGroup dependencyGroupCountsPerChain buildsPerChain;
+              }
+              // lib.optionalAttrs (metricDependencyCountsPerChain != null) {
+                inherit metricDependencyCountsPerChain;
+              }
+            )
           )
         } > $out/dependency_build_counts.json
       '';

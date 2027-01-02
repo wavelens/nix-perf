@@ -20,6 +20,10 @@ let
       lib-perf
       dependencies
       ;
+    # 16 MiB instead of 512 MiB: the test mode shows whether the run works, not how long the copy takes.
+    testModeDependencies = dependencies // {
+      large-dependency.bytes = 16 * 1024 * 1024;
+    };
   };
 in
 sharedTest

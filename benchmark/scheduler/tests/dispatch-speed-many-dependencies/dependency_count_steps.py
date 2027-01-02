@@ -19,9 +19,11 @@ def measure(selected_input: str) -> None:
     dependencies_per_chain = [
         group_count * counts["packagesPerDependencyGroup"] for group_count in counts["dependencyGroupCountsPerChain"]
     ]
+    # The smaller flake of the test mode names the dependency counts of the normal flake, so the metrics keep their names.
+    metric_counts = counts.get("metricDependencyCountsPerChain", dependencies_per_chain)
     milliseconds = measure_milliseconds_between_build_starts(dependencies_per_chain, counts["buildsPerChain"])
-    for dependencies, value in milliseconds.items():
-        save_metric_value(f"milliseconds_per_build_{dependencies}_dependencies", value)
+    for dependencies, metric_count in zip(dependencies_per_chain, metric_counts, strict=True):
+        save_metric_value(f"milliseconds_per_build_{metric_count}_dependencies", milliseconds[dependencies])
 
 
 def check(selected_input: str) -> None:

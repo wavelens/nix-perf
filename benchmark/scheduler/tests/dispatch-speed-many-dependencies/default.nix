@@ -7,6 +7,13 @@
   lib-perf,
   ...
 }:
+let
+  dependencyGroupCountsPerChain = [
+    0
+    10
+    50
+  ];
+in
 {
   name = "Dispatch Speed Test with Many Dependencies";
   description = "Build small packages with 0, 1,000 or 5,000 dependencies that the builder already has. The results show the time per build.";
@@ -16,14 +23,16 @@
     ./dependency_count_steps.py
   ];
   flake = lib-perf.writeDependencyChainJobFlakeRepo {
-    inherit pkgs;
+    inherit pkgs dependencyGroupCountsPerChain;
     packagesPerDependencyGroup = 100;
-    dependencyGroupCountsPerChain = [
-      0
-      10
-      50
-    ];
     buildsPerChain = 32;
+  };
+  # 0, 20 and 100 dependencies and 4 builds per chain: the test mode shows whether the run works, not the time per build.
+  testMode.flake = lib-perf.writeDependencyChainJobFlakeRepo {
+    inherit pkgs dependencyGroupCountsPerChain;
+    packagesPerDependencyGroup = 2;
+    buildsPerChain = 4;
+    metricDependencyCountsPerChain = map (count: count * 100) dependencyGroupCountsPerChain;
   };
   machines = {
     client.memoryMiB = 4 * 1024;
