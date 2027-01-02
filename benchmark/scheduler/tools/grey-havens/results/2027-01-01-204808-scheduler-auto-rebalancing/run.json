@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "name": "2027-01-01-204808-scheduler-auto-rebalancing",
+  "source": "gradient-published",
+  "size": "full",
+  "random_value": "4eb5400d040be9107e9454aa920aee2e8d9edd5731ae584656a01747e438a185",
+  "revision": "a10b62bd533e79ab7251319f377d3875aa376db8",
+  "commit_time": 1798835265,
+  "app": "scheduler-all-auto-rebalancing",
+  "started": "2027-01-02T04:42:43Z",
+  "finished": "2027-01-02T10:32:50Z",
+  "random_round": 35343968,
+  "random_signature_hex": "90dfca4ef19e6e9236fcf6fc410cb111ef8db96c388cc3d4229a84c8dc8d8ccf1991cebe52d4203c5d3e0ab75b2736a1",
+  "without_tools": [
+    "gradient"
+  ]
+}
