@@ -381,6 +381,7 @@ def run_vm_measurements(
         for vm in machines_qemu:
             vm.full_console_log.clear()
         signal.alarm(timeout_seconds)
+        step_start = time.monotonic()
         try:
             step(request["input"])
         except Exception as error:
@@ -388,6 +389,8 @@ def run_vm_measurements(
             break
         finally:
             signal.alarm(0)
+            # The logs show how close every function comes to its time limit.
+            print(f"Function {name}: {time.monotonic() - step_start:.0f} of {timeout_seconds} seconds", flush=True)
     if result["failure"] is not None:
         result["failure"] += console_text_since_failed_step()
 
