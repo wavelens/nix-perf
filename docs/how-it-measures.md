@@ -89,6 +89,15 @@ Every tool can run on its own. The same tool can also run for official results: 
 - `run.json` contains `"test_mode": true`, the report shows "Test mode: not benchmark results" and the default folder name starts with `test-mode-`. `copy-results` refuses such a run and the website refuses to build with one. A run in the test mode never has the source of official results.
 - The test mode can't find errors that only appear with the full size of the packages or only in some measurements.
 
+## Stop a Failing Tool Early
+
+`-- --stop-tool-after-failures 3` stops measuring a tool in a machine set after 3 of its measurements failed there in a row. The run records the other measurements of this tool in the machine set as failed with the reason "Not measured", without starting their virtual machines. A tool that fails every time then costs 3 time limits per machine set and not one for every measurement.
+
+- The default measures everything.
+- The two names of the twice-measured tool count together. A successful measurement starts the count again.
+- The other tools are measured as always. Comparisons already skip a tool with a failed measurement.
+- `run.json` contains the number in `stop_tool_after_failures` and the report shows it. Official results don't accept the option.
+
 ## Publish Results
 
 1. `nix run . -- copy-results <folder>` copies the results into the repository. Official results go to `benchmark/<type>/tools/<tool>/results/`, all others to `benchmark/<type>/local-results/`.

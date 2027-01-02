@@ -165,6 +165,9 @@
 {% if run.description.test_mode %}
 <dt>Test mode</dt><dd>One input and one measurement per tool, with the short time limit and the small packages of the test. The values are not benchmark results.</dd>
 {% endif %}
+{% if run.description.stop_tool_after_failures %}
+<dt>Stopped tools</dt><dd>After {{ run.description.stop_tool_after_failures }} failed measurement{{ "s" if run.description.stop_tool_after_failures != 1 }} of a tool in a row in a machine set, its other measurements there were not measured</dd>
+{% endif %}
 {% if run.description.without_tools %}
 <dt>Left out</dt><dd>{{ run.description.without_tools | join(", ") }}</dd>
 {% endif %}

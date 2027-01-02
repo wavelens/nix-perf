@@ -34,6 +34,7 @@ class RunChoices:
     app: str
     without_tools: Sequence[str] = ()
     test_mode: bool = False
+    stop_tool_after_failures: int | None = None
 
 
 def current_time() -> str:
@@ -74,27 +75,44 @@ def choose_cpu_assignments(benchmark: BenchmarkTest, choices: RunChoices) -> Seq
         return [None]
 
 
+def skipped_measurement_failure(tool: str, failures: int) -> str:
+    return (
+        f"Not measured: {tool} failed {failures} measurements in a row in this machine set, "
+        "so --stop-tool-after-failures left its other measurements out."
+    )
+
+
 async def measure_all(
     benchmark: BenchmarkTest,
     pending: Sequence[PendingMeasurement],
     assignments: Sequence[CpuAssignment | None],
     folder: Path,
     test_mode: bool = False,
+    stop_tool_after_failures: int | None = None,
 ) -> dict[str, Mapping[str, Mapping[str, str]]]:
     waiting = iter(pending)
     machines: dict[str, Mapping[str, Mapping[str, str]]] = {}
     finished = 0
     limit_seconds = 3 * benchmark.timeout_seconds_of_run(test_mode)
+    # The two labels of the tool that is measured twice count together: both start the same program.
+    failures_in_a_row: dict[str, int] = {}
 
     async def measure_one_after_another(assignment: CpuAssignment | None) -> None:
         nonlocal finished
         for item in waiting:
             log = folder / "logs" / f"{item.machine_set}-{item.position:04}-{item.tool}.log"
+            tool = benchmark.tool_name_for_label(item.tool)
             program = benchmark.tool_with_label(item.tool).start_program
-            result = await measure_input(program, item.input, assignment, limit_seconds, log, test_mode)
+            skipped = stop_tool_after_failures is not None and failures_in_a_row.get(tool, 0) >= stop_tool_after_failures
+            if skipped:
+                result = MeasurementResult({}, skipped_measurement_failure(tool, failures_in_a_row[tool]), {})
+            else:
+                result = await measure_input(program, item.input, assignment, limit_seconds, log, test_mode)
             if result.machines:
                 machines[item.tool] = result.machines
             measurement = finished_measurement(item, result, benchmark)
+            if not skipped:
+                failures_in_a_row[tool] = failures_in_a_row.get(tool, 0) + 1 if measurement.failure is not None else 0
             with (folder / "measurements.jsonl").open("a") as file:
                 file.write(measurement.to_json_line())
             finished += 1
@@ -133,6 +151,7 @@ def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedR
         started=current_time(),
         without_tools=tuple(sorted(set(choices.without_tools))),
         test_mode=choices.test_mode,
+        stop_tool_after_failures=choices.stop_tool_after_failures,
     )
     facts = {**collect_machine_facts(), "separate_cpu_cores": None not in assignments}
     facts["parallel_measurements"] = choices.parallel_measurements
@@ -144,7 +163,7 @@ def run_benchmark(definition: str, folder: Path, choices: RunChoices) -> LoadedR
         (folder / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
         order = measurement_order_for_machine_set(benchmark, size, choices.random_value, number)
         environment[str(number)]["virtual_machines"] = asyncio.run(
-            measure_all(benchmark, order, assignments, folder, choices.test_mode)
+            measure_all(benchmark, order, assignments, folder, choices.test_mode, choices.stop_tool_after_failures)
         )
     (folder / "environment.json").write_text(json.dumps(environment, indent=2, sort_keys=True) + "\n")
     replace(description, finished=current_time()).write(folder / "run.json")

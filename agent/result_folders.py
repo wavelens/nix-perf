@@ -58,6 +58,7 @@ class RunDescription:
     random_signature_hex: str | None = None
     without_tools: tuple[str, ...] = ()
     test_mode: bool = False
+    stop_tool_after_failures: int | None = None
 
     @property
     def without_tools_options(self) -> list[str]:
@@ -70,6 +71,8 @@ class RunDescription:
         options = self.without_tools_options
         if self.test_mode:
             options.append("--test-mode")
+        if self.stop_tool_after_failures is not None:
+            options += ["--stop-tool-after-failures", str(self.stop_tool_after_failures)]
         return options
 
     @property
@@ -91,9 +94,10 @@ class RunDescription:
 
     def write(self, path: Path) -> None:
         values = asdict(self)
-        # Runs outside the test mode keep the run.json of earlier versions.
-        if not values["test_mode"]:
-            del values["test_mode"]
+        # Runs without these options keep the run.json of earlier versions.
+        for name, default in (("test_mode", False), ("stop_tool_after_failures", None)):
+            if values[name] == default:
+                del values[name]
         path.write_text(json.dumps({"schema_version": RUN_SCHEMA_VERSION, **values}, indent=2) + "\n")
 
 

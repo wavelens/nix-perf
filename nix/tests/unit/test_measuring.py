@@ -30,7 +30,7 @@ from agent.virtual_machines import (
     measure_input,
     read_physical_cpu_cores,
 )
-from agent.official_run_rules import check_run_for_official_results
+from agent.official_run_rules import check_official_run_rules, check_run_for_official_results
 from agent.measurements import Measurement
 from agent.result_folders import RunSource, copy_results_to_tool_folders, copy_run_to_local_results, load_run_folder
 from conftest import DEFINITION, SIGNATURE, MakeRun
@@ -309,9 +309,32 @@ def test_normal_run_keeps_its_run_file_and_request(
     use_fake_machines(tmp_path, benchmark_definition, monkeypatch)
     folder = tmp_path / "run"
     run_command(create_parser().parse_args(["run", str(benchmark_definition), "--size", "single", "--output", str(folder)]))
-    assert "test_mode" not in json.loads((folder / "run.json").read_text())
+    assert not {"test_mode", "stop_tool_after_failures"} & json.loads((folder / "run.json").read_text()).keys()
     assert load_run_folder(folder).description.repeat_options == []
     assert not json.loads((tmp_path / "requests").read_text().splitlines()[0])["test_mode"]
+
+
+def test_tool_stops_after_failures_in_a_row(
+    tmp_path: Path, benchmark_definition: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    use_fake_machines(tmp_path, benchmark_definition, monkeypatch, hydra_metrics="{}")
+    folder = tmp_path / "run"
+    options = ["--size", "small", "--machine-set", "1", "--stop-tool-after-failures", "2", "--output", str(folder)]
+    with pytest.raises(ValueError, match="4 of 12 measurements failed"):
+        run_command(create_parser().parse_args(["run", str(benchmark_definition), *options]))
+    run = load_run_folder(folder)
+    assert run.matches_planned_measurements and run.description.stop_tool_after_failures == 2
+    failures = [item.failure or "" for item in run.measurements if item.tool == "hydra"]
+    assert [failure.startswith("Not measured: hydra failed 2 measurements in a row") for failure in failures] == [
+        False, False, True, True,
+    ]  # fmt: skip
+    assert len([line for line in (tmp_path / "requests").read_text().splitlines() if line]) == 10
+    assert run.description.repeat_options == ["--stop-tool-after-failures", "2"]
+    assert "<dt>Stopped tools</dt>" in (folder / "index.html").read_text()
+    with pytest.raises(ValueError, match="can't use --stop-tool-after-failures"):
+        check_official_run_rules(replace(run.description, size="full", revision="a" * 40), run.benchmark)
+    with pytest.raises(ValueError, match="has no effect"):
+        run_command(create_parser().parse_args(["run", str(benchmark_definition), "--test-mode", *options]))
 
 
 def test_test_mode_run_passes_the_checks_of_official_results_without_their_source(make_run: MakeRun) -> None:

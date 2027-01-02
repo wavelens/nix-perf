@@ -101,6 +101,13 @@ def create_parser() -> argparse.ArgumentParser:
         "not benchmark results and can't be published. With --official-results, the run also passes all checks of official "
         "results.",
     )
+    run.add_argument(
+        "--stop-tool-after-failures",
+        type=positive_number,
+        metavar="N",
+        help="After N failed measurements of a tool in a row in a machine set, record its other measurements there as failed "
+        "without measuring them. The default measures everything.",
+    )
 
     remote = run.add_argument_group("Remote machines", "Measure on AWS or on the exec workers of a Gradient instance.")
     remote.add_argument(
@@ -266,6 +273,8 @@ def run_command(arguments: argparse.Namespace) -> None:
         raise ValueError("Choose --aws or --gradient, not both.")
     if arguments.official_results and not remote:
         raise ValueError("Official results need --aws or --gradient.")
+    if test_mode and arguments.stop_tool_after_failures is not None:
+        raise ValueError("The test mode measures every tool once per machine set, so --stop-tool-after-failures has no effect.")
     if arguments.official_results and arguments.random_value:
         raise ValueError("Official results always use the random round that follows from the commit time.")
     if remote and (arguments.parallel or arguments.machine_set is not None):
@@ -298,6 +307,7 @@ def run_command(arguments: argparse.Namespace) -> None:
             started=current_time(),
             without_tools=without_tools,
             test_mode=test_mode,
+            stop_tool_after_failures=arguments.stop_tool_after_failures,
         )
         if arguments.official_results:
             description = add_official_random_value(description, benchmark, app)
@@ -339,6 +349,7 @@ def run_command(arguments: argparse.Namespace) -> None:
             app=app.name,
             without_tools=without_tools,
             test_mode=test_mode,
+            stop_tool_after_failures=arguments.stop_tool_after_failures,
         )
         run = run_benchmark(arguments.definition.read_text(), folder, choices)
     write_run_html_report(run, folder / "index.html")

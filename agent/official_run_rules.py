@@ -24,6 +24,8 @@ def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTe
         raise ValueError(f"Only a run of all tools can leave tools out. Run {all_tools_app} instead.")
     if description.size != "full":
         raise ValueError("Official results need --size full.")
+    if description.stop_tool_after_failures is not None:
+        raise ValueError("Official results measure every planned measurement, so they can't use --stop-tool-after-failures.")
 
 
 def check_run_for_official_results(run: LoadedRun) -> None:
