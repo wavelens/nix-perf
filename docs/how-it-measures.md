@@ -101,10 +101,10 @@ A run with `--aws` or `--gradient` ends with the same codes. The program of each
 
 `-- --stop-tool-after-failures 3` stops measuring a tool in a machine set after 3 of its measurements failed there in a row. The run records the other measurements of this tool in the machine set as failed with the reason "Not measured", without starting their virtual machines. A tool that fails every time then costs 3 time limits per machine set and not one for every measurement.
 
-- The default measures everything.
+- Official results use 5 by default: `--official-results` alone is the same as `--official-results --stop-tool-after-failures 5`. `--stop-tool-after-failures 0` measures everything. Runs without `--official-results` measure everything by default.
 - The two names of the twice-measured tool count together. A successful measurement starts the count again.
 - The other tools are measured as always. Comparisons already skip a tool with a failed measurement.
-- `run.json` contains the number in `stop_tool_after_failures` and the report shows it. Official results don't accept the option.
+- `run.json` contains the number in `stop_tool_after_failures` and the report shows it. The command to repeat the run has the same option.
 
 ## Publish Results
 

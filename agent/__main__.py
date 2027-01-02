@@ -23,7 +23,11 @@ from agent.aws_run import MACHINE_TYPES, REGIONS, AwsRunChoices, run_benchmarks_
 from agent.benchmark_definition import BenchmarkTest, definition_without_tools
 from agent.gradient_run import GradientRunChoices, own_nix_system, pack_results, run_benchmarks_on_gradient
 from agent.local_run import RunChoices, current_time, new_run_name, run_benchmark
-from agent.official_run_rules import check_official_run_rules, check_run_follows_official_rules
+from agent.official_run_rules import (
+    OFFICIAL_STOP_TOOL_AFTER_FAILURES,
+    check_official_run_rules,
+    check_run_follows_official_rules,
+)
 from agent.public_random_value import (
     fetch_round_signature,
     round_number_after_commit,
@@ -74,6 +78,24 @@ def positive_number(text: str) -> int:
     return value
 
 
+def number_from_zero(text: str) -> int:
+    value = int(text)
+    if value < 0:
+        raise argparse.ArgumentTypeError("the number must be 0 or higher")
+    return value
+
+
+def stop_tool_after_failures_of_run(arguments: argparse.Namespace) -> int | None:
+    chosen: int | None = arguments.stop_tool_after_failures
+    if arguments.test_mode:
+        if chosen:
+            raise ValueError("The test mode measures every tool once per machine set, so --stop-tool-after-failures has no effect.")
+        return None
+    if chosen is None:
+        return OFFICIAL_STOP_TOOL_AFTER_FAILURES if arguments.official_results else None
+    return chosen or None
+
+
 def create_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="nix-perf", description="Measures Nix tools and compares them.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -103,10 +125,11 @@ def create_parser() -> argparse.ArgumentParser:
     )
     run.add_argument(
         "--stop-tool-after-failures",
-        type=positive_number,
+        type=number_from_zero,
         metavar="N",
         help="After N failed measurements of a tool in a row in a machine set, record its other measurements there as failed "
-        "without measuring them. The default measures everything.",
+        f"without measuring them. 0 measures everything. The default is {OFFICIAL_STOP_TOOL_AFTER_FAILURES} with "
+        "--official-results and 0 otherwise.",
     )
 
     remote = run.add_argument_group("Remote machines", "Measure on AWS or on the exec workers of a Gradient instance.")
@@ -281,8 +304,7 @@ def run_command(arguments: argparse.Namespace) -> None:
         raise ValueError("Choose --aws or --gradient, not both.")
     if arguments.official_results and not remote:
         raise ValueError("Official results need --aws or --gradient.")
-    if test_mode and arguments.stop_tool_after_failures is not None:
-        raise ValueError("The test mode measures every tool once per machine set, so --stop-tool-after-failures has no effect.")
+    stop_tool_after_failures = stop_tool_after_failures_of_run(arguments)
     if arguments.official_results and arguments.random_value:
         raise ValueError("Official results always use the random round that follows from the commit time.")
     if remote and (arguments.parallel or arguments.machine_set is not None):
@@ -315,7 +337,7 @@ def run_command(arguments: argparse.Namespace) -> None:
             started=current_time(),
             without_tools=without_tools,
             test_mode=test_mode,
-            stop_tool_after_failures=arguments.stop_tool_after_failures,
+            stop_tool_after_failures=stop_tool_after_failures,
         )
         if arguments.official_results:
             description = add_official_random_value(description, benchmark, app)
@@ -357,7 +379,7 @@ def run_command(arguments: argparse.Namespace) -> None:
             app=app.name,
             without_tools=without_tools,
             test_mode=test_mode,
-            stop_tool_after_failures=arguments.stop_tool_after_failures,
+            stop_tool_after_failures=stop_tool_after_failures,
         )
         run = run_benchmark(arguments.definition.read_text(), folder, choices)
     write_run_html_report(run, folder / "index.html")

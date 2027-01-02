@@ -14,9 +14,16 @@ from pathlib import Path
 import pytest
 
 from agent import local_run
-from agent.__main__ import MeasurementsFailed, create_parser, main, rehearse_publication, run_command
+from agent.__main__ import (
+    MeasurementsFailed,
+    create_parser,
+    main,
+    rehearse_publication,
+    run_command,
+    stop_tool_after_failures_of_run,
+)
 from agent.benchmark_definition import BenchmarkTest, MachineResources, definition_without_tools
-from agent.local_run import RunChoices, run_benchmark
+from agent.local_run import RunChoices, run_benchmark, skipped_measurement_failure
 from agent.measurement_order import measurement_order_for_machine_set, shuffle_by_public_random
 from agent.measurements import (
     read_and_validate_measurements,
@@ -331,8 +338,7 @@ def test_tool_stops_after_failures_in_a_row(
     assert len([line for line in (tmp_path / "requests").read_text().splitlines() if line]) == 10
     assert run.description.repeat_options == ["--stop-tool-after-failures", "2"]
     assert "<dt>Stopped tools</dt>" in (folder / "index.html").read_text()
-    with pytest.raises(ValueError, match="can't use --stop-tool-after-failures"):
-        check_official_run_rules(replace(run.description, size="full", revision="a" * 40), run.benchmark)
+    check_official_run_rules(replace(run.description, size="full", revision="a" * 40), run.benchmark)
     with pytest.raises(ValueError, match="has no effect"):
         run_command(create_parser().parse_args(["run", str(benchmark_definition), "--test-mode", *options]))
 
@@ -380,3 +386,26 @@ def test_exit_code_tells_failed_measurements_from_a_broken_run(
     monkeypatch.setattr(sys, "argv", ["nix-perf", "run", str(benchmark_definition), "--without-tool", "hydra", "--size", "single"])
     monkeypatch.chdir(tmp_path)
     main()
+
+
+def test_official_runs_stop_a_failing_tool_by_default(benchmark_definition: Path) -> None:
+    def chosen(*options: str) -> int | None:
+        return stop_tool_after_failures_of_run(create_parser().parse_args(["run", str(benchmark_definition), *options]))
+
+    assert chosen() is None and chosen("--stop-tool-after-failures", "0") is None
+    assert chosen("--official-results") == 5
+    assert chosen("--official-results", "--stop-tool-after-failures", "0") is None
+    assert chosen("--official-results", "--stop-tool-after-failures", "3") == 3
+    assert chosen("--official-results", "--test-mode") is None
+    assert chosen("--test-mode", "--stop-tool-after-failures", "0") is None
+
+
+def test_official_results_accept_measurements_left_out_after_failures(make_run: MakeRun) -> None:
+    run = make_run({"gradient": 1.0, "gradient-duplicate": 1.0, "hydra": 2.0}, size="full", source=RunSource.AWS_PUBLISHED)
+    measurements = [
+        replace(item, metrics={}, failure=skipped_measurement_failure("hydra", 5)) if item.tool == "hydra" else item
+        for item in run.measurements
+    ]
+    stopped = replace(run, description=replace(run.description, stop_tool_after_failures=5), measurements=measurements)
+    check_run_for_official_results(stopped)
+    assert stopped.description.repeat_options == ["--stop-tool-after-failures", "5"]

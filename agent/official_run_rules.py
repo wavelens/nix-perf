@@ -6,6 +6,11 @@ from agent.public_random_value import round_number_after_commit, verify_round_si
 from agent.result_folders import LoadedRun, RunDescription, check_run_is_no_test_mode_run
 
 
+# An official run stops measuring a tool in a machine set after this many failed measurements in a row, unless
+# --stop-tool-after-failures says otherwise. The results record the number and every measurement that was left out.
+OFFICIAL_STOP_TOOL_AFTER_FAILURES = 5
+
+
 def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTest) -> None:
     if not description.has_full_commit_hash:
         raise ValueError("Official results need committed code.")
@@ -24,8 +29,6 @@ def check_official_run_rules(description: RunDescription, benchmark: BenchmarkTe
         raise ValueError(f"Only a run of all tools can leave tools out. Run {all_tools_app} instead.")
     if description.size != "full":
         raise ValueError("Official results need --size full.")
-    if description.stop_tool_after_failures is not None:
-        raise ValueError("Official results measure every planned measurement, so they can't use --stop-tool-after-failures.")
 
 
 def check_run_for_official_results(run: LoadedRun) -> None:
